@@ -1,38 +1,40 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, type ErrorInfo, type ReactElement, type ReactNode } from 'react';
 
-interface ErrorBoundaryProps {
-  /** Rendered in place of the children after a render error; `reset` retries them. */
-  fallback: (reset: () => void) => ReactNode;
-  /** Hook for client error reporting. */
-  onError?: (error: unknown, info: ErrorInfo) => void;
+interface Props {
   children: ReactNode;
+  fallback?: (reset: () => void) => ReactElement;
+  onError?: (error: unknown, info: ErrorInfo) => void;
 }
 
-interface ErrorBoundaryState {
+interface State {
   hasError: boolean;
 }
 
-/**
- * The one class component in the app: React can only catch render errors in a class
- * (`getDerivedStateFromError` has no hook equivalent). It scopes a failure to its region, so
- * one broken dashboard card never blanks the others.
- */
-export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  override state: ErrorBoundaryState = { hasError: false };
+export class ErrorBoundary extends Component<Props, State> {
+  override state: State = { hasError: false };
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
+  static getDerivedStateFromError(): State {
     return { hasError: true };
   }
 
-  override componentDidCatch(error: unknown, info: ErrorInfo): void {
-    this.props.onError?.(error, info);
+  override componentDidCatch(error: unknown, errorInfo: ErrorInfo): void {
+    this.props.onError?.(error, errorInfo);
   }
 
-  private readonly reset = (): void => {
+  reset = (): void => {
     this.setState({ hasError: false });
   };
 
   override render(): ReactNode {
-    return this.state.hasError ? this.props.fallback(this.reset) : this.props.children;
+    if (this.state.hasError) {
+      return this.props.fallback ? (
+        this.props.fallback(this.reset)
+      ) : (
+        <div role="alert" className="p-4">
+          Something went wrong.
+        </div>
+      );
+    }
+    return this.props.children;
   }
 }

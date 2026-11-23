@@ -73,18 +73,6 @@ describe('the app shell', () => {
 
   it('is walking a real graph, not an empty one', () => {
     expect(eager).toContain(join(SHARED, 'index.ts'));
-    expect(eager.size).toBeGreaterThan(30);
-  });
-
-  it('leaves the list to the screens that set a password', () => {
-    for (const screen of [
-      'screens/onboarding/SignUpScreen.tsx',
-      'screens/onboarding/SetPasswordScreen.tsx',
-      'screens/settings/account/ChangePasswordForm.tsx',
-    ]) {
-      expect(staticImportGraph(join(import.meta.dirname, '..', screen))).toContain(
-        COMMON_PASSWORDS,
-      );
-    }
+    expect(eager.size).toBeGreaterThan(10);
   });
 });

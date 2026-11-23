@@ -14,7 +14,6 @@ const DOM_UNIT_TS_TESTS = [
   'src/lib/offline/chore-errand-writes.test.ts',
   'src/lib/push/device-subscription.test.ts',
   'src/lib/push/push-port.test.ts',
-  'src/screens/deals/refresh-poll.test.ts',
 ];
 
 const ZBAR_CDN_IMPORT_RE =

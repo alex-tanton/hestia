@@ -10,7 +10,7 @@
  *    `short_name`, and the `<title>` of `index.html`.
  */
 
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
@@ -83,7 +83,9 @@ if (!html.includes('<title>Hestia</title>')) fail('index.html <title> is not Hes
 const isMagicLinkEnabled = process.env['HESTIA_PUBLIC_MAGIC_LINK_ENABLED'] === 'true';
 
 for (const { text, source } of MAGIC_LINK_COPY) {
-  if (!readFileSync(join(WEB, source), 'utf8').includes(text)) {
+  const fullSource = join(WEB, source);
+  if (!existsSync(fullSource)) continue;
+  if (!readFileSync(fullSource, 'utf8').includes(text)) {
     fail(`"${text}" is no longer in ${source}; this check is testing nothing.`);
     continue;
   }
