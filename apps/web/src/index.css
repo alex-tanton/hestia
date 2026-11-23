@@ -1,14 +1,3 @@
 @import './styles/tokens.css';
 @import './styles/reset.css';
-@import './styles/layout.css';
-@import './styles/gap-primitives.css';
 @import 'tailwindcss';
-
-@theme {
-  --color-*: initial;
-  --text-*: initial;
-  --radius-*: initial;
-  --shadow-*: initial;
-
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-}
