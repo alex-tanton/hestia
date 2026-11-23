@@ -1,38 +1,12 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v3.0 — Material Design 3 Overhaul",
-  "phases": [
-    {
-      "number": "17",
-      "name": "MD3 Foundation, Token Pipeline & UI Primitives",
-      "status": "complete"
-    },
-    {
-      "number": "18",
-      "name": "Adaptive MD3 Navigation Shell & Route Chrome",
-      "status": "complete"
-    },
-    {
-      "number": "19",
-      "name": "Entry, Dashboard & Grocery Ecosystem Screens",
-      "status": "complete"
-    },
-    {
-      "number": "20",
-      "name": "Meals, Bills, Chores & Settings Screens",
-      "status": "complete"
-    },
-    {
-      "number": "21",
-      "name": "Legacy Stack Cleanup & Full Verification",
-      "status": "complete"
-    }
-  ],
+  "milestone": "v3.1 — Frontend Rebuild",
+  "phases": [],
   "next": {
-    "command": "/gsd-progress",
-    "label": "Show progress",
-    "reason": "Unsure of state — showing progress"
+    "command": "/gsd-next",
+    "label": "Next step",
+    "reason": "Ready for new frontend planning"
   },
-  "updated_at": "2026-11-20T16:31:27.087Z"
+  "updated_at": "2026-11-23T21:40:00.000Z"
 }

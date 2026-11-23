@@ -1,22 +1,15 @@
 import { QueryClient } from '@tanstack/react-query';
 import type { Persister } from '@tanstack/react-query-persist-client';
 import { render, type RenderResult } from '@testing-library/react';
-import type { ReactElement, ReactNode } from 'react';
-import {
-  RouterProvider,
-  createMemoryRouter,
-  type InitialEntry,
-  type RouteObject,
-} from 'react-router';
+import type { ReactElement } from 'react';
+import { RouterProvider, createMemoryRouter, type InitialEntry } from 'react-router';
 import { vi } from 'vitest';
 import { PROBLEM_CONTENT_TYPE } from '@hestia/shared';
 import { AppProviders } from '../App.tsx';
-import { useWriteQueue } from '../lib/offline/use-write-queue.ts';
 import type { AuthClient, AuthState } from '../lib/auth/auth-client.ts';
-import type { ListRealtimeHandlers, RealtimePort } from '../lib/realtime/realtime-port.ts';
+import type { RealtimePort } from '../lib/realtime/realtime-port.ts';
 import type { PushPort } from '../lib/push/push-port.ts';
 import { PushPortProvider } from '../lib/push/use-push-device.tsx';
-import { routes } from '../routes.tsx';
 import { ALEX_ID } from './fixtures.ts';
 import { createPushDouble } from './push-double.ts';
 
@@ -153,28 +146,6 @@ export function createFetchStub(handlers: Readonly<Record<string, StubHandler>>)
   return { fetch: stub, calls };
 }
 
-/** Installs the stub as the global `fetch`; the test's `afterEach` unstubs it. */
-export function stubFetch(handlers: Readonly<Record<string, StubHandler>>): FetchStub {
-  const stub = createFetchStub(handlers);
-  vi.stubGlobal('fetch', stub.fetch);
-  return stub;
-}
-
-/** RFC 9457 body, as the service sends it. */
-export function problemBody(status: number, title: string, detail?: string): unknown {
-  return { type: 'about:blank', title, status, ...(detail === undefined ? {} : { detail }) };
-}
-
-/*
- * The queue lives in the shell, so a screen under test gets it the same way. Completion is a queued
- * write, and the queue's defaults are registered by the shell that mounts it (AppShell →
- * useWriteQueue), so a screen that completes a chore is mounted under it, as in the app.
- */
-export function WithQueue({ children }: { children: ReactNode }): ReactElement {
-  useWriteQueue();
-  return <>{children}</>;
-}
-
 export function testQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -230,53 +201,4 @@ export function renderScreen(
     </AppProviders>,
   );
   return { ...result, auth, queryClient, pushPort };
-}
-
-/** A realtime port a test drives by hand, recording what each open list subscribed to. */
-export interface RealtimeStub extends RealtimePort {
-  /** The channels currently open, by list id. */
-  readonly open: Map<string, ListRealtimeHandlers>;
-  /** Every list subscribed to and torn down, in order, for asserting the lifecycle. */
-  readonly subscribed: string[];
-  readonly unsubscribed: string[];
-}
-
-export function createRealtimeStub(): RealtimeStub {
-  const open = new Map<string, ListRealtimeHandlers>();
-  const subscribed: string[] = [];
-  const unsubscribed: string[] = [];
-  return {
-    open,
-    subscribed,
-    unsubscribed,
-    subscribeToList(listId, handlers) {
-      open.set(listId, handlers);
-      subscribed.push(listId);
-      return () => {
-        open.delete(listId);
-        unsubscribed.push(listId);
-      };
-    },
-  };
-}
-
-export interface RenderAppOptions extends RenderOptions {
-  /** The route tree to mount; defaults to the app's own, built with this build's flags. */
-  routes?: RouteObject[];
-}
-
-/** Renders the real route tree, so guards, redirects, and the shell are exercised too. */
-export function renderApp({
-  initialEntries = ['/'],
-  auth = createAuthStub(),
-  queryClient = testQueryClient(),
-  routes: tree = routes,
-}: RenderAppOptions = {}): RenderResult & { auth: AuthStub; queryClient: QueryClient } {
-  const router = createMemoryRouter(tree, { initialEntries });
-  const result = render(
-    <AppProviders auth={auth} queryClient={queryClient}>
-      <RouterProvider router={router} />
-    </AppProviders>,
-  );
-  return { ...result, auth, queryClient };
 }

@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 import pkg from './package.json' with { type: 'json' };
 
-// Google Material 3 Blue light surface color.
+// PWA theme color.
 const THEME_COLOR = '#faf8ff';
 
 const DOM_UNIT_TS_TESTS = [
@@ -101,13 +101,6 @@ export default defineConfig({
       },
     }),
   ],
-  build: {
-    modulePreload: {
-      resolveDependencies(_filename, deps) {
-        return deps.filter((dep) => !dep.includes('Button') && !dep.includes('Icon'));
-      },
-    },
-  },
   test: {
     globalSetup: ['../../test/global-tz.mjs'],
     testTimeout: 30_000,
@@ -135,13 +128,6 @@ export default defineConfig({
         test: {
           name: 'dom',
           environment: 'jsdom',
-          server: {
-            deps: {
-              // Inline @material/web and Lit packages so Vitest applies the 'browser' export
-              // condition instead of Node's default 'node' condition (where isServer === true).
-              inline: [/@material\/web/, /^@lit\//, /^lit(?:-|$|\/)/],
-            },
-          },
           include: ['src/**/*.test.tsx', ...DOM_UNIT_TS_TESTS],
           setupFiles: ['src/test-setup.ts', '../../test/clock-setup.mjs'],
         },
