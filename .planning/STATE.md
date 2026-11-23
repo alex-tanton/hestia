@@ -1,14 +1,10 @@
 ---
 gsd_state_version: "1.0"
 milestone: v3.1
-status: Ready for planning
-stopped_at: Frontend reset to clean slate; stale artifacts and inactive planning pruned
-last_updated: "2026-11-23T21:40:00.000Z"
+milestone_name: Strict Angular Material 3 UI
+status: planning
+last_updated: "2026-11-23T22:26:20.409Z"
 last_activity: 2026-11-23
-last_activity_desc: "Reset frontend to clean slate and removed inactive planning content and stale files"
-milestone_name: Frontend Rebuild
-current_phase: null
-current_phase_name: null
 progress:
   total_phases: 0
   completed_phases: 0
@@ -28,10 +24,10 @@ See: .planning/PROJECT.md (updated 2026-11-20)
 
 ## Current Position
 
-Phase: Ready for planning
+Phase: Not started (defining requirements)
 Plan: —
-Status: Clean slate ready for fresh frontend
-Last activity: 2026-11-23 — Pruned all stale files, unused code, and inactive planning artifacts
+Status: Defining requirements
+Last activity: 2026-11-23 — Milestone v3.1 started
 
 ## Performance Metrics
 

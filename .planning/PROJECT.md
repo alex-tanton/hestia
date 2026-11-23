@@ -12,6 +12,24 @@ Hestia is a self-hosted household-management PWA (grocery deals, shopping lists,
 - **v2.1 — Grocery & Deals Intelligence (2026-11-10):** 5 phases, 13 plans, 16 requirements. Flipp & Open Food Facts CDN delivery, derived original prices & discount badges, fast background deal ingestion, camera/manual barcode scanning for grocery list adding and checkout check-off, flexible meal planning with standalone custom items, and comprehensive unit, integration, and Playwright E2E test hardening with WCAG 2.1 AA accessibility audits.
 - **v3.0 — Material Design 3 Overhaul (2026-11-20):** 5 phases, 31 plans, 32 requirements. Completely overhauled frontend across all screens using Google Material Design 3 for Web (`@material/web@2.5.0`), static Warm Terracotta tonal CSS tokens, inline SVG Material Symbols Rounded registry, responsive window size classes (`NavigationBar` <600px, `NavigationRail` >=600px), single-h1 hierarchy in Top App Bar, persistent Undo snackbar queue, modal bottom sheets, pure semantic CSS replacing Tailwind CSS v4, Radix UI, and Lucide icons, with passing Vitest unit/DOM suites (881 tests), 24 Playwright E2E journeys (56 test cases), and light/dark WCAG 2.1 AA audits.
 
+## Current Milestone: v3.1 Strict Angular Material 3 UI
+
+**Goal:** Rebuild Hestia's web frontend using Angular 19+ and official Angular Material 3 (`@angular/material`), avoiding bespoke CSS and custom HTML hacks in favor of standardized MD3 components, layout primitives, and theme tokens.
+
+**Target features:**
+- Angular 19+ and Angular Material 3 setup in `apps/web` (integrated with monorepo pnpm workspace, TypeScript, and PWA setup)
+- Port data layer, Supabase authentication, and API clients to Angular services / `@tanstack/angular-query-experimental`
+- Implement adaptive MD3 shell (Top App Bar, Navigation Bar on mobile, Navigation Rail on desktop/tablet)
+- Rebuild feature screens using purely Angular Material components (Cards, Lists, Chips, Dialogs, Bottom Sheets, Form Controls, Tables, Snackbars):
+  - Dashboard & Onboarding/Auth
+  - Shopping Lists & Barcode Scanner integration
+  - Grocery Deals & Flyers
+  - Meals & Recipe Planner
+  - Bills & Recurring Subscriptions
+  - Chores & Rotation History
+  - Household Settings & Notifications
+- Comprehensive test coverage with Angular component harnesses and Playwright E2E suites
+
 ## Core Value
 
 The application is securely reachable at `https://hestia.aberrance.app` with zero open router ports via Cloudflare Tunnel, features friction-free passwordless magic link authentication, delivers reliable mobile Web Push notifications, operates under the unified Hestia brand, provides intelligent grocery deal discovery with verified barcode scanning and flexible meal planning, and presents a calm, uncluttered Material Design 3 user experience across mobile and desktop.
@@ -90,23 +108,25 @@ The application is securely reachable at `https://hestia.aberrance.app` with zer
 
 ### Active
 
-(None — execute `/gsd-new-milestone` to start next version)
+- Rebuild `apps/web` with Angular 19+ and `@angular/material` Material Design 3.
+- Standardize on official Angular Material components, tokens, and CDK layouts with zero bespoke CSS or ad-hoc HTML layout wrappers.
+- Port data layers, Supabase authentication, and API clients to Angular services.
+- Deliver full feature parity across all screens (Dashboard, Lists, Deals, Meals, Bills, Chores, Settings) with automated unit and Playwright E2E verification.
 
 ### Out of Scope
 
 - Multi-tenant household segregation outside existing RLS schema (remains single household or small family circle).
 - Rewriting database migration history (migrations remain append-only).
-- Replacing Fastify/Vite/Postgres core tech stack.
+- Replacing Fastify/Postgres core backend tech stack.
 - Complex federated OAuth providers (retaining email/password + magic link auth).
-- Unstable `@material/web/labs/*` components (used custom MD3 light-DOM primitives instead).
-- Google Fonts external webfont loading (violates offline-first PWA CSP; using pure inline SVGs).
+- Custom bespoke CSS stylesheet authoring or proprietary non-MD3 HTML element layouts.
 
 ## Context
 
-- Brownfield codebase with 21 completed and archived phases across v1.0, v2.0, v2.1, and v3.0.
+- Brownfield monorepo with 21 completed and archived phases across v1.0, v2.0, v2.1, and v3.0.
 - Custom domain `hestia.aberrance.app` active under Cloudflare Tunnel.
-- pnpm workspace (TypeScript 6, Node 24, React 19.3, Vite 8.3, React Router 8.4, TanStack Query 5).
-- Frontend fully converted to Google Material Design 3 (`@material/web@2.5.0`), custom Warm Terracotta tonal CSS tokens, and Material Symbols Rounded inline SVG registry. Tailwind CSS, Radix UI, and Lucide icons completely removed.
+- pnpm workspace with Fastify backend service in `apps/service` and shared packages in `packages/*`.
+- Web frontend (`apps/web`) transitioning to Angular 19+ and `@angular/material` for strict, uncompromising Material Design 3 without custom CSS styles or HTML hacks.
 
 ## Constraints
 
@@ -155,4 +175,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-20 after v3.0 milestone*
+*Last updated: 2026-11-23 after v3.1 milestone initialization*
