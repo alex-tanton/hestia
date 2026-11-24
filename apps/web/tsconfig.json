@@ -1,17 +1,39 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "target": "ES2022",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "useDefineForClassFields": false,
+    "experimentalDecorators": true,
     "module": "ESNext",
-    "moduleResolution": "Bundler",
-    "jsx": "react-jsx",
-    "allowImportingTsExtensions": true,
-    "types": [
-      "vite/client",
-      "vite-plugin-pwa/client",
-      "vite-plugin-pwa/react",
-      "@testing-library/jest-dom/vitest"
-    ]
+    "moduleResolution": "bundler",
+    "importHelpers": true,
+    "strict": true,
+    "verbatimModuleSyntax": false,
+    "erasableSyntaxOnly": false,
+    "noEmit": false,
+    "paths": {
+      "@hestia/shared": ["../../packages/shared/src/index.ts"],
+      "@hestia/matching": ["../../packages/matching/src/index.ts"],
+      "@hestia/recurrence": ["../../packages/recurrence/src/index.ts"]
+    }
   },
-  "include": ["src", "vite.config.ts"]
+  "files": ["src/main.ts"],
+  "include": ["src/main.ts", "src/app/**/*.ts", "src/**/*.d.ts"],
+  "exclude": [
+    "src/**/*.spec.ts",
+    "src/**/*.test.ts",
+    "src/test/**",
+    "src/lib/**",
+    "src/sw.ts",
+    "src/sw.test.ts",
+    "src/test-setup.ts",
+    "vite.config.ts"
+  ],
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  }
 }

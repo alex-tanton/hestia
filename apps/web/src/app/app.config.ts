@@ -1,0 +1,31 @@
+import { ApplicationConfig, provideAppInitializer, inject } from '@angular/core';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
+import { MatIconRegistry } from '@angular/material/icon';
+import { DomSanitizer } from '@angular/platform-browser';
+
+import { routes } from './app.routes';
+import { registerMaterialSymbols } from './core/icons/icon-registry';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideRouter(routes, withComponentInputBinding()),
+    provideAnimationsAsync(),
+    provideAppInitializer(() => {
+      registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
+    }),
+    provideTanStackQuery(
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 5 * 60 * 1000,
+            gcTime: 24 * 60 * 60 * 1000,
+            refetchOnWindowFocus: true,
+            retry: 2,
+          },
+        },
+      }),
+    ),
+  ],
+};
