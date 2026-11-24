@@ -132,7 +132,4 @@ export function configureOnlineSync(): void {
   }
 }
 
-// Automatically configure listeners upon module load
-configureOnlineSync();
-
 export { onlineManager, focusManager };

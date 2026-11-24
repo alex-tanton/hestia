@@ -13,6 +13,7 @@ import {
   PERSIST_MAX_AGE_MS,
   withPersistQueryClient,
 } from './core/offline/query-persister';
+import { configureOnlineSync } from './core/queries/base-query';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -24,6 +25,7 @@ export const appConfig: ApplicationConfig = {
     }),
     provideAppInitializer(() => {
       registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
+      configureOnlineSync();
     }),
     provideTanStackQuery(
       new QueryClient({

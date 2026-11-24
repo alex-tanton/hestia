@@ -4,6 +4,7 @@ import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BaseDomainQueryService,
+  configureOnlineSync,
   createDomainQuery,
   focusManager,
   injectDomainQuery,
@@ -167,6 +168,16 @@ describe('base-query', () => {
       expect(typeof onlineManager.setOnline).toBe('function');
       expect(typeof focusManager.isFocused).toBe('function');
       expect(typeof focusManager.setFocused).toBe('function');
+    });
+
+    it('configures online and focus listeners when configureOnlineSync is called', () => {
+      const addEventSpy = vi.spyOn(window, 'addEventListener');
+      configureOnlineSync();
+      expect(addEventSpy).toHaveBeenCalledWith('online', expect.any(Function), false);
+      expect(addEventSpy).toHaveBeenCalledWith('offline', expect.any(Function), false);
+      expect(addEventSpy).toHaveBeenCalledWith('visibilitychange', expect.any(Function), false);
+      expect(addEventSpy).toHaveBeenCalledWith('focus', expect.any(Function), false);
+      addEventSpy.mockRestore();
     });
   });
 });
