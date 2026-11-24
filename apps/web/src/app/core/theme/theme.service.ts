@@ -12,8 +12,11 @@ export class ThemeService {
       ? window.matchMedia('(prefers-color-scheme: dark)')
       : null;
 
-  readonly preference = signal<ThemePreference>(this.getInitialPreference());
-  readonly isDark = signal<boolean>(false);
+  private readonly _preference = signal<ThemePreference>(this.getInitialPreference());
+  readonly preference = this._preference.asReadonly();
+
+  private readonly _isDark = signal<boolean>(false);
+  readonly isDark = this._isDark.asReadonly();
 
   constructor() {
     this.updateResolvedTheme();
@@ -40,7 +43,7 @@ export class ThemeService {
   setPreference(pref: ThemePreference): void {
     const raw = pref as string;
     const sanitized: ThemePreference = raw === 'light' || raw === 'dark' ? raw : 'auto';
-    this.preference.set(sanitized);
+    this._preference.set(sanitized);
     try {
       localStorage.setItem(this.storageKey, sanitized);
     } catch {
@@ -62,6 +65,6 @@ export class ThemeService {
     const pref = this.preference();
     const resolvedDark =
       pref === 'dark' || (pref === 'auto' && (this.mediaQuery?.matches ?? false));
-    this.isDark.set(resolvedDark);
+    this._isDark.set(resolvedDark);
   }
 }

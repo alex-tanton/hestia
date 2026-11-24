@@ -81,4 +81,12 @@ describe('ThemeService', () => {
 
     setItemSpy.mockRestore();
   });
+
+  it('exposes preference and isDark as readonly signals', () => {
+    service = TestBed.inject(ThemeService);
+    expect('set' in service.preference).toBe(false);
+    expect('update' in service.preference).toBe(false);
+    expect('set' in service.isDark).toBe(false);
+    expect('update' in service.isDark).toBe(false);
+  });
 });
