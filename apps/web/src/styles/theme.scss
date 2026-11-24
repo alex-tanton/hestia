@@ -43,6 +43,7 @@ $dark-theme: mat.define-theme((
 html {
   color-scheme: light;
   @include mat.theme($light-theme);
+  @include mat.system-level-colors($light-theme);
 }
 
 // Dark theme colors strictly applied to html.dark-theme without duplicate typography/structural styles (D-06, D-11)
