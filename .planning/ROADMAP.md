@@ -6,6 +6,7 @@
 - ✅ **[v2.0 Hestia — Domain Migration and Rebrand](milestones/v2.0-ROADMAP.md)** — Phases 7-11 (shipped 2026-11-02)
 - ✅ **[v2.1 Grocery & Deals Intelligence](milestones/v2.1-ROADMAP.md)** — Phases 12-16 (shipped 2026-11-10)
 - ✅ **[v3.0 Material Design 3 Overhaul](milestones/v3.0-ROADMAP.md)** — Phases 17-21 (shipped 2026-11-20)
+- 🟡 **v3.1 Strict Angular Material 3 UI** — Phases 22-28 (in planning)
 
 ## Phases
 
@@ -53,3 +54,66 @@
 - [x] Phase 21: Legacy Stack Cleanup & Full Verification (4/4 plans) — completed 2026-11-20
 
 </details>
+
+### v3.1 Strict Angular Material 3 UI (Phases 22-28)
+
+- [ ] **Phase 22: Angular 19 & Material Design 3 Foundation**
+  - Goal: Initialize Angular 19+ standalone application architecture in `apps/web`, configure `@angular/material` with Hestia Warm Terracotta M3 theming and design tokens (zero bespoke CSS), register inline SVG Material Symbols via `MatIconRegistry`, and establish `@tanstack/angular-query-experimental` with IDB cache.
+  - Requirements: FND-01, FND-02, FND-03, FND-04
+  - Success Criteria:
+    1. `apps/web` builds and runs cleanly with zero Tailwind and zero bespoke CSS files.
+    2. `@angular/material` M3 tokens and palettes are loaded globally with correct light/dark theme variables.
+    3. Inline SVG Material Symbols render via `<mat-icon>` without external font CDN network requests.
+    4. QueryClient hydrates and persists query cache with `idb-keyval` and provides native Signal hooks.
+
+- [ ] **Phase 23: Core Services, Auth & Adaptive Shell**
+  - Goal: Build singleton Angular core services (Supabase auth, API client, offline queue) and the adaptive MD3 layout shell with responsive navigation and feedback.
+  - Requirements: NAV-01, NAV-02, NAV-03, NAV-04
+  - Success Criteria:
+    1. `BreakpointObserver` automatically adapts layout between mobile bottom Navigation Bar (<600px) and desktop Navigation Rail (>=600px).
+    2. Top App Bar displays single-`<h1>` title, action buttons, and active household switcher menu.
+    3. `MatSnackBar` single-slot FIFO queue handles success, error, and Undo action toasts reliably.
+    4. Offline banner surfaces when connectivity is lost, indicating queued writes.
+
+- [ ] **Phase 24: Authentication, Onboarding & Dashboard**
+  - Goal: Implement user authentication screens (password, magic link request and 6-character code verification), onboarding stepper, and the responsive Dashboard summary.
+  - Requirements: AUTH-01, AUTH-02, AUTH-03, DASH-01, DASH-02
+  - Success Criteria:
+    1. Centered 440px M3 surface card enables password and passwordless magic link sign-in.
+    2. Onboarding stepper guides household creation/joining and favorite store selection.
+    3. Dashboard renders responsive summary cards for today's meals, urgent chores, upcoming bills, and list shortcuts.
+    4. Primary FAB provides quick actions on the Dashboard.
+
+- [ ] **Phase 25: Shopping Lists & Barcode Scanner**
+  - Goal: Build the shopping list ecosystem with optimistic check-off, item entry sheet/dialog, and device camera barcode scanner integration.
+  - Requirements: LIST-01, LIST-02, LIST-03, LIST-04
+  - Success Criteria:
+    1. Shopping lists display items grouped by store with real-time/optimistic checkbox check-off and Undo toast.
+    2. Add/Edit Item modal opens as `MatBottomSheet` on mobile (<600px) and `MatDialog` on desktop (>=600px).
+    3. Camera barcode scanner opens full-screen dialog, captures EAN/UPC barcodes, plays Web Audio feedback, and populates item details from Open Food Facts proxy.
+
+- [ ] **Phase 26: Grocery Deals & Flyers**
+  - Goal: Build grocery deal discovery with store flyer cards, filter chips, discount badges, and one-tap list addition.
+  - Requirements: DEAL-01, DEAL-02, DEAL-03
+  - Success Criteria:
+    1. Weekly flyers render in elevated store cards with circular logos and active date ranges.
+    2. Deal search filters items by store and category using M3 filter chips (`mat-chip-set`).
+    3. Deal cards display computed discount badges, strike-through original prices, and add directly to grocery lists.
+
+- [ ] **Phase 27: Meals, Bills, Chores & Household Settings**
+  - Goal: Build the remaining core household management screens (7-day meal planner, bills & recurrence, chores & rotation, household settings & push toggles).
+  - Requirements: CORE-01, CORE-02, CORE-03, CORE-04
+  - Success Criteria:
+    1. 7-day meal planner displays slots, recipe card grid, and quick placement suggestion chips.
+    2. Bills list shows recurrence frequency, autopay status, and records payments.
+    3. Chores list displays assignee chips, rotation drag-and-drop reordering, and completion toggle.
+    4. Household settings page allows toggling Web Push notification preferences (`mat-slide-toggle`) and copying member invite links.
+
+- [ ] **Phase 28: Verification, Test Hardening & CI Ratchets**
+  - Goal: Harden the new Angular Material 3 frontend with full unit test coverage using component test harnesses, end-to-end Playwright journeys, and WCAG 2.1 AA accessibility audits.
+  - Requirements: VERIFY-01, VERIFY-02, VERIFY-03
+  - Success Criteria:
+    1. All Angular unit and component harness tests pass with zero regressions.
+    2. Playwright E2E suites pass across mobile and desktop viewports covering all critical journeys.
+    3. Automated accessibility audits confirm 100% WCAG 2.1 AA compliance across light and dark themes.
+    4. Monorepo CI gates (typecheck, lint, test, build) pass cleanly.
