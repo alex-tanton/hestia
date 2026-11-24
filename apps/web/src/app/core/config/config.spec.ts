@@ -30,4 +30,12 @@ describe('client config', () => {
     expect(config.supabaseAnonKey).toBe('anon-key-2');
     expect(config.vapidPublicKey).toBe('vapid-key-2');
   });
+
+  it('safely handles missing environment objects without throwing', () => {
+    vi.stubEnv('HESTIA_PUBLIC_MAGIC_LINK_ENABLED', 'false');
+    vi.stubEnv('HESTIA_PUBLIC_SUPABASE_ANON_KEY', 'default-key');
+    vi.stubEnv('HESTIA_PUBLIC_VAPID_KEY', 'default-vapid');
+
+    expect(() => readClientConfig()).not.toThrow();
+  });
 });

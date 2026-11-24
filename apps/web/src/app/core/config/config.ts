@@ -1,11 +1,11 @@
 import { parseClientConfig, type ClientConfig } from '@hestia/shared';
 
 export function readClientConfig(): ClientConfig {
-  const env = import.meta.env as Record<string, string | undefined>;
+  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
   const proc = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } })
     .process;
   const getEnv = (key: string): string | undefined => {
-    return env[key] ?? proc?.env?.[key];
+    return env?.[key] ?? proc?.env?.[key];
   };
 
   return parseClientConfig({
