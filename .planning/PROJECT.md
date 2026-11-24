@@ -106,6 +106,13 @@ The application is securely reachable at `https://hestia.aberrance.app` with zer
 - ✓ **MD3-SCREENS**: Overhauled all application screens for minimal, clutter-free MD3 visual hierarchy and improved flow of control — Phases 18–20
 - ✓ **MD3-VERIFY**: Updated frontend unit, component, and Playwright E2E suites plus WCAG 2.1 AA audits, Knip, JSCPD, and CI gates to pass on the overhauled MD3 frontend — Phase 21
 
+### Validated (v3.1)
+
+- ✓ **FND-01**: Angular 19+ standalone PWA app shell (<200 KB gzipped) with `@angular/material` and Service Worker — Phase 22
+- ✓ **FND-02**: Warm Terracotta M3 Sass tonal palettes with light/dark `--mat-sys-*` tokens, component shape overrides, and Signal `ThemeService` — Phase 22
+- ✓ **FND-03**: In-memory Material Symbols Rounded SVG registry via `MatIconRegistry` with 48 icons and typed `IconName` — Phase 22
+- ✓ **FND-04**: TanStack Angular Query with IndexedDB cache persistence (`idb-keyval`), 5m staleTime, and online reconnect sync — Phase 22
+
 ### Active
 
 - Rebuild `apps/web` with Angular 19+ and `@angular/material` Material Design 3.
@@ -156,6 +163,9 @@ The application is securely reachable at `https://hestia.aberrance.app` with zer
 | Modular CSS architecture with domain stylesheets and semantic CSS classes | Replaces Tailwind utility class churn with structured, scoped CSS | Validated — Phase 21 |
 | Commit-pinned inline SVG Material Symbols Rounded registry (`Icon.tsx`) | Zero font network overhead, zero runtime CSS injection, strict CSP compliance | Validated — Phases 17 & 21 |
 | Single-slot persistent FIFO snackbar queue with 4000ms duration and persistent error/Undo | Prevents toast notification stacking while guaranteeing user feedback for critical mutations | Validated — Phases 17 & 19 |
+| Angular 19 standalone architecture with official Angular Material 3 Sass theming (`mat.theme`, `mat.system-level-colors`) | Eliminates bespoke CSS and enforces strict Material Design 3 token compliance across all components | Validated — Phase 22 |
+| In-memory SVG registry via `MatIconRegistry` and `DomSanitizer` for Material Symbols Rounded | Zero external CDN requests, zero font FOIT/FOUT, typed icon name safety | Validated — Phase 22 |
+| TanStack Angular Query with `idb-keyval` persister and Angular Signals integration | Seamless offline cache persistence and reactive state management in Angular 19 | Validated — Phase 22 |
 
 ## Evolution
 
@@ -175,4 +185,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-23 after v3.1 milestone initialization*
+*Last updated: 2026-11-24 after Phase 22*

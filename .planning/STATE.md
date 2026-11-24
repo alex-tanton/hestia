@@ -22,10 +22,10 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-23)
+See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** The application is securely reachable at `https://hestia.aberrance.app` with zero open router ports via Cloudflare Tunnel, features friction-free passwordless magic link authentication, delivers reliable mobile Web Push notifications, operates under the unified Hestia brand, provides intelligent grocery deal discovery with verified barcode scanning and flexible meal planning, and presents a calm, uncluttered Material Design 3 user experience across mobile and desktop.
-**Current focus:** Phase 22 — Angular 19 & Material Design 3 Foundation
+**Current focus:** Phase 23 — Core Services, Auth & Adaptive Shell
 
 ## Current Position
 
@@ -87,6 +87,11 @@ Last activity: 2026-11-24 — Phase 22 complete, transitioned to Phase 23
 ## Accumulated Context
 
 ### Decisions
+
+- [Phase 22]: Established Angular 19 standalone application architecture with Vite/AnalogJS Vitest test runner and Angular 19 application builder.
+- [Phase 22]: Applied Warm Terracotta Material Design 3 Sass theming with `mat.theme` and `mat.system-level-colors`, configuring shape overrides (9999px pill buttons, 16px cards) and dark mode Signal `ThemeService`.
+- [Phase 22]: Implemented typed in-memory SVG dictionary for 48 Material Symbols Rounded via `MatIconRegistry` and `DomSanitizer`, avoiding external CDN font dependencies.
+- [Phase 22]: Configured `@tanstack/angular-query` with IndexedDB persistence (`idb-keyval`), 5m staleTime, 24h gcTime, and online reconnect auto-sync.
 
 - Standardize frontend on `@material/web@2.5.0` subpath imports wrapped with `@lit/react@1.0.8` behind `components/md/` -> `components/ui/`, plus static build-time Warm Terracotta `--md-sys-*` CSS tokens (`@material/material-color-utilities`).
 - Keep Tailwind CSS coexisting behind `components/ui/` through Phases 17-20 and defer `FND-05` dependency removal plus Knip baseline reconciliation to Phase 21 so unit and sequential E2E suites stay verifiable at every step.
