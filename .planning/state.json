@@ -1,12 +1,12 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v3.1 — Frontend Rebuild",
+  "milestone": "v3.1",
   "phases": [],
   "next": {
-    "command": "/gsd-next",
-    "label": "Next step",
-    "reason": "Ready for new frontend planning"
+    "command": "/gsd-discuss-phase",
+    "label": "Discuss the first phase",
+    "reason": "Project initialized — plan your first phase"
   },
-  "updated_at": "2026-11-23T21:40:00.000Z"
+  "updated_at": "2026-11-23T22:26:20.415Z"
 }
