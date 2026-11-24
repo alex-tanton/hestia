@@ -8,6 +8,11 @@ import { DomSanitizer } from '@angular/platform-browser';
 
 import { routes } from './app.routes';
 import { registerMaterialSymbols } from './core/icons/icon-registry';
+import {
+  createCachePersister,
+  PERSIST_MAX_AGE_MS,
+  withPersistQueryClient,
+} from './core/offline/query-persister';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -31,6 +36,12 @@ export const appConfig: ApplicationConfig = {
           },
         },
       }),
+      withPersistQueryClient(() => ({
+        persistOptions: {
+          persister: createCachePersister(),
+          maxAge: PERSIST_MAX_AGE_MS,
+        },
+      })),
     ),
   ],
 };

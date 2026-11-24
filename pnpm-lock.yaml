@@ -178,12 +178,12 @@ importers:
       '@tanstack/angular-query':
         specifier: npm:@tanstack/angular-query-experimental@^5.60.0
         version: '@tanstack/angular-query-experimental@5.107.2(@angular/common@19.2.25(@angular/core@19.2.25(rxjs@7.8.1)(zone.js@0.15.1))(rxjs@7.8.1))(@angular/core@19.2.25(rxjs@7.8.1)(zone.js@0.15.1))(csstype@3.2.4)'
-      '@tanstack/angular-query-persist-client':
-        specifier: ^5.60.0
-        version: 5.108.4(@angular/common@19.2.25(@angular/core@19.2.25(rxjs@7.8.1)(zone.js@0.15.1))(rxjs@7.8.1))(@angular/core@19.2.25(rxjs@7.8.1)(zone.js@0.15.1))(@tanstack/angular-query-experimental@5.107.2(@angular/common@19.2.25(@angular/core@19.2.25(rxjs@7.8.1)(zone.js@0.15.1))(rxjs@7.8.1))(@angular/core@19.2.25(rxjs@7.8.1)(zone.js@0.15.1))(csstype@3.2.4))
       '@tanstack/query-async-storage-persister':
         specifier: ^5.60.0
         version: 5.103.1
+      '@tanstack/query-persist-client-core':
+        specifier: 5.108.4
+        version: 5.108.4
       '@undecaf/barcode-detector-polyfill':
         specifier: 0.9.23
         version: 0.9.23
@@ -2323,13 +2323,6 @@ packages:
     peerDependencies:
       '@angular/common': '>=16.0.0'
       '@angular/core': '>=16.0.0'
-
-  '@tanstack/angular-query-persist-client@5.108.4':
-    resolution: {integrity: sha512-kBKhqrB2AI9cBpsUgyqXlXA1J8rYd9U1zTkVsZwkPIopXHPLvqJYwkFaZRI1cdLWGvuS2mjEMaP++vgKvuOizw==}
-    peerDependencies:
-      '@angular/common': '>=20.1.0'
-      '@angular/core': '>=20.1.0'
-      '@tanstack/angular-query': ^5.108.4
 
   '@tanstack/match-sorter-utils@9.2.6':
     resolution: {integrity: sha512-DIpUSOhPfQ7u/qfUi/Wgm0wBO56MyBYXGvnlI0NcauDRPqdBUlAZZjW2Dxm92m+k1UWVhKw8YJ4f47+75Aujyw==}
@@ -7174,13 +7167,6 @@ snapshots:
       '@tanstack/query-devtools': 5.107.2(csstype@3.2.4)
     transitivePeerDependencies:
       - csstype
-
-  '@tanstack/angular-query-persist-client@5.108.4(@angular/common@19.2.25(@angular/core@19.2.25(rxjs@7.8.1)(zone.js@0.15.1))(rxjs@7.8.1))(@angular/core@19.2.25(rxjs@7.8.1)(zone.js@0.15.1))(@tanstack/angular-query-experimental@5.107.2(@angular/common@19.2.25(@angular/core@19.2.25(rxjs@7.8.1)(zone.js@0.15.1))(rxjs@7.8.1))(@angular/core@19.2.25(rxjs@7.8.1)(zone.js@0.15.1))(csstype@3.2.4))':
-    dependencies:
-      '@angular/common': 19.2.25(@angular/core@19.2.25(rxjs@7.8.1)(zone.js@0.15.1))(rxjs@7.8.1)
-      '@angular/core': 19.2.25(rxjs@7.8.1)(zone.js@0.15.1)
-      '@tanstack/angular-query': '@tanstack/angular-query-experimental@5.107.2(@angular/common@19.2.25(@angular/core@19.2.25(rxjs@7.8.1)(zone.js@0.15.1))(rxjs@7.8.1))(@angular/core@19.2.25(rxjs@7.8.1)(zone.js@0.15.1))(csstype@3.2.4)'
-      '@tanstack/query-persist-client-core': 5.108.4
 
   '@tanstack/match-sorter-utils@9.2.6':
     dependencies:

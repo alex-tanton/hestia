@@ -6,6 +6,7 @@ import {
   indexedDbStorage,
   PERSIST_KEY,
   PERSIST_MAX_AGE_MS,
+  withPersistQueryClient,
   type AsyncStorage,
 } from './query-persister';
 
@@ -135,6 +136,18 @@ describe('query-persister', () => {
       expect(typeof persister.persistClient).toBe('function');
       expect(typeof persister.restoreClient).toBe('function');
       expect(typeof persister.removeClient).toBe('function');
+    });
+
+    it('creates a PersistQueryClient feature with restoring provider', () => {
+      const feature = withPersistQueryClient(() => ({
+        persistOptions: {
+          persister: createCachePersister(),
+          maxAge: 1000,
+        },
+      }));
+      expect(feature).toBeDefined();
+      expect(feature.ɵkind).toBe('PersistQueryClient');
+      expect(feature.ɵproviders.length).toBeGreaterThan(0);
     });
   });
 });
