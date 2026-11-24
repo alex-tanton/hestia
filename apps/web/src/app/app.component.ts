@@ -11,7 +11,7 @@ import { ThemeService } from './core/theme/theme.service';
   template: `
     <mat-toolbar color="primary">
       <mat-icon svgIcon="dashboard"></mat-icon>
-      <h1 style="margin-left: 12px; font-size: 1.25rem; font-weight: 500; display: inline;">
+      <h1 class="mat-title-medium app-title">
         {{ title }}
       </h1>
     </mat-toolbar>
@@ -19,6 +19,14 @@ import { ThemeService } from './core/theme/theme.service';
       <router-outlet />
     </main>
   `,
+  styles: [
+    `
+      .app-title {
+        margin-left: 12px;
+        display: inline;
+      }
+    `,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppComponent {
