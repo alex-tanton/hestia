@@ -57,7 +57,7 @@
 
 ### v3.1 Strict Angular Material 3 UI (Phases 22-28)
 
-- [ ] **Phase 22: Angular 19 & Material Design 3 Foundation**
+- [x] **Phase 22: Angular 19 & Material Design 3 Foundation** (completed 2026-11-24)
   - Goal: Initialize Angular 19+ standalone application architecture in `apps/web`, configure `@angular/material` with Hestia Warm Terracotta M3 theming and design tokens (zero bespoke CSS), register inline SVG Material Symbols via `MatIconRegistry`, and establish `@tanstack/angular-query-experimental` with IDB cache.
   - Requirements: FND-01, FND-02, FND-03, FND-04
   - Plans: 4 plans
@@ -131,18 +131,18 @@
   3. Inline SVG Material Symbols render via `<mat-icon>` without external font CDN network requests.
   4. QueryClient hydrates and persists query cache with `idb-keyval` and provides native Signal hooks.
 
-**Plans:** 4 plans
+**Plans:** 4/4 plans complete
 
 Plans:
 **Wave 1**
-- [ ] 22-01-PLAN.md — Angular 19 Standalone Scaffold, Vitest Testing & End-to-End Tracer Slice (`FND-01`)
+- [x] 22-01-PLAN.md — Angular 19 Standalone Scaffold, Vitest Testing & End-to-End Tracer Slice (`FND-01`)
 
 **Wave 2** *(blocked on Wave 1)*
-- [ ] 22-02-PLAN.md — Warm Terracotta M3 Theming Pipeline, Dark Mode & Visual Confirmation Gate (`FND-02`)
+- [x] 22-02-PLAN.md — Warm Terracotta M3 Theming Pipeline, Dark Mode & Visual Confirmation Gate (`FND-02`)
 
 **Wave 3** *(blocked on Wave 2)*
-- [ ] 22-03-PLAN.md — Material Symbols Rounded Inline SVG Registry & PWA Service Worker (`FND-01`, `FND-03`)
-- [ ] 22-04-PLAN.md — TanStack Angular Query with IndexedDB Persistence & Reactive Domain Services (`FND-04`)
+- [x] 22-03-PLAN.md — Material Symbols Rounded Inline SVG Registry & PWA Service Worker (`FND-01`, `FND-03`)
+- [x] 22-04-PLAN.md — TanStack Angular Query with IndexedDB Persistence & Reactive Domain Services (`FND-04`)
 
 **UI hint**: yes
 

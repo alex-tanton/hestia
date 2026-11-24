@@ -1,12 +1,48 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v3.1",
-  "phases": [],
+  "milestone": "v3.1 — Strict Angular Material 3 UI (Phases 22-28)",
+  "phases": [
+    {
+      "number": "22",
+      "name": "Angular 19 & Material Design 3 Foundation",
+      "status": "complete"
+    },
+    {
+      "number": "23",
+      "name": "Core Services, Auth & Adaptive Shell",
+      "status": "in_progress"
+    },
+    {
+      "number": "24",
+      "name": "Authentication, Onboarding & Dashboard",
+      "status": "pending"
+    },
+    {
+      "number": "25",
+      "name": "Shopping Lists & Barcode Scanner",
+      "status": "pending"
+    },
+    {
+      "number": "26",
+      "name": "Grocery Deals & Flyers",
+      "status": "pending"
+    },
+    {
+      "number": "27",
+      "name": "Meals, Bills, Chores & Household Settings",
+      "status": "pending"
+    },
+    {
+      "number": "28",
+      "name": "Verification, Test Hardening & CI Ratchets",
+      "status": "pending"
+    }
+  ],
   "next": {
-    "command": "/gsd-discuss-phase",
-    "label": "Discuss the first phase",
-    "reason": "Project initialized — plan your first phase"
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step (plan phase 23)",
+    "reason": "Phase 23 of 7 — needs a plan"
   },
-  "updated_at": "2026-11-23T22:26:20.415Z"
+  "updated_at": "2026-11-24T19:32:18.368Z"
 }

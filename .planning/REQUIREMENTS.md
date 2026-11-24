@@ -9,10 +9,10 @@ Requirements for Milestone v3.1 release. Each maps to roadmap phases.
 
 ### Foundation & Design System
 
-- [ ] **FND-01**: User experiences a fast, modern PWA powered by Angular 19+ standalone application architecture in `apps/web`.
-- [ ] **FND-02**: All visual presentation strictly adheres to official Google Material Design 3 via `@angular/material` with Hestia Warm Terracotta M3 theming and zero bespoke CSS stylesheets.
-- [ ] **FND-03**: All iconography is served locally via `MatIconRegistry` inline SVGs from Material Symbols Rounded without external font CDN requests.
-- [ ] **FND-04**: Application server state, background synchronization, and offline cache hydration are powered by `@tanstack/angular-query-experimental` with Angular Signals and `idb-keyval`.
+- [x] **FND-01**: User experiences a fast, modern PWA powered by Angular 19+ standalone application architecture in `apps/web`.
+- [x] **FND-02**: All visual presentation strictly adheres to official Google Material Design 3 via `@angular/material` with Hestia Warm Terracotta M3 theming and zero bespoke CSS stylesheets.
+- [x] **FND-03**: All iconography is served locally via `MatIconRegistry` inline SVGs from Material Symbols Rounded without external font CDN requests.
+- [x] **FND-04**: Application server state, background synchronization, and offline cache hydration are powered by `@tanstack/angular-query-experimental` with Angular Signals and `idb-keyval`.
 
 ### Adaptive Navigation & Shell
 
@@ -89,10 +89,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FND-01 | Phase 22 | Pending |
-| FND-02 | Phase 22 | Pending |
-| FND-03 | Phase 22 | Pending |
-| FND-04 | Phase 22 | Pending |
+| FND-01 | Phase 22 | Complete |
+| FND-02 | Phase 22 | Complete |
+| FND-03 | Phase 22 | Complete |
+| FND-04 | Phase 22 | Complete |
 | NAV-01 | Phase 23 | Pending |
 | NAV-02 | Phase 23 | Pending |
 | NAV-03 | Phase 23 | Pending |
