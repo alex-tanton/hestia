@@ -2,19 +2,20 @@
 @use '@angular/material' as mat;
 
 // Compiled from Hestia Warm Terracotta primary seed (#8e4c32)
+// Full M3 tonal palettes (0 through 100) per PATTERNS.md and UI-SPEC.md
 $primary-tones: (
   0: #000000,
   10: #380d00,
   20: #5c1e0b,
   25: #6e2713,
   30: #80311c,
-  35: #8e4c32, // Primary seed
-  40: #a1452e,
+  35: #8e4c32, // Primary seed (#8e4c32)
+  40: #a1452e, // Light CTA tone
   50: #c25e44,
   60: #e3775c,
   70: #ff9175,
-  80: #ffb5a0,
-  90: #ffdbd1,
+  80: #ffb5a0, // Dark accent tone
+  90: #ffdbd1, // Container fill tone
   95: #ffede8,
   98: #fff8f6,
   99: #fffbff,

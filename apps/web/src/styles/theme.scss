@@ -3,6 +3,7 @@
 
 @include mat.core();
 
+// Light theme configuration per D-05, D-09, D-10
 $light-theme: mat.define-theme((
   color: (
     theme-type: light,
@@ -20,6 +21,7 @@ $light-theme: mat.define-theme((
   ),
 ));
 
+// Dark theme configuration per D-06, D-09, D-10
 $dark-theme: mat.define-theme((
   color: (
     theme-type: dark,
@@ -37,16 +39,19 @@ $dark-theme: mat.define-theme((
   ),
 ));
 
+// Root light theme application
 html {
   color-scheme: light;
   @include mat.theme($light-theme);
 }
 
+// Dark theme colors strictly applied to html.dark-theme without duplicate typography/structural styles (D-06, D-11)
 html.dark-theme {
   color-scheme: dark;
   @include mat.system-level-colors($dark-theme);
 }
 
+// Centralized M3 component shape overrides per D-14
 @include mat.button-overrides((
   filled-container-shape: 9999px,
   outlined-container-shape: 9999px,
@@ -59,6 +64,7 @@ html.dark-theme {
   outlined-container-shape: 16px,
 ));
 
+// Windows High Contrast accessibility rules per D-15
 @media (forced-colors: active) {
   .mat-mdc-card,
   .mat-mdc-button,
@@ -67,6 +73,7 @@ html.dark-theme {
   }
 }
 
+// Global surface styling per D-07, D-11
 body {
   margin: 0;
   height: 100%;
