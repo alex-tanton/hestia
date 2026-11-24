@@ -1,9 +1,13 @@
+import '@analogjs/vitest-angular/setup-zone';
+import { getTestBed } from '@angular/core/testing';
+import {
+  BrowserDynamicTestingModule,
+  platformBrowserDynamicTesting,
+} from '@angular/platform-browser-dynamic/testing';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, configure } from '@testing-library/react';
-import { afterEach, vi } from 'vitest';
+import { vi } from 'vitest';
 
-// Generous async utility timeout prevents jsdom microtask race flakiness during parallel test runs.
-configure({ asyncUtilTimeout: 5000 });
+getTestBed().initTestEnvironment(BrowserDynamicTestingModule, platformBrowserDynamicTesting());
 
 if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
   window.matchMedia = (query: string): MediaQueryList => ({
@@ -17,16 +21,6 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
     dispatchEvent: vi.fn(() => false),
   });
 }
-
-// The service worker registration is a build-time virtual module; component tests never
-// register a worker, so it reports that no update is waiting.
-vi.mock('virtual:pwa-register/react', () => ({
-  useRegisterSW: () => ({
-    needRefresh: [false, () => undefined],
-    offlineReady: [false, () => undefined],
-    updateServiceWorker: () => Promise.resolve(),
-  }),
-}));
 
 globalThis.ResizeObserver = class {
   observe = vi.fn();
@@ -50,7 +44,3 @@ if (typeof globalThis.IntersectionObserver === 'undefined') {
 window.scrollTo = vi.fn();
 Element.prototype.scrollTo = () => undefined;
 Element.prototype.scrollIntoView = () => undefined;
-
-afterEach(() => {
-  cleanup();
-});
