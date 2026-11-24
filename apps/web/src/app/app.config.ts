@@ -10,6 +10,7 @@ import { routes } from './app.routes';
 import { registerMaterialSymbols } from './core/icons/icon-registry';
 import {
   createCachePersister,
+  DEFAULT_QUERY_OPTIONS,
   PERSIST_MAX_AGE_MS,
   withPersistQueryClient,
 } from './core/offline/query-persister';
@@ -30,12 +31,7 @@ export const appConfig: ApplicationConfig = {
     provideTanStackQuery(
       new QueryClient({
         defaultOptions: {
-          queries: {
-            staleTime: 5 * 60 * 1000,
-            gcTime: 24 * 60 * 60 * 1000,
-            refetchOnWindowFocus: true,
-            retry: 2,
-          },
+          queries: DEFAULT_QUERY_OPTIONS,
         },
       }),
       withPersistQueryClient(() => ({
