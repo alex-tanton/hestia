@@ -2,6 +2,7 @@ import { inject, provideAppInitializer, signal } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
+import { QueryClient } from '@tanstack/angular-query';
 import { render, screen } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { AppComponent } from './app.component';
@@ -36,6 +37,7 @@ describe('AppComponent', () => {
     const { container } = await render(AppComponent, {
       providers: [
         { provide: AuthService, useValue: mockAuth },
+        { provide: QueryClient, useValue: new QueryClient() },
         provideRouter(routes),
         provideAppInitializer(() => {
           const registry = inject(MatIconRegistry);

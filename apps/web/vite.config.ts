@@ -16,6 +16,7 @@ const proxy = {
 };
 
 export default defineConfig({
+  oxc: false,
   envPrefix: 'HESTIA_PUBLIC_',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   server: { proxy },
