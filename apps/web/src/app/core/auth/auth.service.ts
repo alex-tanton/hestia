@@ -1,9 +1,10 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { Injectable, InjectionToken, signal, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { QueryClient } from '@tanstack/angular-query';
 import { del } from 'idb-keyval';
 import { config } from '../config/config';
 import { PERSIST_KEY } from '../offline/query-persister';
+import { SnackbarService } from '../feedback/snackbar.service';
 import {
   loadSupabaseClient,
   createAuthClient,
@@ -11,10 +12,15 @@ import {
   type AuthState,
 } from '../../../lib/auth/auth-client';
 
+export const AUTH_CLIENT = new InjectionToken<AuthClient>('AUTH_CLIENT');
+export const ACTIVE_HOUSEHOLD_STORAGE_KEY = 'hestia-active-household';
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly router = inject(Router);
   private readonly queryClient = inject(QueryClient);
+  private readonly snackbar = inject(SnackbarService);
+  private readonly injectedClient = inject(AUTH_CLIENT, { optional: true });
 
   private readonly _state = signal<AuthState>({ status: 'loading', userId: null });
   readonly state = this._state.asReadonly();
@@ -30,9 +36,13 @@ export class AuthService {
   }
 
   private init(): void {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const supabasePromise = loadSupabaseClient(origin, config.supabaseAnonKey);
-    this.client = createAuthClient(supabasePromise);
+    if (this.injectedClient) {
+      this.client = this.injectedClient;
+    } else {
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const supabasePromise = loadSupabaseClient(origin, config.supabaseAnonKey);
+      this.client = createAuthClient(supabasePromise);
+    }
 
     this.client.subscribe((next) => {
       this._state.set(next);
@@ -42,20 +52,44 @@ export class AuthService {
     this._state.set(this.client.getState());
   }
 
+  async signInWithPassword(email: string, password: string): Promise<void> {
+    await this.client?.signIn(email, password);
+  }
+
+  async signInWithOtp(email: string): Promise<void> {
+    await this.client?.sendSignInLink(email);
+  }
+
+  async verifyOtp(email: string, token: string): Promise<void> {
+    await this.client?.verifySignInCode(email, token);
+  }
+
   async getAccessToken(): Promise<string | null> {
-    return this.client?.getAccessToken() ?? null;
+    return (await this.client?.getAccessToken()) ?? null;
   }
 
   async refreshAccessToken(): Promise<string | null> {
-    return this.client?.refreshAccessToken() ?? null;
+    return (await this.client?.refreshAccessToken()) ?? null;
+  }
+
+  async onUnauthorized(): Promise<void> {
+    await this.client?.onUnauthorized();
   }
 
   async purgeAndSignOut(): Promise<void> {
     // D-24: Deep cache purge & redirect
     this.queryClient.clear();
     await del(PERSIST_KEY);
-    await this.client?.signOut();
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(ACTIVE_HOUSEHOLD_STORAGE_KEY);
+      }
+    } catch {
+      // Safe fallback for restricted storage environments
+    }
+    await this.client?.signOut({ scope: 'local' });
     this._state.set({ status: 'signed-out', userId: null });
+    this.snackbar.show('Signed out successfully.');
     await this.router.navigate(['/auth']);
   }
 }

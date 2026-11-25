@@ -17,7 +17,7 @@ export interface AuthClient extends AuthPort {
   subscribe: (listener: (state: AuthState) => void) => () => void;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: SignupRequest) => Promise<void>;
-  signOut: () => Promise<void>;
+  signOut: (options?: { scope?: 'global' | 'local' | 'others' }) => Promise<void>;
   /**
    * Magic link. Nothing calls either of these unless the build included the magic-link screens,
    * which is what `HESTIA_PUBLIC_MAGIC_LINK_ENABLED` decides.
@@ -174,9 +174,9 @@ export function createAuthClient(client: Promise<SupabaseAuthClient>): AuthClien
       if (error) throw new AuthError('Signed up, but could not start a session. Sign in.');
     },
 
-    async signOut() {
+    async signOut(options?: { scope?: 'global' | 'local' | 'others' }) {
       const { auth } = await ready;
-      await auth.signOut();
+      await auth.signOut(options);
     },
   };
 }
