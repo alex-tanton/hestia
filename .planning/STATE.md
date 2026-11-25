@@ -5,17 +5,17 @@ milestone_name: Strict Angular Material 3 UI (Phases 22-28)
 current_phase: 23
 current_phase_name: Core Services, Auth & Adaptive Shell
 status: executing
-stopped_at: Phase 23 context gathered
-last_updated: "2026-11-25T00:21:08.500Z"
+stopped_at: Completed 23-01-PLAN.md
+last_updated: "2026-11-25T01:05:00.000Z"
 last_activity: 2026-11-24
-last_activity_desc: Phase 22 complete, transitioned to Phase 23
-state_head: 37b6d49c20f59323f1f7f7f8f23f0d3f3491f946
+last_activity_desc: Completed Phase 23 Plan 01 (Core Services, Auth & Adaptive Shell Tracer)
+state_head: eb6370acba3ea5b4adbf43b5988dae79879688c4
 progress:
   total_phases: 7
   completed_phases: 1
   total_plans: 7
-  completed_plans: 4
-  percent: 14
+  completed_plans: 5
+  percent: 19
 ---
 
 # Project State
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 ## Current Position
 
-Phase: 23 (Core Services, Auth & Adaptive Shell) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-11-24 — Phase 22 complete, transitioned to Phase 23
+Phase: 23 (Core Services, Auth & Adaptive Shell) — EXECUTING
+Plan: 2 of 3
+Status: Executing Phase 23 (Plan 01 complete, Plan 02 next)
+Last activity: 2026-11-24 — Completed 23-01-PLAN.md
 
 ## Performance Metrics
 
@@ -83,12 +83,16 @@ Last activity: 2026-11-24 — Phase 22 complete, transitioned to Phase 23
 | Phase 21 P02 | 15m | 3 tasks | 8 files |
 | Phase 21 P03 | 45m | 3 tasks | 25 files |
 | Phase 21 P04 | 25m | 3 tasks | 8 files |
+| Phase 23 P01 | 25 min | 3 tasks | 15 files |
 
 ## Accumulated Context
 
 ### Decisions
 
-- [Phase 22]: Established Angular 19 standalone application architecture with Vite/AnalogJS Vitest test runner and Angular 19 application builder.
+- [Phase 23]: Implemented singleton AuthService wrapping Supabase GoTrue with Angular Signals (currentUser, session, isInitialized) and functional authGuard.
+- [Phase 23]: Enforced strict single-slot FIFO queue for transient notifications with priority hold (duration: 0) for Undo actions and a queue cap of 20 to prevent DoS floods.
+- [Phase 23]: Connected OfflineQueueService to TanStack Query MutationCache to track pending/paused mutations and execute 3-second gentle 'synced' transitions upon reconnection.
+- [Phase 22]: Established Angular 19 standalone architecture with Vite/AnalogJS Vitest test runner and Angular 19 application builder.
 - [Phase 22]: Applied Warm Terracotta Material Design 3 Sass theming with `mat.theme` and `mat.system-level-colors`, configuring shape overrides (9999px pill buttons, 16px cards) and dark mode Signal `ThemeService`.
 - [Phase 22]: Implemented typed in-memory SVG dictionary for 48 Material Symbols Rounded via `MatIconRegistry` and `DomSanitizer`, avoiding external CDN font dependencies.
 - [Phase 22]: Configured `@tanstack/angular-query` with IndexedDB persistence (`idb-keyval`), 5m staleTime, 24h gcTime, and online reconnect auto-sync.
@@ -160,9 +164,9 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-11-24T23:34:43.620Z
-Stopped at: Phase 23 context gathered
-Resume file: .planning/phases/23-core-services-auth-adaptive-shell/23-CONTEXT.md
+Last session: 2026-11-25T01:05:00.000Z
+Stopped at: Completed 23-01-PLAN.md
+Resume file: .planning/phases/23-core-services-auth-adaptive-shell/23-02-PLAN.md
 
 ## Operator Next Steps
 

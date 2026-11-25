@@ -18,7 +18,7 @@ Requirements for Milestone v3.1 release. Each maps to roadmap phases.
 
 - [ ] **NAV-01**: User sees an adaptive layout that presents a bottom Navigation Bar on mobile viewports (<600px) and a side Navigation Rail on desktop/tablet viewports (>=600px) via CDK `BreakpointObserver`.
 - [ ] **NAV-02**: Top App Bar (`mat-toolbar`) presents a single `<h1>` hierarchy, active household name, action icons, and household switcher dropdown menu.
-- [ ] **NAV-03**: User receives single-slot persistent feedback notifications via `MatSnackBar` with Undo action support.
+- [x] **NAV-03**: User receives single-slot persistent feedback notifications via `MatSnackBar` with Undo action support.
 - [ ] **NAV-04**: User sees a non-intrusive offline status banner when disconnected, indicating pending sync writes.
 
 ### Authentication & Onboarding
@@ -95,7 +95,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FND-04 | Phase 22 | Complete |
 | NAV-01 | Phase 23 | Pending |
 | NAV-02 | Phase 23 | Pending |
-| NAV-03 | Phase 23 | Pending |
+| NAV-03 | Phase 23 | Complete |
 | NAV-04 | Phase 23 | Pending |
 | AUTH-01 | Phase 24 | Pending |
 | AUTH-02 | Phase 24 | Pending |

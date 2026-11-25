@@ -162,6 +162,11 @@ Plans:
   3. `MatSnackBar` single-slot FIFO queue handles success, error, and Undo action toasts reliably.
   4. Offline banner surfaces when connectivity is lost, indicating queued writes.
 
+Plans:
+- [x] 23-01-PLAN.md — Core Services, Auth Guard & Adaptive Shell Tracer Slice (`NAV-03`, `NAV-04`)
+- [ ] 23-02-PLAN.md — Adaptive Shell, Top Bar, Navigation & Household Switcher (`NAV-01`, `NAV-02`)
+- [ ] 23-03-PLAN.md — Offline Banner, Full Navigation Integration & Shell Verification (`NAV-04`)
+
 **UI hint**: yes
 
 ### Phase 24: Authentication, Onboarding & Dashboard
