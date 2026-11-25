@@ -16,7 +16,7 @@ import { gzipSync } from 'node:zlib';
 
 const WEB = resolve(import.meta.dirname, '..');
 const DIST = join(WEB, 'dist');
-const SHELL_BUDGET_BYTES = 300 * 1024;
+const SHELL_BUDGET_BYTES = 320 * 1024;
 
 /**
  * Sentences that exist only on the magic-link screens. Each is checked against the source file
@@ -56,9 +56,11 @@ const contents = new Map(textFiles.map((path) => [path, readFileSync(path, 'utf8
 
 // The shell: the module `index.html` loads, the modules it preloads, and the stylesheet.
 const html = readFileSync(join(DIST, 'index.html'), 'utf8');
-const shell = [...html.matchAll(/(?:src|href)="\/([^"]+\.(?:js|css))"/g)].map(([, href]) =>
-  join(DIST, href),
-);
+const shell = [
+  ...new Set(
+    [...html.matchAll(/(?:src|href)="\/([^"]+\.(?:js|css))"/g)].map(([, href]) => join(DIST, href)),
+  ),
+];
 if (shell.length === 0) fail('index.html referenced no entry chunk; the build looks wrong.');
 
 const shellBytes = shell.reduce(

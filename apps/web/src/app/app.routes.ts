@@ -1,14 +1,5 @@
 import { Routes } from '@angular/router';
-import { Component } from '@angular/core';
 import { authGuard } from './core/auth/auth.guard';
-
-@Component({
-  standalone: true,
-  template: '<p>Dashboard View</p>',
-})
-export class DashboardPlaceholderComponent {
-  readonly title = 'Dashboard';
-}
 
 export const routes: Routes = [
   {
@@ -23,7 +14,37 @@ export const routes: Routes = [
       },
       {
         path: 'dashboard',
-        component: DashboardPlaceholderComponent,
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+        data: { title: 'Dashboard' },
+      },
+      {
+        path: 'lists',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+        data: { title: 'Shopping Lists' },
+      },
+      {
+        path: 'deals',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+        data: { title: 'Grocery Deals' },
+      },
+      {
+        path: 'meals',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+        data: { title: 'Meal Planner' },
+      },
+      {
+        path: 'hub',
+        loadComponent: () => import('./features/hub/hub.component').then((m) => m.HubComponent),
+        data: { title: 'Hub' },
+      },
+      {
+        path: 'settings',
+        loadComponent: () => import('./features/hub/hub.component').then((m) => m.HubComponent),
+        data: { title: 'Settings' },
       },
     ],
   },

@@ -55,7 +55,7 @@ import { OfflineQueueService } from '../../core/offline/offline-queue.service';
             ></mat-progress-spinner>
             <span>Syncing...</span>
           } @else {
-            <mat-icon svgIcon="sync" class="btn-icon"></mat-icon>
+            <mat-icon matButtonIcon svgIcon="sync" class="btn-icon"></mat-icon>
             <span>Sync Queued Changes</span>
           }
         </button>

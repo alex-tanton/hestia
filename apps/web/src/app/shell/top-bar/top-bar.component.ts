@@ -58,10 +58,10 @@ import { OfflineStatusSheetComponent } from './offline-status-sheet.component';
               <span class="status-text">Syncing</span>
             }
           } @else if (offlineQueue.syncStatus() === 'synced') {
-            <mat-icon svgIcon="check_circle" class="status-icon"></mat-icon>
+            <mat-icon matButtonIcon svgIcon="check_circle" class="status-icon"></mat-icon>
             <span class="status-text">Synced</span>
           } @else {
-            <mat-icon svgIcon="cloud_off" class="status-icon"></mat-icon>
+            <mat-icon matButtonIcon svgIcon="cloud_off" class="status-icon"></mat-icon>
             @if (!isMobile()) {
               <span class="status-text">Offline</span>
             }
