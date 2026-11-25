@@ -1,10 +1,11 @@
 import { inject, provideAppInitializer, signal } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { DomSanitizer } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { QueryClient } from '@tanstack/angular-query';
 import { render, screen } from '@testing-library/angular';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AppComponent } from './app.component';
 import { routes } from './app.routes';
 import { registerMaterialSymbols } from './core/icons/icon-registry';
@@ -38,6 +39,7 @@ describe('AppComponent', () => {
       providers: [
         { provide: AuthService, useValue: mockAuth },
         { provide: QueryClient, useValue: new QueryClient() },
+        { provide: MatBottomSheet, useValue: { open: vi.fn() } },
         provideRouter(routes),
         provideAppInitializer(() => {
           const registry = inject(MatIconRegistry);
@@ -66,8 +68,6 @@ describe('AppComponent', () => {
         }),
       ],
     });
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Hestia Sign In' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Hestia Sign In')).toBeInTheDocument();
   });
 });

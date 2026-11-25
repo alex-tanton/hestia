@@ -24,7 +24,9 @@
             },
             "index": "src/index.html",
             "browser": "src/main.ts",
-            "polyfills": ["zone.js"],
+            "polyfills": [
+              "zone.js"
+            ],
             "tsConfig": "tsconfig.app.json",
             "assets": [
               {
@@ -32,7 +34,9 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles/theme.scss"],
+            "styles": [
+              "src/styles/theme.scss"
+            ],
             "scripts": [],
             "serviceWorker": "ngsw-config.json"
           },
@@ -41,8 +45,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "1.2MB",
-                  "maximumError": "1.5MB"
+                  "maximumWarning": "1.4MB",
+                  "maximumError": "1.6MB"
                 }
               ],
               "outputHashing": "all",

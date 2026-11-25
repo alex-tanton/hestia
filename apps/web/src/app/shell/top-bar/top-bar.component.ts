@@ -54,14 +54,19 @@ import { OfflineStatusSheetComponent } from './offline-status-sheet.component';
               diameter="16"
               class="status-spinner"
             ></mat-progress-spinner>
+          } @else if (offlineQueue.syncStatus() === 'synced') {
+            <mat-icon svgIcon="check_circle" class="status-icon"></mat-icon>
+          } @else {
+            <mat-icon svgIcon="cloud_off" class="status-icon"></mat-icon>
+          }
+
+          @if (offlineQueue.syncStatus() === 'syncing') {
             @if (!isMobile()) {
               <span class="status-text">Syncing</span>
             }
           } @else if (offlineQueue.syncStatus() === 'synced') {
-            <mat-icon matButtonIcon svgIcon="check_circle" class="status-icon"></mat-icon>
             <span class="status-text">Synced</span>
           } @else {
-            <mat-icon matButtonIcon svgIcon="cloud_off" class="status-icon"></mat-icon>
             @if (!isMobile()) {
               <span class="status-text">Offline</span>
             }

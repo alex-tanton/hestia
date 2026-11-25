@@ -53,11 +53,12 @@ import { OfflineQueueService } from '../../core/offline/offline-queue.service';
               diameter="18"
               class="btn-spinner"
             ></mat-progress-spinner>
-            <span>Syncing...</span>
           } @else {
-            <mat-icon matButtonIcon svgIcon="sync" class="btn-icon"></mat-icon>
-            <span>Sync Queued Changes</span>
+            <mat-icon svgIcon="sync" class="btn-icon"></mat-icon>
           }
+          <span>{{
+            offlineQueue.syncStatus() === 'syncing' ? 'Syncing...' : 'Sync Queued Changes'
+          }}</span>
         </button>
       </div>
     </div>

@@ -1,11 +1,15 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
+import { ShellComponent } from './shell/shell.component';
+import { DashboardComponent } from './features/dashboard/dashboard.component';
+import { HubComponent } from './features/hub/hub.component';
+import { AuthComponent } from './features/auth/auth.component';
 
 export const routes: Routes = [
   {
     path: '',
     canActivate: [authGuard],
-    loadComponent: () => import('./shell/shell.component').then((m) => m.ShellComponent),
+    component: ShellComponent,
     children: [
       {
         path: '',
@@ -14,43 +18,39 @@ export const routes: Routes = [
       },
       {
         path: 'dashboard',
-        loadComponent: () =>
-          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+        component: DashboardComponent,
         data: { title: 'Dashboard' },
       },
       {
         path: 'lists',
-        loadComponent: () =>
-          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+        component: DashboardComponent,
         data: { title: 'Shopping Lists' },
       },
       {
         path: 'deals',
-        loadComponent: () =>
-          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+        component: DashboardComponent,
         data: { title: 'Grocery Deals' },
       },
       {
         path: 'meals',
-        loadComponent: () =>
-          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+        component: DashboardComponent,
         data: { title: 'Meal Planner' },
       },
       {
         path: 'hub',
-        loadComponent: () => import('./features/hub/hub.component').then((m) => m.HubComponent),
+        component: HubComponent,
         data: { title: 'Hub' },
       },
       {
         path: 'settings',
-        loadComponent: () => import('./features/hub/hub.component').then((m) => m.HubComponent),
+        component: HubComponent,
         data: { title: 'Settings' },
       },
     ],
   },
   {
     path: 'auth',
-    loadComponent: () => import('./features/auth/auth.component').then((m) => m.AuthComponent),
+    component: AuthComponent,
   },
   {
     path: '**',
