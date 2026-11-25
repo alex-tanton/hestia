@@ -14,5 +14,11 @@ export const authGuard: CanActivateFn = () => {
     return true;
   }
 
+  // Developer preview bypass via ?dev=true query parameter
+  if (typeof window !== 'undefined' && window.location.search.includes('dev=true')) {
+    auth.setDevSession();
+    return true;
+  }
+
   return router.createUrlTree(['/auth']);
 };

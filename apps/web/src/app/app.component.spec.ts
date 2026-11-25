@@ -60,6 +60,7 @@ describe('AppComponent', () => {
     await render(AppComponent, {
       providers: [
         { provide: AuthService, useValue: mockAuth },
+        { provide: QueryClient, useValue: new QueryClient() },
         provideRouter(routes),
         provideAppInitializer(() => {
           const registry = inject(MatIconRegistry);

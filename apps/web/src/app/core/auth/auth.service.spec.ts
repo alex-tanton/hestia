@@ -3,7 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { QueryClient } from '@tanstack/angular-query';
 import * as idb from 'idb-keyval';
-import { AuthService, AUTH_CLIENT, ACTIVE_HOUSEHOLD_STORAGE_KEY } from './auth.service';
+import {
+  AuthService,
+  AUTH_CLIENT,
+  ACTIVE_HOUSEHOLD_STORAGE_KEY,
+  DEV_AUTH_STORAGE_KEY,
+} from './auth.service';
 import { SnackbarService } from '../feedback/snackbar.service';
 import type { AuthClient, AuthState } from '../../../lib/auth/auth-client';
 import { PERSIST_KEY } from '../offline/query-persister';
@@ -190,5 +195,26 @@ describe('AuthService', () => {
 
     // 7. Navigates cleanly to /auth
     expect(mockRouter.navigate).toHaveBeenCalledWith(['/auth']);
+  });
+
+  it('persists and restores dev preview session from localStorage', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        AuthService,
+        { provide: AUTH_CLIENT, useValue: mockAuthClient },
+        { provide: Router, useValue: mockRouter },
+        { provide: QueryClient, useValue: mockQueryClient },
+        { provide: SnackbarService, useValue: mockSnackbar },
+      ],
+    });
+
+    service = TestBed.inject(AuthService);
+    service.setDevSession('custom-dev-user');
+
+    expect(service.status()).toBe('signed-in');
+    expect(service.userId()).toBe('custom-dev-user');
+    expect(service.isAuthenticated()).toBe(true);
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['/dashboard']);
+    expect(localStorage.getItem(DEV_AUTH_STORAGE_KEY)).toContain('custom-dev-user');
   });
 });

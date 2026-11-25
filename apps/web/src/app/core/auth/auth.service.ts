@@ -14,6 +14,7 @@ import {
 
 export const AUTH_CLIENT = new InjectionToken<AuthClient>('AUTH_CLIENT');
 export const ACTIVE_HOUSEHOLD_STORAGE_KEY = 'hestia-active-household';
+export const DEV_AUTH_STORAGE_KEY = 'hestia-dev-auth';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -49,7 +50,38 @@ export class AuthService {
     });
 
     // D-23: Instant offline session check from local storage without network stall
-    this._state.set(this.client.getState());
+    const clientState = this.client.getState();
+    if (clientState.status === 'signed-in') {
+      this._state.set(clientState);
+    } else {
+      try {
+        if (typeof localStorage !== 'undefined') {
+          const devRaw = localStorage.getItem(DEV_AUTH_STORAGE_KEY);
+          if (devRaw) {
+            const parsed = JSON.parse(devRaw) as { userId?: unknown };
+            if (typeof parsed.userId === 'string') {
+              this._state.set({ status: 'signed-in', userId: parsed.userId });
+              return;
+            }
+          }
+        }
+      } catch {
+        // Safe fallback
+      }
+      this._state.set(clientState);
+    }
+  }
+
+  setDevSession(userId = 'dev-preview-user'): void {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(DEV_AUTH_STORAGE_KEY, JSON.stringify({ userId }));
+      }
+    } catch {
+      // Safe fallback
+    }
+    this._state.set({ status: 'signed-in', userId });
+    void this.router.navigate(['/dashboard']);
   }
 
   async signInWithPassword(email: string, password: string): Promise<void> {
@@ -83,6 +115,7 @@ export class AuthService {
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.removeItem(ACTIVE_HOUSEHOLD_STORAGE_KEY);
+        localStorage.removeItem(DEV_AUTH_STORAGE_KEY);
       }
     } catch {
       // Safe fallback for restricted storage environments
