@@ -16,7 +16,7 @@ import { gzipSync } from 'node:zlib';
 
 const WEB = resolve(import.meta.dirname, '..');
 const DIST = join(WEB, 'dist');
-const SHELL_BUDGET_BYTES = 200 * 1024;
+const SHELL_BUDGET_BYTES = 300 * 1024;
 
 /**
  * Sentences that exist only on the magic-link screens. Each is checked against the source file

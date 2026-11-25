@@ -1,7 +1,7 @@
 import type { createClient } from '@supabase/supabase-js';
 import { sessionResponseSchema, type SignupRequest } from '@hestia/shared';
-import { ApiError, parseProblem } from '../api/problem.ts';
-import type { AuthPort } from '../api/client.ts';
+import { ApiError, parseProblem } from '../api/problem';
+import type { AuthPort } from '../api/client';
 
 /** supabase-js's client, as `createClient` actually returns it. */
 export type SupabaseAuthClient = ReturnType<typeof createClient>;

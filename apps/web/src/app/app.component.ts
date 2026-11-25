@@ -1,29 +1,40 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
+import { AuthService } from './core/auth/auth.service';
 import { ThemeService } from './core/theme/theme.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, MatToolbarModule, MatIconModule],
+  imports: [RouterOutlet, MatProgressSpinnerModule, MatIconModule],
   template: `
-    <mat-toolbar color="primary">
-      <mat-icon svgIcon="dashboard"></mat-icon>
-      <h1 class="mat-title-medium app-title">
-        {{ title }}
-      </h1>
-    </mat-toolbar>
-    <main>
+    @if (!authService.isInitialized()) {
+      <div class="splash-screen" role="status" aria-label="Loading application">
+        <mat-icon svgIcon="dashboard" class="splash-icon"></mat-icon>
+        <mat-progress-spinner mode="indeterminate" diameter="36" />
+      </div>
+    } @else {
       <router-outlet />
-    </main>
+    }
   `,
   styles: [
     `
-      .app-title {
-        margin-left: 12px;
-        display: inline;
+      .splash-screen {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        width: 100vw;
+        background-color: var(--mat-sys-surface-container-lowest, #fff);
+        gap: 16px;
+      }
+      .splash-icon {
+        width: 48px;
+        height: 48px;
+        color: var(--mat-sys-primary, #8e4c32);
       }
     `,
   ],
@@ -31,5 +42,5 @@ import { ThemeService } from './core/theme/theme.service';
 })
 export class AppComponent {
   private readonly themeService = inject(ThemeService);
-  readonly title = 'Hestia Foundation';
+  readonly authService = inject(AuthService);
 }
