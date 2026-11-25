@@ -70,6 +70,11 @@
 - [ ] **Phase 23: Core Services, Auth & Adaptive Shell**
   - Goal: Build singleton Angular core services (Supabase auth, API client, offline queue) and the adaptive MD3 layout shell with responsive navigation and feedback.
   - Requirements: NAV-01, NAV-02, NAV-03, NAV-04
+  - Plans: 3 plans
+  - Plans:
+    - [ ] 23-01-PLAN.md — End-to-end core architecture tracer slice and feedback / offline services
+    - [ ] 23-02-PLAN.md — Supabase auth service, session boot lifecycle, and API client
+    - [ ] 23-03-PLAN.md — Adaptive MD3 layout shell, Top App Bar chrome, and visual confirmation gate
   - Success Criteria:
     1. `BreakpointObserver` automatically adapts layout between mobile bottom Navigation Bar (<600px) and desktop Navigation Rail (>=600px).
     2. Top App Bar displays single-`<h1>` title, action buttons, and active household switcher menu.
