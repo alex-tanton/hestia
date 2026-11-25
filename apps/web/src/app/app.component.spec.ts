@@ -64,6 +64,8 @@ describe('AppComponent', () => {
         }),
       ],
     });
-    expect(await screen.findByText('Auth View')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Hestia Sign In' }),
+    ).toBeInTheDocument();
   });
 });

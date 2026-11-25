@@ -10,9 +10,9 @@ import { ThemeService } from './core/theme/theme.service';
   standalone: true,
   imports: [RouterOutlet, MatProgressSpinnerModule, MatIconModule],
   template: `
-    @if (!authService.isInitialized()) {
-      <div class="splash-screen" role="status" aria-label="Loading application">
-        <mat-icon svgIcon="dashboard" class="splash-icon"></mat-icon>
+    @if (!auth.isInitialized()) {
+      <div class="boot-splash" role="status" aria-label="Loading application">
+        <mat-icon svgIcon="dashboard" class="brand-logo"></mat-icon>
         <mat-progress-spinner mode="indeterminate" diameter="36" />
       </div>
     } @else {
@@ -21,17 +21,17 @@ import { ThemeService } from './core/theme/theme.service';
   `,
   styles: [
     `
-      .splash-screen {
+      .boot-splash {
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         height: 100vh;
         width: 100vw;
-        background-color: var(--mat-sys-surface-container-lowest, #fff);
-        gap: 16px;
+        background-color: var(--mat-sys-surface-container-lowest, #fff8f6);
+        gap: 24px;
       }
-      .splash-icon {
+      .brand-logo {
         width: 48px;
         height: 48px;
         color: var(--mat-sys-primary, #8e4c32);
@@ -42,5 +42,5 @@ import { ThemeService } from './core/theme/theme.service';
 })
 export class AppComponent {
   private readonly themeService = inject(ThemeService);
-  readonly authService = inject(AuthService);
+  readonly auth = inject(AuthService);
 }

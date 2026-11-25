@@ -10,14 +10,6 @@ export class DashboardPlaceholderComponent {
   readonly title = 'Dashboard';
 }
 
-@Component({
-  standalone: true,
-  template: '<p>Auth View</p>',
-})
-export class AuthPlaceholderComponent {
-  readonly title = 'Auth';
-}
-
 export const routes: Routes = [
   {
     path: '',
@@ -37,7 +29,7 @@ export const routes: Routes = [
   },
   {
     path: 'auth',
-    component: AuthPlaceholderComponent,
+    loadComponent: () => import('./features/auth/auth.component').then((m) => m.AuthComponent),
   },
   {
     path: '**',
