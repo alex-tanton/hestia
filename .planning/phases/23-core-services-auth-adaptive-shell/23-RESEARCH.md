@@ -569,11 +569,11 @@ export class TopBarComponent {
 | A1 | TanStack Angular Query mutation defaults work identically to React Query for paused mutations | Architecture Patterns | Low — `@tanstack/angular-query` uses identical `@tanstack/query-core` mutation cache and queue semantics. |
 | A2 | Supabase GoTrue token storage in localStorage survives PWA restart in offline mode | Architecture Patterns | Low — Standard browser behavior verified in Phase 17-21 E2E tests. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **How should Route Titles be synchronously resolved?**
+   - RESOLVED: `ShellComponent` listens to `NavigationEnd` events and updates a shared `pageTitle = signal('Dashboard')` signal read by `TopBarComponent` per D-10.
    - What we know: Routes declare `data: { title: 'Dashboard' }` in `app.routes.ts`.
-   - Recommendation: `ShellComponent` listens to `NavigationEnd` events and updates a shared `pageTitle = signal('Dashboard')` signal read by `TopBarComponent`.
 
 ## Environment Availability
 
