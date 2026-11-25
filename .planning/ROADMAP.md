@@ -72,8 +72,8 @@
   - Requirements: NAV-01, NAV-02, NAV-03, NAV-04
   - Plans: 3 plans
   - Plans:
-    - [ ] 23-01-PLAN.md — End-to-end core architecture tracer slice and feedback / offline services
-    - [ ] 23-02-PLAN.md — Supabase auth service, session boot lifecycle, and API client
+    - [x] 23-01-PLAN.md — End-to-end core architecture tracer slice and feedback / offline services (completed 2026-11-24)
+    - [x] 23-02-PLAN.md — Supabase auth service, session boot lifecycle, and API client (completed 2026-11-25)
     - [ ] 23-03-PLAN.md — Adaptive MD3 layout shell, Top App Bar chrome, and visual confirmation gate
   - Success Criteria:
     1. `BreakpointObserver` automatically adapts layout between mobile bottom Navigation Bar (<600px) and desktop Navigation Rail (>=600px).

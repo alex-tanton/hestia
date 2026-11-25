@@ -5,17 +5,17 @@ milestone_name: Strict Angular Material 3 UI (Phases 22-28)
 current_phase: 23
 current_phase_name: Core Services, Auth & Adaptive Shell
 status: executing
-stopped_at: Completed 23-01-PLAN.md
-last_updated: "2026-11-25T01:05:00.000Z"
-last_activity: 2026-11-24
-last_activity_desc: Completed Phase 23 Plan 01 (Core Services, Auth & Adaptive Shell Tracer)
-state_head: eb6370acba3ea5b4adbf43b5988dae79879688c4
+stopped_at: Completed 23-02-PLAN.md
+last_updated: "2026-11-25T11:18:00.000Z"
+last_activity: 2026-11-25
+last_activity_desc: Completed Phase 23 Plan 02 (Core Services, Auth & Multi-Tenant Context)
+state_head: 90d83021212729c38647efb285df2383b59f299f
 progress:
   total_phases: 7
   completed_phases: 1
   total_plans: 7
-  completed_plans: 5
-  percent: 19
+  completed_plans: 6
+  percent: 22
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 23 (Core Services, Auth & Adaptive Shell) — EXECUTING
-Plan: 2 of 3
-Status: Executing Phase 23 (Plan 01 complete, Plan 02 next)
-Last activity: 2026-11-24 — Completed 23-01-PLAN.md
+Plan: 3 of 3
+Status: Executing Phase 23 (Plan 01 and Plan 02 complete, Plan 03 next)
+Last activity: 2026-11-25 — Completed 23-02-PLAN.md
 
 ## Performance Metrics
 
@@ -84,11 +84,16 @@ Last activity: 2026-11-24 — Completed 23-01-PLAN.md
 | Phase 21 P03 | 45m | 3 tasks | 25 files |
 | Phase 21 P04 | 25m | 3 tasks | 8 files |
 | Phase 23 P01 | 25 min | 3 tasks | 15 files |
+| Phase 23 P02 | 18 min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
 ### Decisions
 
+- [Phase 23]: Enforced immediate offline session trust (D-23) via synchronous getState() hydration to eliminate network blocking on initial shell mount.
+- [Phase 23]: Implemented deep cache purge (D-24) purging QueryClient in-memory cache, idb-keyval persistent query cache, active household localStorage, revoking GoTrue session with local scope, and redirecting cleanly to /auth.
+- [Phase 23]: Guaranteed multi-tenant household cache isolation (NAV-02) by atomically removing all HOUSEHOLD_SCOPE queries prior to updating the active household context.
+- [Phase 23]: Configured ApiClientService with exactOptionalPropertyTypes compliance for optional AbortSignal and body arguments when bridging Fastify API client.
 - [Phase 23]: Implemented singleton AuthService wrapping Supabase GoTrue with Angular Signals (currentUser, session, isInitialized) and functional authGuard.
 - [Phase 23]: Enforced strict single-slot FIFO queue for transient notifications with priority hold (duration: 0) for Undo actions and a queue cap of 20 to prevent DoS floods.
 - [Phase 23]: Connected OfflineQueueService to TanStack Query MutationCache to track pending/paused mutations and execute 3-second gentle 'synced' transitions upon reconnection.
