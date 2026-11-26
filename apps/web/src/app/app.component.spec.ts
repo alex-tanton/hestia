@@ -69,6 +69,6 @@ describe('AppComponent', () => {
         }),
       ],
     });
-    expect(await screen.findByText('Hestia Sign In')).toBeInTheDocument();
+    expect(await screen.findByText('Sign in to Hestia')).toBeInTheDocument();
   });
 });

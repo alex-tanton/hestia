@@ -3,7 +3,6 @@ import { authGuard } from './core/auth/auth.guard';
 import { ShellComponent } from './shell/shell.component';
 import { DashboardComponent } from './features/dashboard/dashboard.component';
 import { HubComponent } from './features/hub/hub.component';
-import { AuthComponent } from './features/auth/auth.component';
 
 export const routes: Routes = [
   {
@@ -50,7 +49,7 @@ export const routes: Routes = [
   },
   {
     path: 'auth',
-    component: AuthComponent,
+    loadComponent: () => import('./features/auth/auth.component').then((m) => m.AuthComponent),
   },
   {
     path: '**',
