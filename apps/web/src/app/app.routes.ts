@@ -6,6 +6,13 @@ import { HubComponent } from './features/hub/hub.component';
 
 export const routes: Routes = [
   {
+    path: 'onboarding',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/onboarding/onboarding.component').then((m) => m.OnboardingComponent),
+    data: { title: 'Welcome to Hestia' },
+  },
+  {
     path: '',
     canActivate: [authGuard],
     component: ShellComponent,
