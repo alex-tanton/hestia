@@ -81,7 +81,7 @@
     3. `MatSnackBar` single-slot FIFO queue handles success, error, and Undo action toasts reliably.
     4. Offline banner surfaces when connectivity is lost, indicating queued writes.
 
-- [ ] **Phase 24: Authentication, Onboarding & Dashboard**
+- [x] **Phase 24: Authentication, Onboarding & Dashboard** (completed 2026-11-26)
   - Goal: Implement user authentication screens (password, magic link request and 6-character code verification), onboarding stepper, and the responsive Dashboard summary.
   - Requirements: AUTH-01, AUTH-02, AUTH-03, DASH-01, DASH-02
   - Plans: 3 plans
@@ -181,7 +181,7 @@ Plans:
   3. Dashboard renders responsive summary cards for today's meals, urgent chores, upcoming bills, and list shortcuts.
   4. Primary FAB provides quick actions on the Dashboard.
 
-**Plans:** 3/3 plans executed
+**Plans:** 3/3 plans complete
 
 Plans:
 **Wave 1**
