@@ -1,12 +1,16 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { provideAppInitializer, inject } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatIconRegistry } from '@angular/material/icon';
+import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { DomSanitizer } from '@angular/platform-browser';
 import { DashboardComponent } from './dashboard.component';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
+import { SnackbarService } from '../../core/feedback/snackbar.service';
+import { FAB_QUICK_ACTIONS } from './fab/fab-quick-actions';
+import { FabQuickActionsSheetComponent } from './fab/fab-quick-actions-sheet.component';
 
 describe('DashboardComponent', () => {
   let fixture: ComponentFixture<DashboardComponent>;
@@ -14,10 +18,30 @@ describe('DashboardComponent', () => {
   let compiled: HTMLElement;
   let isMobileMatches: boolean;
   let breakpointListeners: ((result: { matches: boolean }) => void)[];
+  let mockSnackbarService: {
+    showUndo: ReturnType<typeof vi.fn>;
+    show: ReturnType<typeof vi.fn>;
+    dismiss: ReturnType<typeof vi.fn>;
+  };
+  let mockBottomSheet: {
+    open: ReturnType<typeof vi.fn>;
+  };
+  let router: Router;
+  let navigateSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
     isMobileMatches = false;
     breakpointListeners = [];
+
+    mockSnackbarService = {
+      showUndo: vi.fn(),
+      show: vi.fn(),
+      dismiss: vi.fn(),
+    };
+
+    mockBottomSheet = {
+      open: vi.fn(),
+    };
 
     const mockBreakpointObserver = {
       observe: vi.fn().mockImplementation(() => ({
@@ -38,16 +62,31 @@ describe('DashboardComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
       providers: [
-        provideRouter([]),
+        provideRouter([
+          { path: 'lists', component: DashboardComponent },
+          { path: 'hub', component: DashboardComponent },
+          { path: 'meals', component: DashboardComponent },
+        ]),
         {
           provide: BreakpointObserver,
           useValue: mockBreakpointObserver,
+        },
+        {
+          provide: SnackbarService,
+          useValue: mockSnackbarService,
+        },
+        {
+          provide: MatBottomSheet,
+          useValue: mockBottomSheet,
         },
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),
       ],
     }).compileComponents();
+
+    router = TestBed.inject(Router);
+    navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     fixture = TestBed.createComponent(DashboardComponent);
     component = fixture.componentInstance;
@@ -187,5 +226,144 @@ describe('DashboardComponent', () => {
     const listsLink = compiled.querySelector('a[aria-label="View shopping lists"]');
     expect(listsLink).toBeTruthy();
     expect(listsLink?.getAttribute('href')).toBe('/lists');
+  });
+
+  it('renders interactive chore checkboxes and handles completion with Undo toast', () => {
+    const initialChores = component.chores();
+    const choreToComplete = initialChores[0]!;
+    expect(choreToComplete).toBeDefined();
+
+    component.onCompleteChore(choreToComplete);
+    fixture.detectChanges();
+
+    expect(component.chores().find((c) => c.id === choreToComplete.id)).toBeUndefined();
+    expect(mockSnackbarService.showUndo).toHaveBeenCalledWith(
+      'Chore completed. Tap "Undo" to restore.',
+      expect.any(Function) as () => void,
+    );
+
+    // Test undo restoration
+    const undoCalls = mockSnackbarService.showUndo.mock.calls as [string, () => void][];
+    expect(undoCalls.length).toBeGreaterThan(0);
+    const undoCallback = undoCalls[0]![1];
+    undoCallback();
+    fixture.detectChanges();
+
+    expect(component.chores().find((c) => c.id === choreToComplete.id)).toBeDefined();
+  });
+
+  it('renders interactive grocery checkboxes and handles checkoff with Undo toast', () => {
+    const initialItems = component.groceryItems();
+    const itemToCheckoff = initialItems[0]!;
+    expect(itemToCheckoff).toBeDefined();
+
+    component.onCheckoffItem(itemToCheckoff);
+    fixture.detectChanges();
+
+    expect(component.groceryItems().find((i) => i.id === itemToCheckoff.id)).toBeUndefined();
+    expect(mockSnackbarService.showUndo).toHaveBeenCalledWith(
+      'Item checked off list. Tap "Undo" to restore.',
+      expect.any(Function) as () => void,
+    );
+
+    // Test undo restoration
+    const undoCalls = mockSnackbarService.showUndo.mock.calls as [string, () => void][];
+    expect(undoCalls.length).toBeGreaterThan(0);
+    const undoCallback = undoCalls[0]![1];
+    undoCallback();
+    fixture.detectChanges();
+
+    expect(component.groceryItems().find((i) => i.id === itemToCheckoff.id)).toBeDefined();
+  });
+
+  it('renders primary FAB button with accessible label and add icon', () => {
+    const fab = compiled.querySelector('button.primary-fab');
+    expect(fab).toBeTruthy();
+    expect(fab?.getAttribute('aria-label')).toBe('Open quick actions menu');
+
+    const icon = fab?.querySelector('mat-icon');
+    expect(icon?.getAttribute('ng-reflect-svg-icon') ?? icon?.getAttribute('svgIcon')).toBe('add');
+  });
+
+  it('opens MatBottomSheet on mobile when primary FAB is clicked', () => {
+    setMobile(true);
+    const fab = compiled.querySelector('button.primary-fab');
+    expect(fab?.classList.contains('mobile-fab')).toBe(true);
+
+    component.onFabClick();
+    expect(mockBottomSheet.open).toHaveBeenCalledWith(FabQuickActionsSheetComponent);
+  });
+
+  it('navigates to target route when handleAction is called on desktop', async () => {
+    setMobile(false);
+    const fab = compiled.querySelector('button.primary-fab');
+    expect(fab?.classList.contains('mobile-fab')).toBe(false);
+
+    await component.handleAction(FAB_QUICK_ACTIONS[0]!);
+    expect(navigateSpy).toHaveBeenCalledWith(['/lists']);
+
+    await component.handleAction(FAB_QUICK_ACTIONS[1]!);
+    expect(navigateSpy).toHaveBeenCalledWith(['/hub']);
+
+    await component.handleAction(FAB_QUICK_ACTIONS[2]!);
+    expect(navigateSpy).toHaveBeenCalledWith(['/meals']);
+  });
+});
+
+describe('FabQuickActionsSheetComponent', () => {
+  let fixture: ComponentFixture<FabQuickActionsSheetComponent>;
+  let component: FabQuickActionsSheetComponent;
+  let compiled: HTMLElement;
+  let mockBottomSheetRef: { dismiss: ReturnType<typeof vi.fn> };
+  let router: Router;
+  let navigateSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(async () => {
+    mockBottomSheetRef = {
+      dismiss: vi.fn(),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [FabQuickActionsSheetComponent],
+      providers: [
+        provideRouter([
+          { path: 'lists', component: DashboardComponent },
+          { path: 'hub', component: DashboardComponent },
+          { path: 'meals', component: DashboardComponent },
+        ]),
+        {
+          provide: MatBottomSheetRef,
+          useValue: mockBottomSheetRef,
+        },
+        provideAppInitializer(() => {
+          registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
+        }),
+      ],
+    }).compileComponents();
+
+    router = TestBed.inject(Router);
+    navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    fixture = TestBed.createComponent(FabQuickActionsSheetComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    compiled = fixture.nativeElement as HTMLElement;
+  });
+
+  it('renders all 4 quick actions in bottom sheet list', () => {
+    const items = compiled.querySelectorAll('.action-item');
+    expect(items.length).toBe(4);
+
+    const labels = compiled.querySelectorAll('.action-label');
+    expect(labels[0]?.textContent).toContain('Add Grocery Item');
+    expect(labels[1]?.textContent).toContain('Log Chore');
+    expect(labels[2]?.textContent).toContain('Plan a Meal');
+    expect(labels[3]?.textContent).toContain('Record Bill Payment');
+  });
+
+  it('dismisses bottom sheet and navigates when action is selected', async () => {
+    await component.selectAction(FAB_QUICK_ACTIONS[0]!);
+    expect(mockBottomSheetRef.dismiss).toHaveBeenCalled();
+    expect(navigateSpy).toHaveBeenCalledWith(['/lists']);
   });
 });

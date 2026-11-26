@@ -7,14 +7,20 @@ import {
   type OnInit,
   type OnDestroy,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatListModule } from '@angular/material/list';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
+import { MatMenuModule } from '@angular/material/menu';
 import { COMPACT_BREAKPOINT } from '../../shell/shell.component';
+import { SnackbarService } from '../../core/feedback/snackbar.service';
+import { FAB_QUICK_ACTIONS, type FabQuickAction } from './fab/fab-quick-actions';
+import { FabQuickActionsSheetComponent } from './fab/fab-quick-actions-sheet.component';
 
 export interface DashboardMeal {
   id: string;
@@ -55,6 +61,8 @@ interface TeardownLogic {
     MatChipsModule,
     MatListModule,
     MatButtonModule,
+    MatCheckboxModule,
+    MatMenuModule,
   ],
   template: `
     <div class="dashboard-canvas">
@@ -112,7 +120,7 @@ interface TeardownLogic {
           }
         </section>
 
-        <!-- Category 2: Urgent Chores (D-09, D-10, D-11) -->
+        <!-- Category 2: Urgent Chores (D-09, D-10, D-11, D-12) -->
         <section class="dashboard-section" aria-label="Urgent Chores Section">
           @if (choresCount() === 0) {
             <a
@@ -150,9 +158,18 @@ interface TeardownLogic {
               <mat-card-content class="card-content">
                 <mat-list class="dashboard-list">
                   @for (chore of visibleChores(); track chore.id) {
-                    <mat-list-item class="dashboard-list-item">
-                      <span matListItemTitle class="item-title">{{ chore.name }}</span>
-                      <span matListItemLine class="item-subtitle">{{ chore.dueText }}</span>
+                    <mat-list-item class="dashboard-list-item interactive-list-item">
+                      <mat-checkbox
+                        [checked]="false"
+                        (change)="onCompleteChore(chore)"
+                        [attr.aria-label]="'Mark chore ' + chore.name + ' as complete'"
+                        class="inline-checkbox"
+                      >
+                        <span class="checkbox-label-content">
+                          <span class="item-title">{{ chore.name }}</span>
+                          <span class="item-subtitle">{{ chore.dueText }}</span>
+                        </span>
+                      </mat-checkbox>
                     </mat-list-item>
                   }
                 </mat-list>
@@ -208,7 +225,7 @@ interface TeardownLogic {
           }
         </section>
 
-        <!-- Category 4: Grocery Shortcuts (D-09, D-10, D-11) -->
+        <!-- Category 4: Grocery Shortcuts (D-09, D-10, D-11, D-12) -->
         <section class="dashboard-section" aria-label="Grocery Shortcuts Section">
           @if (groceriesCount() === 0) {
             <a class="mini-status-banner" routerLink="/lists" aria-label="Shopping list is empty">
@@ -242,9 +259,18 @@ interface TeardownLogic {
               <mat-card-content class="card-content">
                 <mat-list class="dashboard-list">
                   @for (item of visibleGroceryItems(); track item.id) {
-                    <mat-list-item class="dashboard-list-item">
-                      <span matListItemTitle class="item-title">{{ item.name }}</span>
-                      <span matListItemLine class="item-subtitle">{{ item.store }}</span>
+                    <mat-list-item class="dashboard-list-item interactive-list-item">
+                      <mat-checkbox
+                        [checked]="false"
+                        (change)="onCheckoffItem(item)"
+                        [attr.aria-label]="'Check off ' + item.name + ' from grocery list'"
+                        class="inline-checkbox"
+                      >
+                        <span class="checkbox-label-content">
+                          <span class="item-title">{{ item.name }}</span>
+                          <span class="item-subtitle">{{ item.store }}</span>
+                        </span>
+                      </mat-checkbox>
                     </mat-list-item>
                   }
                 </mat-list>
@@ -253,6 +279,34 @@ interface TeardownLogic {
           }
         </section>
       </div>
+
+      <!-- Primary Floating Action Button (DASH-02, D-14, D-16) -->
+      <button
+        mat-fab
+        color="primary"
+        class="primary-fab"
+        [class.mobile-fab]="isMobile()"
+        [matMenuTriggerFor]="isMobile() ? null : desktopFabMenu"
+        (click)="onFabClick()"
+        aria-label="Open quick actions menu"
+      >
+        <mat-icon svgIcon="add"></mat-icon>
+      </button>
+
+      <!-- Desktop Quick Actions Dropdown Menu (D-14, D-15) -->
+      <mat-menu
+        #desktopFabMenu="matMenu"
+        class="fab-desktop-menu"
+        xPosition="before"
+        yPosition="above"
+      >
+        @for (action of quickActions; track action.id) {
+          <button mat-menu-item (click)="handleAction(action)">
+            <mat-icon [svgIcon]="action.icon"></mat-icon>
+            <span>{{ action.label }}</span>
+          </button>
+        }
+      </mat-menu>
     </div>
   `,
   styles: [
@@ -262,6 +316,7 @@ interface TeardownLogic {
         max-width: 1200px;
         margin: 0 auto;
         box-sizing: border-box;
+        position: relative;
       }
 
       .desktop-grid {
@@ -347,6 +402,23 @@ interface TeardownLogic {
         min-height: 48px;
       }
 
+      .interactive-list-item {
+        padding: 0;
+      }
+
+      .inline-checkbox {
+        width: 100%;
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+
+        .checkbox-label-content {
+          display: flex;
+          flex-direction: column;
+          margin-left: 8px;
+        }
+      }
+
       .item-title {
         font-size: 0.95rem;
         font-weight: 500;
@@ -392,15 +464,35 @@ interface TeardownLogic {
           color: var(--mat-sys-on-surface-variant, #53433e);
         }
       }
+
+      /* Primary FAB Positioning (DASH-02, D-16) */
+      .primary-fab {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        z-index: 100;
+        background-color: var(--mat-sys-primary, #8e4c32);
+        color: var(--mat-sys-on-primary, #ffffff);
+
+        &.mobile-fab {
+          right: 16px;
+          bottom: 96px; /* Clearance for 80px bottom nav bar + 16px buffer (D-16) */
+        }
+      }
     `,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   private readonly breakpointObserver = inject(BreakpointObserver);
+  private readonly snackbar = inject(SnackbarService);
+  private readonly bottomSheet = inject(MatBottomSheet);
+  private readonly router = inject(Router);
 
   readonly isMobile = signal<boolean>(false);
   private breakpointSub?: TeardownLogic;
+
+  readonly quickActions = FAB_QUICK_ACTIONS;
 
   // Reactive signals for category entities
   readonly meals = signal<DashboardMeal[]>([
@@ -447,5 +539,47 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.breakpointSub?.unsubscribe();
+  }
+
+  onCompleteChore(chore: DashboardChore): void {
+    const originalIndex = this.chores().findIndex((c) => c.id === chore.id);
+    this.chores.update((list) => list.filter((c) => c.id !== chore.id));
+    this.snackbar.showUndo('Chore completed. Tap "Undo" to restore.', () => {
+      this.chores.update((list) => {
+        const next = [...list];
+        if (originalIndex >= 0 && originalIndex <= next.length) {
+          next.splice(originalIndex, 0, chore);
+        } else {
+          next.unshift(chore);
+        }
+        return next;
+      });
+    });
+  }
+
+  onCheckoffItem(item: DashboardGroceryItem): void {
+    const originalIndex = this.groceryItems().findIndex((i) => i.id === item.id);
+    this.groceryItems.update((list) => list.filter((i) => i.id !== item.id));
+    this.snackbar.showUndo('Item checked off list. Tap "Undo" to restore.', () => {
+      this.groceryItems.update((list) => {
+        const next = [...list];
+        if (originalIndex >= 0 && originalIndex <= next.length) {
+          next.splice(originalIndex, 0, item);
+        } else {
+          next.unshift(item);
+        }
+        return next;
+      });
+    });
+  }
+
+  onFabClick(): void {
+    if (this.isMobile()) {
+      this.bottomSheet.open(FabQuickActionsSheetComponent);
+    }
+  }
+
+  async handleAction(action: FabQuickAction): Promise<void> {
+    await this.router.navigate([action.route]);
   }
 }
