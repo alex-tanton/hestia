@@ -34,9 +34,14 @@ export class BarcodeDetectorService {
       // Check if BarcodeDetector exists natively in window
       if (!('BarcodeDetector' in window)) {
         try {
-          const { BarcodeDetectorPolyfill } = await import('@undecaf/barcode-detector-polyfill');
-          (window as unknown as { BarcodeDetector: unknown }).BarcodeDetector =
-            BarcodeDetectorPolyfill;
+          const polyfillPkg = '@undecaf/barcode-detector-polyfill';
+          const mod = (await import(/* @vite-ignore */ polyfillPkg)) as {
+            BarcodeDetectorPolyfill?: unknown;
+          };
+          if (mod.BarcodeDetectorPolyfill) {
+            (window as unknown as { BarcodeDetector: unknown }).BarcodeDetector =
+              mod.BarcodeDetectorPolyfill;
+          }
         } catch {
           // Gracefully continue if polyfill import fails
         }
