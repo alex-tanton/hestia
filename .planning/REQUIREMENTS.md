@@ -23,8 +23,8 @@ Requirements for Milestone v3.1 release. Each maps to roadmap phases.
 
 ### Authentication & Onboarding
 
-- [ ] **AUTH-01**: User can authenticate using email and password in a centered 440px M3 surface card with floating-label `mat-form-field` inputs.
-- [ ] **AUTH-02**: User can sign in via passwordless magic link and enter a 6-character verification code with instant feedback.
+- [x] **AUTH-01**: User can authenticate using email and password in a centered 440px M3 surface card with floating-label `mat-form-field` inputs.
+- [x] **AUTH-02**: User can sign in via passwordless magic link and enter a 6-character verification code with instant feedback.
 - [ ] **AUTH-03**: New user is guided through an onboarding stepper (`mat-stepper`) to create or join a household and select favorite grocery stores.
 
 ### Dashboard
@@ -97,8 +97,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | NAV-02 | Phase 23 | Pending |
 | NAV-03 | Phase 23 | Complete |
 | NAV-04 | Phase 23 | Pending |
-| AUTH-01 | Phase 24 | Pending |
-| AUTH-02 | Phase 24 | Pending |
+| AUTH-01 | Phase 24 | Complete |
+| AUTH-02 | Phase 24 | Complete |
 | AUTH-03 | Phase 24 | Pending |
 | DASH-01 | Phase 24 | Pending |
 | DASH-02 | Phase 24 | Pending |
