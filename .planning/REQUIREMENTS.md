@@ -29,8 +29,8 @@ Requirements for Milestone v3.1 release. Each maps to roadmap phases.
 
 ### Dashboard
 
-- [ ] **DASH-01**: User sees responsive M3 cards (`mat-card`) summarizing today's meals, urgent chores due, upcoming bills, and grocery shortcuts.
-- [ ] **DASH-02**: User can trigger quick actions (add item, log chore) from a prominent primary Floating Action Button (`mat-fab`).
+- [x] **DASH-01**: User sees responsive M3 cards (`mat-card`) summarizing today's meals, urgent chores due, upcoming bills, and grocery shortcuts.
+- [x] **DASH-02**: User can trigger quick actions (add item, log chore) from a prominent primary Floating Action Button (`mat-fab`).
 
 ### Shopping Lists & Barcode Scanner
 
@@ -100,8 +100,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | AUTH-01 | Phase 24 | Complete |
 | AUTH-02 | Phase 24 | Complete |
 | AUTH-03 | Phase 24 | Complete |
-| DASH-01 | Phase 24 | Pending |
-| DASH-02 | Phase 24 | Pending |
+| DASH-01 | Phase 24 | Complete |
+| DASH-02 | Phase 24 | Complete |
 | LIST-01 | Phase 25 | Pending |
 | LIST-02 | Phase 25 | Pending |
 | LIST-03 | Phase 25 | Pending |

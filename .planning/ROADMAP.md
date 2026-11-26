@@ -181,7 +181,7 @@ Plans:
   3. Dashboard renders responsive summary cards for today's meals, urgent chores, upcoming bills, and list shortcuts.
   4. Primary FAB provides quick actions on the Dashboard.
 
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans executed
 
 Plans:
 **Wave 1**
@@ -191,7 +191,7 @@ Plans:
 - [x] 24-02-PLAN.md — Isolated onboarding stepper flow, household setup, and store selection (`AUTH-03`)
 
 **Wave 3** *(blocked on Wave 2)*
-- [ ] 24-03-PLAN.md — Responsive 2x2 dashboard grid, inline mutations, primary FAB menu, and visual confirmation gate (`DASH-01`, `DASH-02`)
+- [x] 24-03-PLAN.md — Responsive 2x2 dashboard grid, inline mutations, primary FAB menu, and visual confirmation gate (`DASH-01`, `DASH-02`)
 
 **UI hint**: yes
 
