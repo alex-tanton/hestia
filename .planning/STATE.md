@@ -5,11 +5,11 @@ milestone_name: Strict Angular Material 3 UI (Phases 22-28)
 current_phase: 25
 current_phase_name: Shopping Lists & Barcode Scanner
 status: planning
-stopped_at: Phase 25 context gathered
-last_updated: "2026-11-26T18:26:27.648Z"
+stopped_at: Phase 25 UI-SPEC approved
+last_updated: "2026-11-26T18:38:38.698Z"
 last_activity: 2026-11-26
 last_activity_desc: Phase 24 complete, transitioned to Phase 25
-state_head: bdd95f983b168dc25ba56c2ee3677ffe03d6ecb2
+state_head: 9754f98ae0494115bb037796a7b5f45ea44b26e9
 progress:
   total_phases: 7
   completed_phases: 2
@@ -189,9 +189,9 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-11-26T18:26:27.437Z
-Stopped at: Phase 25 context gathered
-Resume file: .planning/phases/25-shopping-lists-barcode-scanner/25-CONTEXT.md
+Last session: 2026-11-26T18:38:38.042Z
+Stopped at: Phase 25 UI-SPEC approved
+Resume file: .planning/phases/25-shopping-lists-barcode-scanner/25-UI-SPEC.md
 
 ## Operator Next Steps
 
