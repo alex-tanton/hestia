@@ -9,11 +9,14 @@ import { AuthComponent } from './auth.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { ActiveHouseholdService } from '../../core/household/active-household.service';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
+import { config } from '../../core/config/config';
 
 describe('AuthComponent', () => {
   let mockAuth: {
     signInWithPassword: ReturnType<typeof vi.fn>;
     signUp: ReturnType<typeof vi.fn>;
+    signInWithOtp: ReturnType<typeof vi.fn>;
+    verifyOtp: ReturnType<typeof vi.fn>;
     setDevSession: ReturnType<typeof vi.fn>;
   };
   let mockHousehold: {
@@ -27,6 +30,8 @@ describe('AuthComponent', () => {
     mockAuth = {
       signInWithPassword: vi.fn(() => Promise.resolve()),
       signUp: vi.fn(() => Promise.resolve()),
+      signInWithOtp: vi.fn(() => Promise.resolve()),
+      verifyOtp: vi.fn(() => Promise.resolve()),
       setDevSession: vi.fn(),
     };
 
@@ -193,5 +198,166 @@ describe('AuthComponent', () => {
     devBtn.click();
     expect(mockHousehold.switchHousehold).toHaveBeenCalledWith('dev-household-1', 'Our Home');
     expect(mockAuth.setDevSession).toHaveBeenCalled();
+  });
+
+  it('switches between password and OTP modes without clearing email when magicLinkEnabled is true (D-01, Pitfall 5)', () => {
+    vi.spyOn(config, 'magicLinkEnabled', 'get').mockReturnValue(true);
+
+    const fixture = TestBed.createComponent(AuthComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.authForm.controls.email.setValue('retainme@example.com');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const methodBtn = compiled.querySelector<HTMLButtonElement>('.method-toggle-btn')!;
+    expect(methodBtn).not.toBeNull();
+    expect(methodBtn.textContent).toContain('Email me a sign-in code instead');
+
+    // Switch to OTP method
+    methodBtn.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.method()).toBe('otp');
+    expect(fixture.componentInstance.email()).toBe('retainme@example.com');
+    expect(compiled.querySelector('input[formControlName="password"]')).toBeNull();
+    expect(methodBtn.textContent).toContain('Sign in with password instead');
+    expect(compiled.querySelector('button.primary-submit-btn')?.textContent).toContain(
+      'Send Sign-In Code',
+    );
+
+    // Switch back to password method
+    methodBtn.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.method()).toBe('password');
+    expect(fixture.componentInstance.email()).toBe('retainme@example.com');
+    expect(compiled.querySelector('input[formControlName="password"]')).not.toBeNull();
+    expect(compiled.querySelector('button.primary-submit-btn')?.textContent).toContain('Sign In');
+  });
+
+  it('submitting email in OTP mode calls AuthService.signInWithOtp and transitions in-place to verify step (AUTH-02, D-02)', async () => {
+    const fixture = TestBed.createComponent(AuthComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.method.set('otp');
+    fixture.componentInstance.authForm.controls.email.setValue('otpuser@example.com');
+    fixture.detectChanges();
+
+    await fixture.componentInstance.submit();
+    fixture.detectChanges();
+
+    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith('otpuser@example.com');
+    expect(fixture.componentInstance.step()).toBe('verify');
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.verify-instructions')?.textContent).toContain(
+      'otpuser@example.com',
+    );
+    expect(compiled.querySelector('input.monospace-otp-input')).not.toBeNull();
+  });
+
+  it('verify step displays monospace 6-digit input and 60-second countdown (D-02, UI-SPEC)', () => {
+    const fixture = TestBed.createComponent(AuthComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.method.set('otp');
+    fixture.componentInstance.step.set('verify');
+    fixture.componentInstance.authForm.controls.email.setValue('otpuser@example.com');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const otpInput = compiled.querySelector<HTMLInputElement>('input.monospace-otp-input');
+    expect(otpInput).not.toBeNull();
+    expect(otpInput?.getAttribute('maxlength')).toBe('6');
+    expect(otpInput?.getAttribute('inputmode')).toBe('numeric');
+    expect(otpInput?.getAttribute('aria-label')).toBe('6-character verification code');
+
+    const countdownText = compiled.querySelector('.countdown-text');
+    expect(countdownText?.textContent).toContain('Resend code in 60s');
+  });
+
+  it('entering 6 characters in code input auto-triggers AuthService.verifyOtp and routes to /dashboard (D-02)', async () => {
+    const fixture = TestBed.createComponent(AuthComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.method.set('otp');
+    fixture.componentInstance.step.set('verify');
+    fixture.componentInstance.authForm.controls.email.setValue('otpuser@example.com');
+    fixture.detectChanges();
+
+    fixture.componentInstance.onCodeInput({
+      target: { value: '654321' },
+    } as unknown as Event);
+    fixture.detectChanges();
+
+    expect(mockAuth.verifyOtp).toHaveBeenCalledWith('otpuser@example.com', '654321');
+    // Allow promise tick for router navigation
+    await Promise.resolve();
+    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
+  });
+
+  it('failed OTP verification displays persistent inline error banner and retains code (D-04, UI-SPEC)', async () => {
+    mockAuth.verifyOtp.mockRejectedValue(new Error('Invalid token'));
+
+    const fixture = TestBed.createComponent(AuthComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.method.set('otp');
+    fixture.componentInstance.step.set('verify');
+    fixture.componentInstance.authForm.controls.email.setValue('otpuser@example.com');
+    fixture.componentInstance.code.set('999999');
+    fixture.detectChanges();
+
+    await fixture.componentInstance.submitOtpVerify('999999');
+    fixture.detectChanges();
+
+    const expectedMsg =
+      "Verification failed: The 6-character code is invalid or has expired. Tap 'Resend code' to request a new code.";
+    expect(fixture.componentInstance.errorMessage()).toBe(expectedMsg);
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const banner = compiled.querySelector('.inline-error-banner[role="alert"]');
+    expect(banner).not.toBeNull();
+    expect(banner?.textContent).toContain(expectedMsg);
+    expect(fixture.componentInstance.code()).toBe('999999');
+  });
+
+  it('resend code re-invokes signInWithOtp and restarts countdown when countdown reaches 0 (D-02)', async () => {
+    const fixture = TestBed.createComponent(AuthComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.method.set('otp');
+    fixture.componentInstance.step.set('verify');
+    fixture.componentInstance.authForm.controls.email.setValue('otpuser@example.com');
+    fixture.componentInstance.countdown.set(0);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const resendBtn = compiled.querySelector<HTMLButtonElement>('.resend-code-btn');
+    expect(resendBtn).not.toBeNull();
+    expect(resendBtn?.textContent).toContain('Resend code');
+
+    await fixture.componentInstance.resendCode();
+    fixture.detectChanges();
+
+    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith('otpuser@example.com');
+    expect(fixture.componentInstance.countdown()).toBe(60);
+  });
+
+  it('change email returns to request step while retaining email (D-02)', () => {
+    const fixture = TestBed.createComponent(AuthComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.method.set('otp');
+    fixture.componentInstance.step.set('verify');
+    fixture.componentInstance.authForm.controls.email.setValue('change@example.com');
+    fixture.detectChanges();
+
+    fixture.componentInstance.changeEmail();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.step()).toBe('request');
+    expect(fixture.componentInstance.email()).toBe('change@example.com');
   });
 });

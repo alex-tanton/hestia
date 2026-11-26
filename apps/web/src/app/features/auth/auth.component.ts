@@ -5,6 +5,7 @@ import {
   signal,
   computed,
   OnInit,
+  OnDestroy,
   ViewChild,
 } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -16,6 +17,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../core/auth/auth.service';
 import { ActiveHouseholdService } from '../../core/household/active-household.service';
+import { config } from '../../core/config/config';
 
 @Component({
   selector: 'app-auth',
@@ -34,7 +36,7 @@ import { ActiveHouseholdService } from '../../core/household/active-household.se
         <mat-card-header class="auth-header">
           <mat-card-title>
             <h1 class="mat-headline-small title-text">
-              {{ mode() === 'signin' ? 'Sign in to Hestia' : 'Create your account' }}
+              {{ cardTitle() }}
             </h1>
           </mat-card-title>
         </mat-card-header>
@@ -48,77 +50,160 @@ import { ActiveHouseholdService } from '../../core/household/active-household.se
             </div>
           }
 
-          <form (ngSubmit)="submit()" class="auth-form" novalidate>
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Email address</mat-label>
-              <input
-                #emailInput
-                matInput
-                type="email"
-                formControlName="email"
-                [value]="email()"
-                (input)="email.set($any($event.target).value)"
-                [errorStateMatcher]="emailMatcher"
-                autocomplete="email"
-                required
-              />
-              @if (emailError() === 'required') {
-                <mat-error>Email is required</mat-error>
-              } @else if (emailError() === 'email') {
-                <mat-error>Enter a valid email address</mat-error>
-              }
-            </mat-form-field>
+          @if (step() === 'verify') {
+            <!-- In-place OTP Verification Step (D-02) -->
+            <div class="verify-step-content">
+              <p class="verify-instructions">
+                Code sent to <strong>{{ email() }}</strong>
+              </p>
 
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Password</mat-label>
-              <input
-                #passwordInput
-                matInput
-                type="password"
-                formControlName="password"
-                [value]="password()"
-                (input)="password.set($any($event.target).value)"
-                [errorStateMatcher]="passwordMatcher"
-                autocomplete="current-password"
-                required
-              />
-              @if (passwordError() === 'required') {
-                <mat-error>Password is required</mat-error>
-              }
-            </mat-form-field>
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Verification code</mat-label>
+                <input
+                  matInput
+                  type="text"
+                  inputmode="numeric"
+                  formControlName="code"
+                  maxlength="6"
+                  autocomplete="one-time-code"
+                  class="monospace-otp-input"
+                  aria-label="6-character verification code"
+                  [value]="code()"
+                  (input)="onCodeInput($event)"
+                />
+              </mat-form-field>
 
-            <div class="action-row">
-              <button
-                mat-flat-button
-                color="primary"
-                type="button"
-                (click)="submit()"
-                [disabled]="isSubmitting()"
-                class="primary-submit-btn"
-              >
-                @if (isSubmitting()) {
-                  <mat-progress-spinner
-                    mode="indeterminate"
-                    diameter="20"
-                    class="btn-spinner"
-                  ></mat-progress-spinner>
+              <div class="verify-actions-row">
+                @if (countdown() > 0) {
+                  <span class="countdown-text">Resend code in {{ countdown() }}s</span>
                 } @else {
-                  <span>{{ mode() === 'signin' ? 'Sign In' : 'Create Account' }}</span>
+                  <button type="button" mat-button (click)="resendCode()" class="resend-code-btn">
+                    Resend code
+                  </button>
                 }
-              </button>
-            </div>
-          </form>
 
-          <!-- Mode Toggle: Sign In vs Create Account (D-03) -->
-          <div class="mode-toggle-footer">
-            <button type="button" mat-button (click)="toggleMode()" class="mode-toggle-btn">
-              {{
-                mode() === 'signin'
-                  ? "Don't have an account? Sign up"
-                  : 'Already have an account? Sign in'
-              }}
-            </button>
-          </div>
+                <button type="button" mat-button (click)="changeEmail()" class="change-email-btn">
+                  Change email address
+                </button>
+              </div>
+
+              <div class="action-row">
+                <button
+                  mat-flat-button
+                  color="primary"
+                  type="button"
+                  (click)="submitOtpVerify(code())"
+                  [disabled]="isSubmitting() || code().length < 6"
+                  class="primary-submit-btn"
+                >
+                  @if (isSubmitting()) {
+                    <mat-progress-spinner
+                      mode="indeterminate"
+                      diameter="20"
+                      class="btn-spinner"
+                    ></mat-progress-spinner>
+                  } @else {
+                    <span>Verify Code</span>
+                  }
+                </button>
+              </div>
+            </div>
+          } @else {
+            <!-- Standard Credentials or OTP Request Step -->
+            <form (ngSubmit)="submit()" class="auth-form" novalidate>
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Email address</mat-label>
+                <input
+                  #emailInput
+                  matInput
+                  type="email"
+                  formControlName="email"
+                  [value]="email()"
+                  (input)="email.set($any($event.target).value)"
+                  [errorStateMatcher]="emailMatcher"
+                  autocomplete="email"
+                  required
+                />
+                @if (emailError() === 'required') {
+                  <mat-error>Email is required</mat-error>
+                } @else if (emailError() === 'email') {
+                  <mat-error>Enter a valid email address</mat-error>
+                }
+              </mat-form-field>
+
+              <!-- Method Toggle Link (D-01) -->
+              @if (isMagicLinkEnabled) {
+                <div class="method-toggle-container">
+                  <button
+                    type="button"
+                    mat-button
+                    (click)="toggleMethod()"
+                    class="method-toggle-btn"
+                  >
+                    {{
+                      method() === 'password'
+                        ? 'Email me a sign-in code instead'
+                        : 'Sign in with password instead'
+                    }}
+                  </button>
+                </div>
+              }
+
+              @if (method() === 'password') {
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Password</mat-label>
+                  <input
+                    #passwordInput
+                    matInput
+                    type="password"
+                    formControlName="password"
+                    [value]="password()"
+                    (input)="password.set($any($event.target).value)"
+                    [errorStateMatcher]="passwordMatcher"
+                    autocomplete="current-password"
+                    required
+                  />
+                  @if (passwordError() === 'required') {
+                    <mat-error>Password is required</mat-error>
+                  }
+                </mat-form-field>
+              }
+
+              <div class="action-row">
+                <button
+                  mat-flat-button
+                  color="primary"
+                  type="button"
+                  (click)="submit()"
+                  [disabled]="isSubmitting()"
+                  class="primary-submit-btn"
+                >
+                  @if (isSubmitting()) {
+                    <mat-progress-spinner
+                      mode="indeterminate"
+                      diameter="20"
+                      class="btn-spinner"
+                    ></mat-progress-spinner>
+                  } @else {
+                    <span>{{ submitButtonText() }}</span>
+                  }
+                </button>
+              </div>
+            </form>
+
+            <!-- Mode Toggle: Sign In vs Create Account (D-03) -->
+            @if (method() === 'password') {
+              <div class="mode-toggle-footer">
+                <button type="button" mat-button (click)="toggleMode()" class="mode-toggle-btn">
+                  {{
+                    mode() === 'signin'
+                      ? "Don't have an account? Sign up"
+                      : 'Already have an account? Sign in'
+                  }}
+                </button>
+              </div>
+            }
+          }
 
           <!-- Dev Preview Bypass -->
           <div class="dev-preview-footer">
@@ -202,6 +287,55 @@ import { ActiveHouseholdService } from '../../core/household/active-household.se
         width: 100%;
       }
 
+      .method-toggle-container {
+        display: flex;
+        justify-content: flex-start;
+        margin-top: -8px;
+      }
+
+      .monospace-otp-input {
+        font-family: monospace;
+        letter-spacing: 0.5em;
+        text-align: center;
+        font-size: 1.5rem;
+        font-weight: 600;
+      }
+
+      .verify-step-content {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .verify-instructions {
+        margin: 0 0 4px;
+        font-size: 0.9375rem;
+        color: var(--mat-sys-on-surface, #231a17);
+        line-height: 1.4;
+      }
+
+      .verify-actions-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .countdown-text {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--mat-sys-on-surface-variant, #53433e);
+        padding: 0 8px;
+      }
+
+      .resend-code-btn,
+      .change-email-btn,
+      .method-toggle-btn {
+        color: var(--mat-sys-on-surface-variant, #53433e);
+        font-size: 0.8125rem;
+      }
+
       .action-row {
         margin-top: 8px;
       }
@@ -233,7 +367,7 @@ import { ActiveHouseholdService } from '../../core/household/active-household.se
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AuthComponent implements OnInit {
+export class AuthComponent implements OnInit, OnDestroy {
   readonly title = 'Auth';
   private readonly auth = inject(AuthService);
   private readonly household = inject(ActiveHouseholdService);
@@ -241,6 +375,11 @@ export class AuthComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
 
   readonly mode = signal<'signin' | 'signup'>('signin');
+  readonly method = signal<'password' | 'otp'>('password');
+  readonly step = signal<'request' | 'verify'>('request');
+  readonly countdown = signal<number>(60);
+  private countdownTimer: ReturnType<typeof setInterval> | null = null;
+
   readonly isSubmitting = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
   readonly isSubmitted = signal<boolean>(false);
@@ -251,6 +390,34 @@ export class AuthComponent implements OnInit {
   readonly password = signal<string>('');
   readonly code = signal<string>('');
 
+  get isMagicLinkEnabled(): boolean {
+    return config.magicLinkEnabled;
+  }
+
+  readonly cardTitle = computed<
+    'Sign in to Hestia' | 'Create your account' | 'Sign in with code' | 'Verify sign-in code'
+  >(() => {
+    if (this.step() === 'verify') {
+      return 'Verify sign-in code';
+    }
+    if (this.method() === 'otp') {
+      return 'Sign in with code';
+    }
+    return this.mode() === 'signin' ? 'Sign in to Hestia' : 'Create your account';
+  });
+
+  readonly submitButtonText = computed<
+    'Sign In' | 'Create Account' | 'Send Sign-In Code' | 'Verify Code'
+  >(() => {
+    if (this.step() === 'verify') {
+      return 'Verify Code';
+    }
+    if (this.method() === 'otp') {
+      return 'Send Sign-In Code';
+    }
+    return this.mode() === 'signin' ? 'Sign In' : 'Create Account';
+  });
+
   readonly emailError = computed<'required' | 'email' | null>(() => {
     if (!this.isSubmitted()) return null;
     const val = this.email().trim();
@@ -260,7 +427,7 @@ export class AuthComponent implements OnInit {
   });
 
   readonly passwordError = computed<'required' | null>(() => {
-    if (!this.isSubmitted()) return null;
+    if (!this.isSubmitted() || this.method() === 'otp') return null;
     const val = this.password();
     if (!val) return 'required';
     return null;
@@ -317,11 +484,23 @@ export class AuthComponent implements OnInit {
           },
         },
       },
-      valid: !!this.email().trim() && this.email().includes('@') && !!this.password(),
+      valid: this.isFormValid(),
       markAllAsTouched: () => {
         this.isSubmitted.set(true);
       },
     };
+  }
+
+  private isFormValid(): boolean {
+    const hasEmail = !!this.email().trim() && this.email().includes('@');
+    if (this.method() === 'otp') {
+      if (this.step() === 'verify') {
+        return hasEmail && this.code().length === 6;
+      }
+      return hasEmail;
+    }
+    const hasPassword = !!this.password();
+    return hasEmail && hasPassword;
   }
 
   ngOnInit(): void {
@@ -330,12 +509,73 @@ export class AuthComponent implements OnInit {
     }
   }
 
+  ngOnDestroy(): void {
+    if (this.countdownTimer) {
+      clearInterval(this.countdownTimer);
+      this.countdownTimer = null;
+    }
+  }
+
   toggleMode(): void {
     this.mode.set(this.mode() === 'signin' ? 'signup' : 'signin');
     this.errorMessage.set(null);
   }
 
+  toggleMethod(): void {
+    this.method.set(this.method() === 'password' ? 'otp' : 'password');
+    this.step.set('request');
+    this.errorMessage.set(null);
+    if (this.countdownTimer) {
+      clearInterval(this.countdownTimer);
+      this.countdownTimer = null;
+    }
+  }
+
+  onCodeInput(event: Event): void {
+    const target = event.target as HTMLInputElement | null;
+    const val = target?.value ?? '';
+    this.code.set(val);
+    if (val.length === 6) {
+      void this.submitOtpVerify(val);
+    }
+  }
+
   async submit(): Promise<void> {
+    if (this.method() === 'otp') {
+      if (this.step() === 'verify') {
+        await this.submitOtpVerify(this.code());
+        return;
+      }
+
+      const email = this.email().trim();
+      if (!email.includes('@')) {
+        this.isSubmitted.set(true);
+        this.emailInput?.updateErrorState();
+        return;
+      }
+
+      this.isSubmitting.set(true);
+      this.errorMessage.set(null);
+
+      try {
+        await this.auth.signInWithOtp(email);
+        this.step.set('verify');
+        this.startCountdown();
+      } catch (err: unknown) {
+        let msg = 'Failed to send sign-in code.';
+        if (err && typeof err === 'object') {
+          const problem = (err as { problem?: { detail?: string } }).problem;
+          const detail = (err as { detail?: string }).detail;
+          const message = (err as { message?: string }).message;
+          msg = problem?.detail ?? detail ?? message ?? msg;
+        }
+        this.errorMessage.set(msg);
+      } finally {
+        this.isSubmitting.set(false);
+      }
+      return;
+    }
+
     if (!this.authForm.valid) {
       this.authForm.markAllAsTouched();
       this.emailInput?.updateErrorState();
@@ -369,6 +609,70 @@ export class AuthComponent implements OnInit {
     } finally {
       this.isSubmitting.set(false);
     }
+  }
+
+  async submitOtpVerify(code: string): Promise<void> {
+    if (!code || code.length < 6) return;
+    this.isSubmitting.set(true);
+    this.errorMessage.set(null);
+
+    try {
+      await this.auth.verifyOtp(this.email().trim(), code);
+      await this.router.navigate(['/dashboard']);
+    } catch {
+      this.errorMessage.set(
+        "Verification failed: The 6-character code is invalid or has expired. Tap 'Resend code' to request a new code.",
+      );
+    } finally {
+      this.isSubmitting.set(false);
+    }
+  }
+
+  async resendCode(): Promise<void> {
+    if (this.countdown() > 0) return;
+    this.errorMessage.set(null);
+
+    try {
+      await this.auth.signInWithOtp(this.email().trim());
+      this.startCountdown();
+    } catch (err: unknown) {
+      let msg = 'Failed to resend sign-in code.';
+      if (err && typeof err === 'object') {
+        const problem = (err as { problem?: { detail?: string } }).problem;
+        const detail = (err as { detail?: string }).detail;
+        const message = (err as { message?: string }).message;
+        msg = problem?.detail ?? detail ?? message ?? msg;
+      }
+      this.errorMessage.set(msg);
+    }
+  }
+
+  changeEmail(): void {
+    this.step.set('request');
+    this.errorMessage.set(null);
+    if (this.countdownTimer) {
+      clearInterval(this.countdownTimer);
+      this.countdownTimer = null;
+    }
+  }
+
+  startCountdown(): void {
+    this.countdown.set(60);
+    if (this.countdownTimer) {
+      clearInterval(this.countdownTimer);
+    }
+    this.countdownTimer = setInterval(() => {
+      const current = this.countdown();
+      if (current <= 1) {
+        this.countdown.set(0);
+        if (this.countdownTimer) {
+          clearInterval(this.countdownTimer);
+          this.countdownTimer = null;
+        }
+      } else {
+        this.countdown.set(current - 1);
+      }
+    }, 1000);
   }
 
   enterDevPreview(): void {
