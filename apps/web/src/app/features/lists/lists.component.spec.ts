@@ -181,4 +181,103 @@ describe('ListsComponent', () => {
     expect(component.isMobile()).toBe(true);
     expect(fab?.classList.contains('mobile-fab')).toBe(true);
   });
+
+  it('renders store group panels with Anywhere group pinned last (D-08, D-10)', () => {
+    const anywhereGroup = {
+      merchantId: null,
+      merchantName: null,
+      subtotalCents: 150,
+      unpricedCount: 0,
+      items: [
+        {
+          id: 'item-anywhere',
+          listId: 'list-1',
+          itemName: 'Paper Towels',
+          normalizedName: 'paper towels',
+          quantity: 1,
+          quantityNote: '1 pack',
+          status: 'needed' as const,
+          barcode: null,
+          addedBy: 'user-1',
+          source: 'manual' as const,
+          merchantId: null,
+          merchantName: null,
+          dealExternalId: null,
+          salePriceCents: null,
+          regularPriceCents: 150,
+          dealValidTo: null,
+          priceUnit: 'each' as const,
+          conditionalPrice: false,
+          priceCents: 150,
+          originalSalePriceCents: null,
+          repricedAt: null,
+          contributingRecipeIds: [],
+          createdAt: '2026-11-26T00:00:00Z',
+        },
+      ],
+    };
+
+    const traderJoesGroup = {
+      merchantId: 'm-tj',
+      merchantName: "Trader Joe's",
+      subtotalCents: 499,
+      unpricedCount: 0,
+      items: [],
+    };
+
+    const mockDetail: ShoppingListDetail = {
+      id: 'list-1',
+      householdId: 'hh-1',
+      name: 'Groceries',
+      archivedAt: null,
+      createdBy: 'user-1',
+      createdAt: '2026-11-26T00:00:00Z',
+      updatedAt: '2026-11-26T00:00:00Z',
+      itemCount: 1,
+      outstandingCount: 1,
+      storeGroups: [anywhereGroup, traderJoesGroup], // Unsorted in backend response
+      bought: [],
+    };
+
+    mockListsService.activeListQuery.data.set(mockDetail);
+    fixture.detectChanges();
+
+    const panels = compiled.querySelectorAll('app-store-group-panel');
+    expect(panels).toHaveLength(2);
+
+    // Verify Trader Joe's sorted first and Anywhere pinned last (D-10)
+    expect(component.sortedStoreGroups()[0]?.merchantName).toBe("Trader Joe's");
+    expect(component.sortedStoreGroups()[1]?.merchantId).toBeNull();
+  });
+
+  it('delegates onToggleItem to listsService.toggleItemBought (LIST-02, D-09)', () => {
+    const testItem = {
+      id: 'item-toggle',
+      listId: 'list-1',
+      itemName: 'Milk',
+      normalizedName: 'milk',
+      quantity: 1,
+      quantityNote: null,
+      status: 'needed' as const,
+      barcode: null,
+      addedBy: 'user-1',
+      source: 'manual' as const,
+      merchantId: null,
+      merchantName: null,
+      dealExternalId: null,
+      salePriceCents: null,
+      regularPriceCents: null,
+      dealValidTo: null,
+      priceUnit: 'each' as const,
+      conditionalPrice: false,
+      priceCents: null,
+      originalSalePriceCents: null,
+      repricedAt: null,
+      contributingRecipeIds: [],
+      createdAt: '2026-11-26T00:00:00Z',
+    };
+
+    component.onToggleItem('list-1', testItem);
+    expect(mockListsService.toggleItemBought).toHaveBeenCalledWith('list-1', testItem);
+  });
 });

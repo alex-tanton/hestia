@@ -14,9 +14,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatExpansionModule } from '@angular/material/expansion';
 import { COMPACT_BREAKPOINT } from '../../shell/shell.component';
 import { ListsService } from './services/lists.service';
 import { ActiveHouseholdService } from '../../core/household/active-household.service';
+import { StoreGroupPanelComponent } from './components/store-group-panel.component';
+import type { ListItem, StoreGroup } from '@hestia/shared';
 
 interface TeardownLogic {
   unsubscribe(): void;
@@ -25,7 +28,15 @@ interface TeardownLogic {
 @Component({
   selector: 'app-lists',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatMenuModule],
+  imports: [
+    CommonModule,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+    MatMenuModule,
+    MatExpansionModule,
+    StoreGroupPanelComponent,
+  ],
   template: `
     <div class="lists-container">
       <!-- List Header Chrome -->
@@ -59,7 +70,19 @@ interface TeardownLogic {
       } @else {
         @if (listDetail(); as detail) {
           <div class="list-content">
-            <!-- Store groups and items will be rendered here -->
+            <!-- Store Group Accordion Panels (LIST-01, D-08, D-10) -->
+            <div class="store-accordion-container">
+              <mat-accordion multi>
+                @for (group of sortedStoreGroups(); track group.merchantId ?? 'anywhere') {
+                  <app-store-group-panel
+                    [storeGroup]="group"
+                    [listId]="detail.id"
+                    (itemToggled)="onToggleItem(detail.id, $event)"
+                    (itemEditRequested)="onEditItem()"
+                  ></app-store-group-panel>
+                }
+              </mat-accordion>
+            </div>
           </div>
         }
       }
@@ -179,6 +202,17 @@ export class ListsComponent implements OnInit, OnDestroy {
     return 'Shopping List';
   });
 
+  readonly sortedStoreGroups = computed<StoreGroup[]>(() => {
+    const detail = this.listDetail();
+    if (!detail?.storeGroups) return [];
+    return [...detail.storeGroups].sort((a, b) => {
+      // Pinned last: merchantId === null ("Anywhere") per D-10
+      if (a.merchantId === null && b.merchantId !== null) return 1;
+      if (a.merchantId !== null && b.merchantId === null) return -1;
+      return (a.merchantName ?? '').localeCompare(b.merchantName ?? '');
+    });
+  });
+
   constructor() {
     this.isMobile.set(this.breakpointObserver.isMatched(COMPACT_BREAKPOINT));
 
@@ -221,6 +255,14 @@ export class ListsComponent implements OnInit, OnDestroy {
   }
 
   onAddItem(): void {
+    // Handled in Plan 02
+  }
+
+  onToggleItem(listId: string, item: ListItem): void {
+    this.listsService.toggleItemBought(listId, item);
+  }
+
+  onEditItem(): void {
     // Handled in Plan 02
   }
 }
