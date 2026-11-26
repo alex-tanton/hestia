@@ -11,6 +11,7 @@ import {
   type AuthClient,
   type AuthState,
 } from '../../../lib/auth/auth-client';
+import type { SignupRequest } from '@hestia/shared';
 
 export const AUTH_CLIENT = new InjectionToken<AuthClient>('AUTH_CLIENT');
 export const ACTIVE_HOUSEHOLD_STORAGE_KEY = 'hestia-active-household';
@@ -86,6 +87,10 @@ export class AuthService {
 
   async signInWithPassword(email: string, password: string): Promise<void> {
     await this.client?.signIn(email, password);
+  }
+
+  async signUp(input: SignupRequest): Promise<void> {
+    await this.client?.signUp(input);
   }
 
   async signInWithOtp(email: string): Promise<void> {

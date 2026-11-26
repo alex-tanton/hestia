@@ -135,6 +135,12 @@ describe('AuthService', () => {
     await service.signInWithPassword('test@example.com', 'password123');
     expect(mockAuthClient.signIn).toHaveBeenCalledWith('test@example.com', 'password123');
 
+    await service.signUp({ email: 'new@example.com', password: 'Password123!' });
+    expect(mockAuthClient.signUp).toHaveBeenCalledWith({
+      email: 'new@example.com',
+      password: 'Password123!',
+    });
+
     await service.signInWithOtp('test@example.com');
     expect(mockAuthClient.sendSignInLink).toHaveBeenCalledWith('test@example.com');
 
