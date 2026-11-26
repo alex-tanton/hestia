@@ -3,19 +3,19 @@ gsd_state_version: "1.0"
 milestone: v3.1
 milestone_name: Strict Angular Material 3 UI (Phases 22-28)
 current_phase: 25
-current_phase_name: shopping-lists-barcode-scanner
+current_phase_name: Shopping Lists & Barcode Scanner
 status: executing
-stopped_at: Phase 25 UI-SPEC approved
-last_updated: "2026-11-26T21:17:25.654Z"
+stopped_at: Completed 25-01-PLAN.md
+last_updated: "2026-11-26T22:12:00.000Z"
 last_activity: 2026-11-26
-last_activity_desc: Phase 24 complete, transitioned to Phase 25
-state_head: d517640e0856e53492c683e297bcfa606b50ae31
+last_activity_desc: Completed Plan 25-01 (core shopping lists experience)
+state_head: 72d6529b6aec3b69efa1fd4de3abb5abca21e021
 progress:
   total_phases: 7
   completed_phases: 2
   total_plans: 13
-  completed_plans: 10
-  percent: 14
+  completed_plans: 11
+  percent: 33
 ---
 
 # Project State
@@ -25,19 +25,19 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** The application is securely reachable at `https://hestia.aberrance.app` with zero open router ports via Cloudflare Tunnel, features friction-free passwordless magic link authentication, delivers reliable mobile Web Push notifications, operates under the unified Hestia brand, provides intelligent grocery deal discovery with verified barcode scanning and flexible meal planning, and presents a calm, uncluttered Material Design 3 user experience across mobile and desktop.
-**Current focus:** Phase 24 — Authentication, Onboarding & Dashboard
+**Current focus:** Phase 25 — Shopping Lists & Barcode Scanner
 
 ## Current Position
 
-Phase: 25 (shopping-lists-barcode-scanner) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-11-26 — Phase 24 complete, transitioned to Phase 25
+Phase: 25 (Shopping Lists & Barcode Scanner) — EXECUTING
+Plan: 2 of 3 (Next: 25-02-PLAN.md)
+Status: Executing Phase 25
+Last activity: 2026-11-26 — Completed Plan 25-01 (core shopping lists experience)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 39
+- Total plans completed: 40
 - Average duration: ~15 min
 - Total execution time: ~4.0 hrs
 
@@ -90,11 +90,17 @@ Last activity: 2026-11-26 — Phase 24 complete, transitioned to Phase 25
 | Phase 24-authentication-onboarding-dashboard P24-01 | 25m | 2 tasks | 8 files |
 | Phase 24 P24-02 | 18m | 2 tasks | 3 files |
 | Phase 24 P24-03 | 20m | 3 tasks | 6 files |
+| Phase 25-shopping-lists-barcode-scanner P25-01 | 25m | 3 tasks | 13 files |
 
 ## Accumulated Context
 
 ### Decisions
 
+- [Phase 25]: Active list switcher opens MatBottomSheet on mobile (<600px) and mat-menu on desktop (>=600px) with active and archived list options (D-01, D-07).
+- [Phase 25]: Store group accordion panels default to expanded with server-computed subtotals and unpriced counts (D-08).
+- [Phase 25]: Checking an item applies 50% opacity strikethrough in-place without shifting order and shows FIFO Undo snackbar toast (D-09).
+- [Phase 25]: Items with merchantId null sort into the final store panel labeled "Anywhere" (D-10).
+- [Phase 25]: CDK drag-and-drop reorders items within store panels and saves sequence to IDB under aisle_order_${listId}_${storeKey} (D-11).
 - [Phase 23]: Implemented adaptive shell with CDK BreakpointObserver switching between 5-destination bottom Navigation Bar (<600px) and permanent 80px side Navigation Rail (>=600px) with bottom-pinned Settings (NAV-01, D-01, D-17).
 - [Phase 23]: Enforced strict single-<h1> heading hierarchy in TopBarComponent and demoted all feature view titles (Hub, Dashboard) to <h2> (NAV-02, D-10).
 - [Phase 23]: Integrated responsive household switcher opening mat-menu on desktop and MatBottomSheet on mobile with 'No other households' guidance copy (D-03, UI-SPEC empty).

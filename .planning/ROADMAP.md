@@ -209,7 +209,7 @@ Plans:
 
 Plans:
 **Wave 1**
-- [ ] 25-01-PLAN.md — Shopping list domain, store grouping, in-place check-off, Undo snackbar, CDK drag-drop aisle reordering, responsive switcher & empty state card (`LIST-01`, `LIST-02`)
+- [x] 25-01-PLAN.md — Shopping list domain, store grouping, in-place check-off, Undo snackbar, CDK drag-drop aisle reordering, responsive switcher & empty state card (`LIST-01`, `LIST-02`) (completed 2026-11-26)
 
 **Wave 2** *(blocked on Wave 1)*
 - [ ] 25-02-PLAN.md — Responsive Add/Edit Item modal, bottom-right FAB, 2-field fast entry form with store choice chips, collapsible More options & item mutations (`LIST-03`)
