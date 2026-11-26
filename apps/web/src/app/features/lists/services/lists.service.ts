@@ -409,7 +409,110 @@ export class ListsService {
   }
 
   async addItem(listId: string, item: CreateListItemRequest): Promise<ShoppingListDetail> {
-    return this.addItemMutation.mutateAsync({ listId, item });
+    const hhId = this.household.activeHouseholdId();
+    const listKey = hhId ? queryKeys.list(hhId, listId) : null;
+    const previousDetail = listKey
+      ? this.queryClient.getQueryData<ShoppingListDetail>(listKey)
+      : undefined;
+    const tempId = `temp-${String(Date.now())}`;
+
+    const itemName = item.source === 'manual' ? item.itemName : 'Grocery Item';
+    const priceCents = item.source === 'manual' ? (item.priceCents ?? null) : null;
+    const merchantId = item.source === 'manual' ? (item.merchantId ?? null) : null;
+    const merchantName = item.source === 'manual' ? (item.merchantName ?? null) : null;
+    const barcode = item.source === 'manual' && item.barcode ? item.barcode : null;
+    const priceUnit = item.source === 'manual' ? (item.priceUnit ?? 'each') : 'each';
+
+    // Optimistic cache update (LIST-03, D-15)
+    if (listKey && previousDetail) {
+      const optimisticItem: ListItem = {
+        id: tempId,
+        listId,
+        itemName,
+        normalizedName: itemName.toLowerCase(),
+        quantity: item.quantity ?? null,
+        quantityNote: item.quantityNote ?? null,
+        status: 'needed',
+        barcode,
+        addedBy: 'optimistic',
+        source: item.source,
+        merchantId,
+        merchantName,
+        dealExternalId: item.source === 'from_deal' ? item.dealId : null,
+        salePriceCents: null,
+        regularPriceCents: priceCents,
+        dealValidTo: null,
+        priceUnit,
+        conditionalPrice: false,
+        priceCents,
+        originalSalePriceCents: null,
+        repricedAt: null,
+        contributingRecipeIds: [],
+        createdAt: new Date().toISOString(),
+      };
+
+      this.queryClient.setQueryData<ShoppingListDetail>(listKey, (old) => {
+        if (!old) return old;
+        const matchingGroupIndex = old.storeGroups.findIndex(
+          (g) => (g.merchantId ?? null) === merchantId,
+        );
+
+        const newGroups = [...old.storeGroups];
+        if (matchingGroupIndex >= 0) {
+          const group = newGroups[matchingGroupIndex];
+          if (group) {
+            newGroups[matchingGroupIndex] = {
+              ...group,
+              subtotalCents: group.subtotalCents + (priceCents ?? 0),
+              unpricedCount: group.unpricedCount + (priceCents !== null ? 0 : 1),
+              items: [...group.items, optimisticItem],
+            };
+          }
+        } else {
+          newGroups.push({
+            merchantId,
+            merchantName,
+            subtotalCents: priceCents ?? 0,
+            unpricedCount: priceCents !== null ? 0 : 1,
+            items: [optimisticItem],
+          });
+        }
+
+        return {
+          ...old,
+          itemCount: old.itemCount + 1,
+          outstandingCount: old.outstandingCount + 1,
+          storeGroups: newGroups,
+        };
+      });
+    }
+
+    let createdId: string | null = null;
+    const storeDisplayName = merchantName ?? 'Anywhere';
+
+    // Prioritized Undo snackbar toast (LIST-03, D-15, UI-SPEC)
+    this.snackbar.showUndo(`Item added to ${storeDisplayName}. Tap "Undo" to remove.`, () => {
+      if (listKey && previousDetail) {
+        this.queryClient.setQueryData(listKey, previousDetail);
+      }
+      const targetId = createdId ?? tempId;
+      void this.deleteItem(listId, targetId);
+    });
+
+    try {
+      const response = await this.addItemMutation.mutateAsync({ listId, item });
+      const allItems = response.storeGroups.flatMap((g) => g.items);
+      const confirmed = allItems.find((i) => i.itemName === itemName);
+      if (confirmed) {
+        createdId = confirmed.id;
+      }
+      return response;
+    } catch (err) {
+      if (listKey && previousDetail) {
+        this.queryClient.setQueryData(listKey, previousDetail);
+      }
+      throw err;
+    }
   }
 
   async updateItem(
@@ -417,10 +520,115 @@ export class ListsService {
     itemId: string,
     body: UpdateListItemRequest,
   ): Promise<ShoppingListDetail> {
-    return this.updateItemMutation.mutateAsync({ listId, itemId, body });
+    const hhId = this.household.activeHouseholdId();
+    const listKey = hhId ? queryKeys.list(hhId, listId) : null;
+    const previousDetail = listKey
+      ? this.queryClient.getQueryData<ShoppingListDetail>(listKey)
+      : undefined;
+
+    // Optimistically update item fields in query cache
+    if (listKey && previousDetail) {
+      this.queryClient.setQueryData<ShoppingListDetail>(listKey, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          storeGroups: old.storeGroups.map((g) => ({
+            ...g,
+            items: g.items.map((it) => {
+              if (it.id !== itemId) return it;
+              return {
+                ...it,
+                itemName: body.itemName ?? it.itemName,
+                quantityNote: body.quantityNote !== undefined ? body.quantityNote : it.quantityNote,
+                priceCents: body.priceCents !== undefined ? body.priceCents : it.priceCents,
+                merchantId: body.merchantId !== undefined ? body.merchantId : it.merchantId,
+                merchantName: body.merchantName !== undefined ? body.merchantName : it.merchantName,
+              };
+            }),
+          })),
+        };
+      });
+    }
+
+    try {
+      return await this.updateItemMutation.mutateAsync({ listId, itemId, body });
+    } catch (err) {
+      if (listKey && previousDetail) {
+        this.queryClient.setQueryData(listKey, previousDetail);
+      }
+      throw err;
+    }
   }
 
   async deleteItem(listId: string, itemId: string): Promise<void> {
-    return this.deleteItemMutation.mutateAsync({ listId, itemId });
+    const hhId = this.household.activeHouseholdId();
+    const listKey = hhId ? queryKeys.list(hhId, listId) : null;
+    const previousDetail = listKey
+      ? this.queryClient.getQueryData<ShoppingListDetail>(listKey)
+      : undefined;
+
+    let deletedItem: ListItem | undefined;
+    if (previousDetail) {
+      for (const group of previousDetail.storeGroups) {
+        const found = group.items.find((i) => i.id === itemId);
+        if (found) {
+          deletedItem = found;
+          break;
+        }
+      }
+    }
+
+    // Optimistic removal from cache
+    if (listKey && previousDetail) {
+      this.queryClient.setQueryData<ShoppingListDetail>(listKey, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          itemCount: Math.max(0, old.itemCount - 1),
+          outstandingCount: Math.max(0, old.outstandingCount - 1),
+          storeGroups: old.storeGroups.map((g) => ({
+            ...g,
+            items: g.items.filter((it) => it.id !== itemId),
+          })),
+        };
+      });
+    }
+
+    if (deletedItem) {
+      const itemToRestore = deletedItem;
+      this.snackbar.showUndo(`"${itemToRestore.itemName}" removed. Tap "Undo" to restore.`, () => {
+        if (listKey && previousDetail) {
+          this.queryClient.setQueryData(listKey, previousDetail);
+        }
+        const createReq: CreateListItemRequest =
+          itemToRestore.source === 'from_deal' && itemToRestore.dealExternalId
+            ? {
+                source: 'from_deal',
+                dealId: itemToRestore.dealExternalId,
+                quantity: itemToRestore.quantity,
+                quantityNote: itemToRestore.quantityNote,
+              }
+            : {
+                source: 'manual',
+                itemName: itemToRestore.itemName,
+                quantity: itemToRestore.quantity,
+                quantityNote: itemToRestore.quantityNote,
+                priceCents: itemToRestore.priceCents,
+                priceUnit: itemToRestore.priceUnit,
+                merchantId: itemToRestore.merchantId,
+                merchantName: itemToRestore.merchantName,
+              };
+        void this.addItem(listId, createReq);
+      });
+    }
+
+    try {
+      await this.deleteItemMutation.mutateAsync({ listId, itemId });
+    } catch (err) {
+      if (listKey && previousDetail) {
+        this.queryClient.setQueryData(listKey, previousDetail);
+      }
+      throw err;
+    }
   }
 }

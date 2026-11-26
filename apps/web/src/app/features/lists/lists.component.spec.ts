@@ -59,6 +59,9 @@ describe('ListsComponent', () => {
     unarchiveList: ReturnType<typeof vi.fn>;
     renameList: ReturnType<typeof vi.fn>;
     createList: ReturnType<typeof vi.fn>;
+    addItem: ReturnType<typeof vi.fn>;
+    updateItem: ReturnType<typeof vi.fn>;
+    deleteItem: ReturnType<typeof vi.fn>;
   };
 
   let mockHouseholdService: {
@@ -118,6 +121,9 @@ describe('ListsComponent', () => {
       unarchiveList: vi.fn().mockResolvedValue(undefined),
       renameList: vi.fn().mockResolvedValue(undefined),
       createList: vi.fn().mockResolvedValue(undefined),
+      addItem: vi.fn().mockResolvedValue(undefined),
+      updateItem: vi.fn().mockResolvedValue(undefined),
+      deleteItem: vi.fn().mockResolvedValue(undefined),
     };
 
     mockHouseholdService = {
@@ -617,6 +623,114 @@ describe('ListsComponent', () => {
           initialName: 'Sourdough Bread',
           initialQuantityNote: '2 loaves',
           initialPriceCents: 500,
+        },
+        width: '480px',
+        panelClass: 'm3-dialog',
+      });
+    });
+
+    it('calls listsService.addItem when modal closes with create action', () => {
+      let closeCallback: ((res: unknown) => void) | undefined;
+      mockDialog.open.mockReturnValue({
+        afterClosed: () => ({
+          subscribe: (cb: (res: unknown) => void) => {
+            closeCallback = cb;
+          },
+        }),
+      });
+
+      component.openItemForm();
+
+      const createPayload = {
+        source: 'manual' as const,
+        itemName: 'Avocados',
+        quantity: null,
+        quantityNote: '4 count',
+        priceCents: 499,
+        priceUnit: 'each' as const,
+        merchantId: null,
+        merchantName: null,
+      };
+
+      closeCallback?.({
+        action: 'create',
+        data: createPayload,
+      });
+
+      expect(mockListsService.addItem).toHaveBeenCalledWith('list-1', createPayload);
+    });
+
+    it('calls listsService.updateItem when modal closes with edit action', () => {
+      let closeCallback: ((res: unknown) => void) | undefined;
+      mockDialog.open.mockReturnValue({
+        afterClosed: () => ({
+          subscribe: (cb: (res: unknown) => void) => {
+            closeCallback = cb;
+          },
+        }),
+      });
+
+      component.openItemForm();
+
+      const updatePayload = {
+        itemName: 'Organic Avocados',
+        priceCents: 599,
+      };
+
+      closeCallback?.({
+        action: 'edit',
+        itemId: 'item-edit-1',
+        data: updatePayload,
+      });
+
+      expect(mockListsService.updateItem).toHaveBeenCalledWith(
+        'list-1',
+        'item-edit-1',
+        updatePayload,
+      );
+    });
+
+    it('triggers openEditItemModal when StoreGroupPanelComponent emits itemEditRequested', () => {
+      const editSpy = vi.spyOn(component, 'openEditItemModal');
+      const testItem = {
+        id: 'item-panel-1',
+        listId: 'list-1',
+        itemName: 'Almond Butter',
+        normalizedName: 'almond butter',
+        quantity: 1,
+        quantityNote: null,
+        status: 'needed' as const,
+        barcode: null,
+        addedBy: 'user-1',
+        source: 'manual' as const,
+        merchantId: 'm-tj',
+        merchantName: "Trader Joe's",
+        dealExternalId: null,
+        salePriceCents: null,
+        regularPriceCents: null,
+        dealValidTo: null,
+        priceUnit: 'each' as const,
+        conditionalPrice: false,
+        priceCents: null,
+        originalSalePriceCents: null,
+        repricedAt: null,
+        contributingRecipeIds: [],
+        createdAt: '2026-11-26T00:00:00Z',
+      };
+
+      component.openEditItemModal(testItem);
+
+      expect(editSpy).toHaveBeenCalledWith(testItem);
+      expect(mockDialog.open).toHaveBeenCalledWith(ItemFormComponent, {
+        data: {
+          listId: 'list-1',
+          initialStoreId: 'm-tj',
+          preselectedStoreId: 'm-tj',
+          item: testItem,
+          itemId: 'item-panel-1',
+          initialName: 'Almond Butter',
+          initialQuantityNote: '',
+          initialPriceCents: undefined,
         },
         width: '480px',
         panelClass: 'm3-dialog',

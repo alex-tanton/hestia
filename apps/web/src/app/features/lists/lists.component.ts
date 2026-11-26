@@ -27,7 +27,11 @@ import { EmptyListCardComponent } from './components/empty-list-card.component';
 import { ListHeaderMenuComponent } from './components/list-header-menu.component';
 import { ListSwitcherSheetComponent } from './components/list-switcher-sheet.component';
 import { ConfirmActionDialogComponent } from './dialogs/confirm-action-dialog.component';
-import { ItemFormComponent, type ItemFormData } from './item-form/item-form.component';
+import {
+  ItemFormComponent,
+  type ItemFormData,
+  type ItemFormResult,
+} from './item-form/item-form.component';
 import type { ListItem, StoreGroup } from '@hestia/shared';
 
 interface TeardownLogic {
@@ -149,7 +153,7 @@ interface TeardownLogic {
                       [storeGroup]="group"
                       [listId]="detail.id"
                       (itemToggled)="onToggleItem(detail.id, $event)"
-                      (itemEditRequested)="onEditItem($event)"
+                      (itemEditRequested)="openEditItemModal($event)"
                     ></app-store-group-panel>
                   }
                 </mat-accordion>
@@ -508,12 +512,26 @@ export class ListsComponent implements OnInit, OnDestroy {
     this.listsService.toggleItemBought(listId, item);
   }
 
+  openEditItemModal(item: ListItem): void {
+    this.openItemForm(item.merchantId, item);
+  }
+
   onEditItem(item?: ListItem): void {
     this.openItemForm(item?.merchantId ?? null, item);
   }
 
-  private handleItemFormResult(result: unknown): void {
-    if (!result) return;
-    // Wired in Task 3
+  handleItemFormResult(result: unknown): void {
+    if (!result || typeof result !== 'object') return;
+    const activeId = this.currentListId();
+    if (!activeId) return;
+
+    if ('action' in result) {
+      const itemResult = result as ItemFormResult;
+      if (itemResult.action === 'create') {
+        void this.listsService.addItem(activeId, itemResult.data);
+      } else {
+        void this.listsService.updateItem(activeId, itemResult.itemId, itemResult.data);
+      }
+    }
   }
 }

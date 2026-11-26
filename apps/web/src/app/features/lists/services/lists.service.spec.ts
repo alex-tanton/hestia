@@ -210,4 +210,246 @@ describe('ListsService', () => {
     expect(reverted?.storeGroups[0]?.items[0]?.status).toBe('needed');
     expect(reverted?.bought).toHaveLength(0);
   });
+
+  it('optimistically appends item on addItem, triggers Undo snackbar, and deletes item on Undo (LIST-03, D-15)', async () => {
+    const listId = 'list-add-test';
+    const initialDetail: ShoppingListDetail = {
+      id: listId,
+      householdId: 'hh-1',
+      name: 'Groceries',
+      archivedAt: null,
+      createdBy: 'user-1',
+      createdAt: '2026-11-26T00:00:00Z',
+      updatedAt: '2026-11-26T00:00:00Z',
+      itemCount: 0,
+      outstandingCount: 0,
+      storeGroups: [],
+      bought: [],
+    };
+
+    const cacheKey = queryKeys.list('hh-1', listId);
+    queryClient.setQueryData(cacheKey, initialDetail);
+
+    mockApiClient.post.mockResolvedValueOnce({
+      ...initialDetail,
+      itemCount: 1,
+      outstandingCount: 1,
+      storeGroups: [
+        {
+          merchantId: 'm-walmart',
+          merchantName: 'Walmart',
+          subtotalCents: 250,
+          unpricedCount: 0,
+          items: [
+            {
+              id: 'item-server-1',
+              listId,
+              itemName: 'Bananas',
+              normalizedName: 'bananas',
+              quantity: 1,
+              quantityNote: '1 bunch',
+              status: 'needed' as const,
+              barcode: null,
+              addedBy: 'user-1',
+              source: 'manual' as const,
+              merchantId: 'm-walmart',
+              merchantName: 'Walmart',
+              dealExternalId: null,
+              salePriceCents: null,
+              regularPriceCents: 250,
+              dealValidTo: null,
+              priceUnit: 'each' as const,
+              conditionalPrice: false,
+              priceCents: 250,
+              originalSalePriceCents: null,
+              repricedAt: null,
+              contributingRecipeIds: [],
+              createdAt: '2026-11-26T00:00:00Z',
+            },
+          ],
+        },
+      ],
+    });
+
+    const addPromise = service.addItem(listId, {
+      source: 'manual',
+      itemName: 'Bananas',
+      quantity: 1,
+      quantityNote: '1 bunch',
+      priceCents: 250,
+      priceUnit: 'each',
+      merchantId: 'm-walmart',
+      merchantName: 'Walmart',
+    });
+
+    // Check optimistic update before server returns
+    const optimistic = queryClient.getQueryData<ShoppingListDetail>(cacheKey);
+    expect(optimistic?.itemCount).toBe(1);
+    expect(optimistic?.storeGroups[0]?.merchantName).toBe('Walmart');
+    expect(optimistic?.storeGroups[0]?.items[0]?.itemName).toBe('Bananas');
+
+    // Check Undo snackbar shown
+    expect(mockSnackbar.showUndo).toHaveBeenCalledWith(
+      'Item added to Walmart. Tap "Undo" to remove.',
+      expect.any(Function),
+    );
+
+    await addPromise;
+
+    // Trigger Undo callback and verify deleteItem is called
+    const deleteSpy = vi.spyOn(service, 'deleteItem').mockResolvedValueOnce();
+    const undoCallback = mockSnackbar.showUndo.mock.calls[0]?.[1] as (() => void) | undefined;
+    expect(undoCallback).toBeDefined();
+    undoCallback!();
+
+    expect(deleteSpy).toHaveBeenCalledWith(listId, 'item-server-1');
+  });
+
+  it('optimistically updates item in cache and executes PATCH on updateItem', async () => {
+    const listId = 'list-update-test';
+    const initialItem: ListItem = {
+      id: 'item-to-update',
+      listId,
+      itemName: 'Eggs',
+      normalizedName: 'eggs',
+      quantity: 1,
+      quantityNote: '1 dozen',
+      status: 'needed',
+      addedBy: 'user-1',
+      source: 'manual',
+      merchantId: null,
+      merchantName: null,
+      dealExternalId: null,
+      salePriceCents: null,
+      regularPriceCents: 350,
+      dealValidTo: null,
+      priceUnit: 'each',
+      conditionalPrice: false,
+      priceCents: 350,
+      originalSalePriceCents: null,
+      repricedAt: null,
+      contributingRecipeIds: [],
+      createdAt: '2026-11-26T00:00:00Z',
+    };
+
+    const initialDetail: ShoppingListDetail = {
+      id: listId,
+      householdId: 'hh-1',
+      name: 'Groceries',
+      archivedAt: null,
+      createdBy: 'user-1',
+      createdAt: '2026-11-26T00:00:00Z',
+      updatedAt: '2026-11-26T00:00:00Z',
+      itemCount: 1,
+      outstandingCount: 1,
+      storeGroups: [
+        {
+          merchantId: null,
+          merchantName: null,
+          subtotalCents: 350,
+          unpricedCount: 0,
+          items: [initialItem],
+        },
+      ],
+      bought: [],
+    };
+
+    const cacheKey = queryKeys.list('hh-1', listId);
+    queryClient.setQueryData(cacheKey, initialDetail);
+
+    mockApiClient.request.mockResolvedValueOnce({
+      ...initialDetail,
+      storeGroups: [
+        {
+          merchantId: null,
+          merchantName: null,
+          subtotalCents: 450,
+          unpricedCount: 0,
+          items: [{ ...initialItem, itemName: 'Pasture Raised Eggs', priceCents: 450 }],
+        },
+      ],
+    });
+
+    await service.updateItem(listId, 'item-to-update', {
+      itemName: 'Pasture Raised Eggs',
+      priceCents: 450,
+    });
+
+    expect(mockApiClient.request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: 'PATCH',
+        path: `/api/lists/${listId}/items/item-to-update`,
+        body: { itemName: 'Pasture Raised Eggs', priceCents: 450 },
+      }),
+    );
+  });
+
+  it('optimistically removes item and triggers Undo snackbar on deleteItem', async () => {
+    const listId = 'list-delete-test';
+    const itemToDelete: ListItem = {
+      id: 'item-del-9',
+      listId,
+      itemName: 'Butter',
+      normalizedName: 'butter',
+      quantity: 1,
+      quantityNote: null,
+      status: 'needed',
+      addedBy: 'user-1',
+      source: 'manual',
+      merchantId: null,
+      merchantName: null,
+      dealExternalId: null,
+      salePriceCents: null,
+      regularPriceCents: 399,
+      dealValidTo: null,
+      priceUnit: 'each',
+      conditionalPrice: false,
+      priceCents: 399,
+      originalSalePriceCents: null,
+      repricedAt: null,
+      contributingRecipeIds: [],
+      createdAt: '2026-11-26T00:00:00Z',
+    };
+
+    const initialDetail: ShoppingListDetail = {
+      id: listId,
+      householdId: 'hh-1',
+      name: 'Groceries',
+      archivedAt: null,
+      createdBy: 'user-1',
+      createdAt: '2026-11-26T00:00:00Z',
+      updatedAt: '2026-11-26T00:00:00Z',
+      itemCount: 1,
+      outstandingCount: 1,
+      storeGroups: [
+        {
+          merchantId: null,
+          merchantName: null,
+          subtotalCents: 399,
+          unpricedCount: 0,
+          items: [itemToDelete],
+        },
+      ],
+      bought: [],
+    };
+
+    const cacheKey = queryKeys.list('hh-1', listId);
+    queryClient.setQueryData(cacheKey, initialDetail);
+
+    mockApiClient.delete.mockResolvedValueOnce({ success: true });
+
+    await service.deleteItem(listId, 'item-del-9');
+
+    // Check optimistic removal
+    const updated = queryClient.getQueryData<ShoppingListDetail>(cacheKey);
+    expect(updated?.storeGroups[0]?.items).toHaveLength(0);
+    expect(updated?.itemCount).toBe(0);
+
+    // Check Undo snackbar shown
+    expect(mockSnackbar.showUndo).toHaveBeenCalledWith(
+      '"Butter" removed. Tap "Undo" to restore.',
+      expect.any(Function),
+    );
+    expect(mockApiClient.delete).toHaveBeenCalledWith(`/api/lists/${listId}/items/item-del-9`);
+  });
 });
