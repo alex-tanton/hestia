@@ -27,6 +27,7 @@ import { EmptyListCardComponent } from './components/empty-list-card.component';
 import { ListHeaderMenuComponent } from './components/list-header-menu.component';
 import { ListSwitcherSheetComponent } from './components/list-switcher-sheet.component';
 import { ConfirmActionDialogComponent } from './dialogs/confirm-action-dialog.component';
+import { ItemFormComponent, type ItemFormData } from './item-form/item-form.component';
 import type { ListItem, StoreGroup } from '@hestia/shared';
 
 interface TeardownLogic {
@@ -135,7 +136,7 @@ interface TeardownLogic {
           @if (isListEmpty()) {
             <!-- Empty List State (D-05) -->
             <app-empty-list-card
-              (addItem)="onAddItem()"
+              (addItem)="openItemForm()"
               (scanBarcode)="onOpenScanner()"
             ></app-empty-list-card>
           } @else {
@@ -148,7 +149,7 @@ interface TeardownLogic {
                       [storeGroup]="group"
                       [listId]="detail.id"
                       (itemToggled)="onToggleItem(detail.id, $event)"
-                      (itemEditRequested)="onEditItem()"
+                      (itemEditRequested)="onEditItem($event)"
                     ></app-store-group-panel>
                   }
                 </mat-accordion>
@@ -165,7 +166,7 @@ interface TeardownLogic {
         class="primary-fab"
         [class.mobile-fab]="isMobile()"
         aria-label="Add grocery item"
-        (click)="onAddItem()"
+        (click)="openItemForm()"
       >
         <mat-icon svgIcon="add"></mat-icon>
       </button>
@@ -232,7 +233,7 @@ interface TeardownLogic {
       position: fixed;
       right: 24px;
       bottom: 24px;
-      z-index: 10;
+      z-index: 100;
     }
 
     .primary-fab.mobile-fab {
@@ -464,15 +465,55 @@ export class ListsComponent implements OnInit, OnDestroy {
     // Handled in Task 3 / Plan 03
   }
 
+  openItemForm(storeId?: string | null, itemToEdit?: ListItem): void {
+    const activeId = this.currentListId();
+    if (!activeId) return;
+
+    const data: ItemFormData = {
+      listId: activeId,
+      initialStoreId: storeId ?? null,
+      preselectedStoreId: storeId ?? null,
+      item: itemToEdit,
+      itemId: itemToEdit?.id,
+      initialName: itemToEdit?.itemName,
+      initialQuantityNote: itemToEdit?.quantityNote ?? '',
+      initialPriceCents: itemToEdit?.priceCents ?? undefined,
+    };
+
+    if (this.isMobile()) {
+      const sheetRef = this.bottomSheet.open(ItemFormComponent, {
+        data,
+        panelClass: 'm3-bottom-sheet',
+      });
+      sheetRef.afterDismissed().subscribe((result: unknown) => {
+        this.handleItemFormResult(result);
+      });
+    } else {
+      const dialogRef = this.dialog.open(ItemFormComponent, {
+        data,
+        width: '480px',
+        panelClass: 'm3-dialog',
+      });
+      dialogRef.afterClosed().subscribe((result: unknown) => {
+        this.handleItemFormResult(result);
+      });
+    }
+  }
+
   onAddItem(): void {
-    // Handled in Plan 02
+    this.openItemForm();
   }
 
   onToggleItem(listId: string, item: ListItem): void {
     this.listsService.toggleItemBought(listId, item);
   }
 
-  onEditItem(): void {
-    // Handled in Plan 02
+  onEditItem(item?: ListItem): void {
+    this.openItemForm(item?.merchantId ?? null, item);
+  }
+
+  private handleItemFormResult(result: unknown): void {
+    if (!result) return;
+    // Wired in Task 3
   }
 }

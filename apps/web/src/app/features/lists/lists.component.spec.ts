@@ -13,6 +13,7 @@ import { ActiveHouseholdService } from '../../core/household/active-household.se
 import { SnackbarService } from '../../core/feedback/snackbar.service';
 import { ListSwitcherSheetComponent } from './components/list-switcher-sheet.component';
 import { ConfirmActionDialogComponent } from './dialogs/confirm-action-dialog.component';
+import { ItemFormComponent } from './item-form/item-form.component';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
 import type { ShoppingListDetail } from '@hestia/shared';
 
@@ -504,5 +505,122 @@ describe('ListsComponent', () => {
       'Shopping list deleted. Tap "Undo" to restore.',
       expect.any(Function),
     );
+  });
+
+  describe('Item Form Modal Launcher (LIST-03, D-12)', () => {
+    it('renders primary FAB with accessible label aria-label="Add grocery item"', () => {
+      const fab = compiled.querySelector<HTMLButtonElement>('.primary-fab');
+      expect(fab).toBeTruthy();
+      expect(fab?.getAttribute('aria-label')).toBe('Add grocery item');
+    });
+
+    it('opens MatBottomSheet with ItemFormComponent on mobile (<600px) when FAB clicked', () => {
+      setMobile(true);
+      const fab = compiled.querySelector<HTMLButtonElement>('.primary-fab');
+      fab?.click();
+
+      expect(mockBottomSheet.open).toHaveBeenCalledWith(ItemFormComponent, {
+        data: {
+          listId: 'list-1',
+          initialStoreId: null,
+          preselectedStoreId: null,
+          item: undefined,
+          itemId: undefined,
+          initialName: undefined,
+          initialQuantityNote: '',
+          initialPriceCents: undefined,
+        },
+        panelClass: 'm3-bottom-sheet',
+      });
+      expect(mockDialog.open).not.toHaveBeenCalled();
+    });
+
+    it('opens MatDialog with ItemFormComponent and width 480px on desktop (>=600px) when FAB clicked', () => {
+      setMobile(false);
+      const fab = compiled.querySelector<HTMLButtonElement>('.primary-fab');
+      fab?.click();
+
+      expect(mockDialog.open).toHaveBeenCalledWith(ItemFormComponent, {
+        data: {
+          listId: 'list-1',
+          initialStoreId: null,
+          preselectedStoreId: null,
+          item: undefined,
+          itemId: undefined,
+          initialName: undefined,
+          initialQuantityNote: '',
+          initialPriceCents: undefined,
+        },
+        width: '480px',
+        panelClass: 'm3-dialog',
+      });
+      expect(mockBottomSheet.open).not.toHaveBeenCalled();
+    });
+
+    it('passes preselected store ID into modal data when storeId is provided', () => {
+      setMobile(false);
+      component.openItemForm('store-costco');
+
+      expect(mockDialog.open).toHaveBeenCalledWith(ItemFormComponent, {
+        data: {
+          listId: 'list-1',
+          initialStoreId: 'store-costco',
+          preselectedStoreId: 'store-costco',
+          item: undefined,
+          itemId: undefined,
+          initialName: undefined,
+          initialQuantityNote: '',
+          initialPriceCents: undefined,
+        },
+        width: '480px',
+        panelClass: 'm3-dialog',
+      });
+    });
+
+    it('passes existing item into modal data for editing when item is provided', () => {
+      setMobile(false);
+      const testItem = {
+        id: 'item-edit-1',
+        listId: 'list-1',
+        itemName: 'Sourdough Bread',
+        normalizedName: 'sourdough bread',
+        quantity: 2,
+        quantityNote: '2 loaves',
+        status: 'needed' as const,
+        barcode: null,
+        addedBy: 'user-1',
+        source: 'manual' as const,
+        merchantId: 'store-bakery',
+        merchantName: 'Local Bakery',
+        dealExternalId: null,
+        salePriceCents: null,
+        regularPriceCents: 500,
+        dealValidTo: null,
+        priceUnit: 'each' as const,
+        conditionalPrice: false,
+        priceCents: 500,
+        originalSalePriceCents: null,
+        repricedAt: null,
+        contributingRecipeIds: [],
+        createdAt: '2026-11-26T00:00:00Z',
+      };
+
+      component.onEditItem(testItem);
+
+      expect(mockDialog.open).toHaveBeenCalledWith(ItemFormComponent, {
+        data: {
+          listId: 'list-1',
+          initialStoreId: 'store-bakery',
+          preselectedStoreId: 'store-bakery',
+          item: testItem,
+          itemId: 'item-edit-1',
+          initialName: 'Sourdough Bread',
+          initialQuantityNote: '2 loaves',
+          initialPriceCents: 500,
+        },
+        width: '480px',
+        panelClass: 'm3-dialog',
+      });
+    });
   });
 });
