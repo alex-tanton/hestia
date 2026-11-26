@@ -1,8 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { ShellComponent } from './shell/shell.component';
-import { DashboardComponent } from './features/dashboard/dashboard.component';
-import { HubComponent } from './features/hub/hub.component';
 
 export const routes: Routes = [
   {
@@ -24,32 +22,36 @@ export const routes: Routes = [
       },
       {
         path: 'dashboard',
-        component: DashboardComponent,
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
         data: { title: 'Dashboard' },
       },
       {
         path: 'lists',
-        component: DashboardComponent,
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
         data: { title: 'Shopping Lists' },
       },
       {
         path: 'deals',
-        component: DashboardComponent,
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
         data: { title: 'Grocery Deals' },
       },
       {
         path: 'meals',
-        component: DashboardComponent,
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
         data: { title: 'Meal Planner' },
       },
       {
         path: 'hub',
-        component: HubComponent,
+        loadComponent: () => import('./features/hub/hub.component').then((m) => m.HubComponent),
         data: { title: 'Hub' },
       },
       {
         path: 'settings',
-        component: HubComponent,
+        loadComponent: () => import('./features/hub/hub.component').then((m) => m.HubComponent),
         data: { title: 'Settings' },
       },
     ],

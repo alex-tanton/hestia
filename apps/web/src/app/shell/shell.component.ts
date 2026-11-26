@@ -403,7 +403,8 @@ export class ShellComponent implements OnInit, OnDestroy {
     while (route.firstChild) {
       route = route.firstChild;
     }
-    const data = route.snapshot.data as Record<string, unknown>;
+    const snapshot = route.snapshot as { data?: Record<string, unknown> } | undefined;
+    const data = snapshot?.data ?? {};
     const title = typeof data['title'] === 'string' ? data['title'] : 'Dashboard';
     this.pageTitle.set(title);
   }
