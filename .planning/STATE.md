@@ -5,17 +5,17 @@ milestone_name: Strict Angular Material 3 UI (Phases 22-28)
 current_phase: 25
 current_phase_name: Shopping Lists & Barcode Scanner
 status: executing
-stopped_at: Completed 25-01-PLAN.md
-last_updated: "2026-11-26T22:12:00.000Z"
+stopped_at: Completed 25-02-PLAN.md
+last_updated: "2026-11-26T22:36:00.000Z"
 last_activity: 2026-11-26
-last_activity_desc: Completed Plan 25-01 (core shopping lists experience)
-state_head: 72d6529b6aec3b69efa1fd4de3abb5abca21e021
+last_activity_desc: Completed Plan 25-02 (add/edit grocery item modal)
+state_head: 5abd44a
 progress:
   total_phases: 7
   completed_phases: 2
   total_plans: 13
-  completed_plans: 11
-  percent: 33
+  completed_plans: 12
+  percent: 36
 ---
 
 # Project State
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 25 (Shopping Lists & Barcode Scanner) — EXECUTING
-Plan: 2 of 3 (Next: 25-02-PLAN.md)
+Plan: 3 of 3 (Next: 25-03-PLAN.md)
 Status: Executing Phase 25
-Last activity: 2026-11-26 — Completed Plan 25-01 (core shopping lists experience)
+Last activity: 2026-11-26 — Completed Plan 25-02 (add/edit grocery item modal)
 
 ## Performance Metrics
 
@@ -91,11 +91,16 @@ Last activity: 2026-11-26 — Completed Plan 25-01 (core shopping lists experien
 | Phase 24 P24-02 | 18m | 2 tasks | 3 files |
 | Phase 24 P24-03 | 20m | 3 tasks | 6 files |
 | Phase 25-shopping-lists-barcode-scanner P25-01 | 25m | 3 tasks | 13 files |
+| Phase 25-shopping-lists-barcode-scanner P25-02 | 20m | 3 tasks | 6 files |
 
 ## Accumulated Context
 
 ### Decisions
 
+- [Phase 25]: Add/Edit item modal opens as MatBottomSheet on mobile (<600px) and centered MatDialog (480px width) on desktop (>=600px) (D-12).
+- [Phase 25]: Item form presents a fast 2-field layout (auto-focused Name and store choice chips) with secondary fields (Quantity, Price, Notes) collapsed in 'More options' (D-13).
+- [Phase 25]: Store choice chips render Anywhere, favorite stores, and '+ Other store' with an inline text input (D-14).
+- [Phase 25]: Submitting immediately saves the item, closes the modal without delay, and triggers an Undo snackbar toast that removes the item when tapped (D-15).
 - [Phase 25]: Active list switcher opens MatBottomSheet on mobile (<600px) and mat-menu on desktop (>=600px) with active and archived list options (D-01, D-07).
 - [Phase 25]: Store group accordion panels default to expanded with server-computed subtotals and unpriced counts (D-08).
 - [Phase 25]: Checking an item applies 50% opacity strikethrough in-place without shifting order and shows FIFO Undo snackbar toast (D-09).

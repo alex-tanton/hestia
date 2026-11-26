@@ -205,14 +205,14 @@ Plans:
   2. Add/Edit Item modal opens as `MatBottomSheet` on mobile (<600px) and `MatDialog` on desktop (>=600px).
   3. Camera barcode scanner opens full-screen dialog, captures EAN/UPC barcodes, plays Web Audio feedback, and populates item details from Open Food Facts proxy.
 
-**Plans:** 1/3 plans executed
+**Plans:** 2/3 plans executed
 
 Plans:
 **Wave 1**
 - [x] 25-01-PLAN.md — Shopping list domain, store grouping, in-place check-off, Undo snackbar, CDK drag-drop aisle reordering, responsive switcher & empty state card (`LIST-01`, `LIST-02`) (completed 2026-11-26)
 
 **Wave 2** *(blocked on Wave 1)*
-- [ ] 25-02-PLAN.md — Responsive Add/Edit Item modal, bottom-right FAB, 2-field fast entry form with store choice chips, collapsible More options & item mutations (`LIST-03`)
+- [x] 25-02-PLAN.md — Responsive Add/Edit Item modal, bottom-right FAB, 2-field fast entry form with store choice chips, collapsible More options & item mutations (`LIST-03`) (completed 2026-11-26)
 
 **Wave 3** *(blocked on Wave 2)*
 - [ ] 25-03-PLAN.md — Full-screen dark camera Barcode Scanner HUD, Web Audio chime & haptics, Open Food Facts proxy lookup, mode toggle & Visual Confirmation Gate (`LIST-04`)
