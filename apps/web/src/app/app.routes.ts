@@ -29,7 +29,13 @@ export const routes: Routes = [
       {
         path: 'lists',
         loadComponent: () =>
-          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+          import('./features/lists/lists.component').then((m) => m.ListsComponent),
+        data: { title: 'Shopping Lists' },
+      },
+      {
+        path: 'lists/:id',
+        loadComponent: () =>
+          import('./features/lists/lists.component').then((m) => m.ListsComponent),
         data: { title: 'Shopping Lists' },
       },
       {
