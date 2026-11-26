@@ -5,9 +5,14 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
+import { MatDialog } from '@angular/material/dialog';
 import { ListsComponent } from './lists.component';
 import { ListsService } from './services/lists.service';
 import { ActiveHouseholdService } from '../../core/household/active-household.service';
+import { SnackbarService } from '../../core/feedback/snackbar.service';
+import { ListSwitcherSheetComponent } from './components/list-switcher-sheet.component';
+import { ConfirmActionDialogComponent } from './dialogs/confirm-action-dialog.component';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
 import type { ShoppingListDetail } from '@hestia/shared';
 
@@ -17,6 +22,19 @@ describe('ListsComponent', () => {
   let compiled: HTMLElement;
   let isMobileMatches: boolean;
   let breakpointListeners: ((result: { matches: boolean }) => void)[];
+
+  let mockBottomSheet: {
+    open: ReturnType<typeof vi.fn>;
+  };
+
+  let mockDialog: {
+    open: ReturnType<typeof vi.fn>;
+  };
+
+  let mockSnackbar: {
+    showUndo: ReturnType<typeof vi.fn>;
+    show: ReturnType<typeof vi.fn>;
+  };
 
   let mockListsService: {
     activeListId: ReturnType<typeof signal<string | null>>;
@@ -28,9 +46,18 @@ describe('ListsComponent', () => {
     householdListsQuery: {
       data: ReturnType<typeof signal<unknown[] | undefined>>;
     };
+    archivedListsQuery: {
+      data: ReturnType<typeof signal<unknown[] | undefined>>;
+    };
     setActiveList: ReturnType<typeof vi.fn>;
     resolveActiveListId: ReturnType<typeof vi.fn>;
     toggleItemBought: ReturnType<typeof vi.fn>;
+    clearBoughtItems: ReturnType<typeof vi.fn>;
+    deleteList: ReturnType<typeof vi.fn>;
+    archiveList: ReturnType<typeof vi.fn>;
+    unarchiveList: ReturnType<typeof vi.fn>;
+    renameList: ReturnType<typeof vi.fn>;
+    createList: ReturnType<typeof vi.fn>;
   };
 
   let mockHouseholdService: {
@@ -47,6 +74,27 @@ describe('ListsComponent', () => {
     paramMapListeners = [];
     currentParams = new Map();
 
+    mockBottomSheet = {
+      open: vi.fn().mockReturnValue({
+        afterDismissed: () => ({
+          subscribe: vi.fn(),
+        }),
+      }),
+    };
+
+    mockDialog = {
+      open: vi.fn().mockReturnValue({
+        afterClosed: () => ({
+          subscribe: vi.fn(),
+        }),
+      }),
+    };
+
+    mockSnackbar = {
+      showUndo: vi.fn(),
+      show: vi.fn(),
+    };
+
     mockListsService = {
       activeListId: signal<string | null>('list-1'),
       activeListQuery: {
@@ -57,9 +105,18 @@ describe('ListsComponent', () => {
       householdListsQuery: {
         data: signal<unknown[] | undefined>([]),
       },
+      archivedListsQuery: {
+        data: signal<unknown[] | undefined>([]),
+      },
       setActiveList: vi.fn().mockResolvedValue(undefined),
       resolveActiveListId: vi.fn().mockResolvedValue('list-1'),
       toggleItemBought: vi.fn().mockResolvedValue(undefined),
+      clearBoughtItems: vi.fn().mockResolvedValue(undefined),
+      deleteList: vi.fn().mockResolvedValue(undefined),
+      archiveList: vi.fn().mockResolvedValue(undefined),
+      unarchiveList: vi.fn().mockResolvedValue(undefined),
+      renameList: vi.fn().mockResolvedValue(undefined),
+      createList: vi.fn().mockResolvedValue(undefined),
     };
 
     mockHouseholdService = {
@@ -102,11 +159,14 @@ describe('ListsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ListsComponent],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'lists', component: ListsComponent }]),
         { provide: ActivatedRoute, useValue: mockActivatedRoute },
         { provide: BreakpointObserver, useValue: mockBreakpointObserver },
         { provide: ListsService, useValue: mockListsService },
         { provide: ActiveHouseholdService, useValue: mockHouseholdService },
+        { provide: MatBottomSheet, useValue: mockBottomSheet },
+        { provide: MatDialog, useValue: mockDialog },
+        { provide: SnackbarService, useValue: mockSnackbar },
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),
@@ -279,5 +339,170 @@ describe('ListsComponent', () => {
 
     component.onToggleItem('list-1', testItem);
     expect(mockListsService.toggleItemBought).toHaveBeenCalledWith('list-1', testItem);
+  });
+
+  it('renders EmptyListCardComponent when item count is zero (D-05)', () => {
+    const emptyDetail: ShoppingListDetail = {
+      id: 'list-empty',
+      householdId: 'hh-1',
+      name: 'Empty List',
+      archivedAt: null,
+      createdBy: 'user-1',
+      createdAt: '2026-11-26T00:00:00Z',
+      updatedAt: '2026-11-26T00:00:00Z',
+      itemCount: 0,
+      outstandingCount: 0,
+      storeGroups: [],
+      bought: [],
+    };
+
+    mockListsService.activeListQuery.data.set(emptyDetail);
+    fixture.detectChanges();
+
+    expect(component.isListEmpty()).toBe(true);
+    const emptyCard = compiled.querySelector('app-empty-list-card');
+    expect(emptyCard).toBeTruthy();
+    expect(compiled.querySelector('.store-accordion-container')).toBeNull();
+  });
+
+  it('opens MatBottomSheet on mobile when list title button is clicked (D-01)', () => {
+    setMobile(true);
+    const titleBtn = compiled.querySelector<HTMLButtonElement>('.list-title-btn');
+    expect(titleBtn).toBeTruthy();
+
+    titleBtn?.click();
+
+    expect(mockBottomSheet.open).toHaveBeenCalledWith(ListSwitcherSheetComponent);
+  });
+
+  it('triggers ConfirmActionDialogComponent when Clear bought items is selected (D-02)', () => {
+    const testDetail: ShoppingListDetail = {
+      id: 'list-1',
+      householdId: 'hh-1',
+      name: 'Groceries',
+      archivedAt: null,
+      createdBy: 'user-1',
+      createdAt: '2026-11-26T00:00:00Z',
+      updatedAt: '2026-11-26T00:00:00Z',
+      itemCount: 2,
+      outstandingCount: 1,
+      storeGroups: [
+        {
+          merchantId: null,
+          merchantName: null,
+          subtotalCents: 100,
+          unpricedCount: 0,
+          items: [
+            {
+              id: 'item-1',
+              listId: 'list-1',
+              itemName: 'Apples',
+              normalizedName: 'apples',
+              quantity: 1,
+              quantityNote: null,
+              status: 'bought' as const,
+              barcode: null,
+              addedBy: 'user-1',
+              source: 'manual' as const,
+              merchantId: null,
+              merchantName: null,
+              dealExternalId: null,
+              salePriceCents: null,
+              regularPriceCents: 100,
+              dealValidTo: null,
+              priceUnit: 'each' as const,
+              conditionalPrice: false,
+              priceCents: 100,
+              originalSalePriceCents: null,
+              repricedAt: null,
+              contributingRecipeIds: [],
+              createdAt: '2026-11-26T00:00:00Z',
+            },
+          ],
+        },
+      ],
+      bought: [],
+    };
+    mockListsService.activeListQuery.data.set(testDetail);
+    fixture.detectChanges();
+
+    let closeCallback: ((confirmed: boolean) => void) | undefined;
+    mockDialog.open.mockReturnValue({
+      afterClosed: () => ({
+        subscribe: (cb: (confirmed: boolean) => void) => {
+          closeCallback = cb;
+        },
+      }),
+    });
+
+    component.onClearBought();
+
+    expect(mockDialog.open).toHaveBeenCalledWith(ConfirmActionDialogComponent, {
+      data: {
+        title: 'Clear Bought Items',
+        message: 'Remove 1 bought items from this list? Tap "Clear Bought Items" to proceed.',
+        confirmLabel: 'Clear Bought Items',
+        cancelLabel: 'Keep Bought Items',
+        isDestructive: true,
+      },
+    });
+
+    // Simulate dialog confirmation
+    closeCallback?.(true);
+
+    expect(mockListsService.clearBoughtItems).toHaveBeenCalledWith('list-1');
+    expect(mockSnackbar.showUndo).toHaveBeenCalledWith(
+      '1 bought items cleared. Tap "Undo" to restore.',
+      expect.any(Function),
+    );
+  });
+
+  it('triggers ConfirmActionDialogComponent when Delete list is selected (D-02)', () => {
+    const testDetail: ShoppingListDetail = {
+      id: 'list-1',
+      householdId: 'hh-1',
+      name: 'Party Supplies',
+      archivedAt: null,
+      createdBy: 'user-1',
+      createdAt: '2026-11-26T00:00:00Z',
+      updatedAt: '2026-11-26T00:00:00Z',
+      itemCount: 5,
+      outstandingCount: 5,
+      storeGroups: [],
+      bought: [],
+    };
+    mockListsService.activeListQuery.data.set(testDetail);
+    fixture.detectChanges();
+
+    let closeCallback: ((confirmed: boolean) => void) | undefined;
+    mockDialog.open.mockReturnValue({
+      afterClosed: () => ({
+        subscribe: (cb: (confirmed: boolean) => void) => {
+          closeCallback = cb;
+        },
+      }),
+    });
+
+    component.onDeleteList();
+
+    expect(mockDialog.open).toHaveBeenCalledWith(ConfirmActionDialogComponent, {
+      data: {
+        title: 'Delete Shopping List',
+        message:
+          'Are you sure you want to delete "Party Supplies" and its 5 items? This action cannot be undone.',
+        confirmLabel: 'Delete Shopping List',
+        cancelLabel: 'Keep Shopping List',
+        isDestructive: true,
+      },
+    });
+
+    // Simulate dialog confirmation
+    closeCallback?.(true);
+
+    expect(mockListsService.deleteList).toHaveBeenCalledWith('list-1');
+    expect(mockSnackbar.showUndo).toHaveBeenCalledWith(
+      'Shopping list deleted. Tap "Undo" to restore.',
+      expect.any(Function),
+    );
   });
 });

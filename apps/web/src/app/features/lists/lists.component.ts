@@ -15,10 +15,18 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatExpansionModule } from '@angular/material/expansion';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
+import { MatDialog } from '@angular/material/dialog';
+import { MatDividerModule } from '@angular/material/divider';
 import { COMPACT_BREAKPOINT } from '../../shell/shell.component';
 import { ListsService } from './services/lists.service';
 import { ActiveHouseholdService } from '../../core/household/active-household.service';
+import { SnackbarService } from '../../core/feedback/snackbar.service';
 import { StoreGroupPanelComponent } from './components/store-group-panel.component';
+import { EmptyListCardComponent } from './components/empty-list-card.component';
+import { ListHeaderMenuComponent } from './components/list-header-menu.component';
+import { ListSwitcherSheetComponent } from './components/list-switcher-sheet.component';
+import { ConfirmActionDialogComponent } from './dialogs/confirm-action-dialog.component';
 import type { ListItem, StoreGroup } from '@hestia/shared';
 
 interface TeardownLogic {
@@ -35,30 +43,85 @@ interface TeardownLogic {
     MatProgressSpinnerModule,
     MatMenuModule,
     MatExpansionModule,
+    MatDividerModule,
     StoreGroupPanelComponent,
+    EmptyListCardComponent,
+    ListHeaderMenuComponent,
   ],
   template: `
     <div class="lists-container">
-      <!-- List Header Chrome -->
+      <!-- List Header Chrome (D-01, D-02) -->
       <header class="list-header">
-        <button
-          mat-button
-          class="list-title-btn"
-          aria-label="Switch active shopping list"
-          (click)="onOpenListSwitcher()"
-        >
-          <span class="list-title-text">{{ activeListName() }}</span>
-          <mat-icon svgIcon="expand_more"></mat-icon>
-        </button>
+        @if (!isMobile()) {
+          <button
+            mat-button
+            class="list-title-btn"
+            [matMenuTriggerFor]="desktopListMenu"
+            aria-label="Switch active shopping list"
+          >
+            <span class="list-title-text">{{ activeListName() }}</span>
+            <mat-icon svgIcon="expand_more"></mat-icon>
+          </button>
+
+          <mat-menu #desktopListMenu="matMenu" class="desktop-list-menu">
+            <div class="menu-heading">Household Shopping Lists</div>
+            <mat-divider></mat-divider>
+            @for (list of activeLists(); track list.id) {
+              <button mat-menu-item (click)="onSelectList(list.id)">
+                <mat-icon svgIcon="checklist"></mat-icon>
+                <span>{{ list.name }} ({{ list.itemCount }})</span>
+                @if (list.id === currentListId()) {
+                  <mat-icon svgIcon="check" class="selected-check"></mat-icon>
+                }
+              </button>
+            } @empty {
+              <div class="menu-empty">No other lists found</div>
+            }
+            @if (archivedLists().length > 0) {
+              <mat-divider></mat-divider>
+              <button mat-menu-item [matMenuTriggerFor]="archivedSubMenu">
+                <mat-icon svgIcon="receipt_long"></mat-icon>
+                <span>Archived ({{ archivedLists().length }})</span>
+              </button>
+            }
+            <mat-divider></mat-divider>
+            <button mat-menu-item (click)="onCreateList()">
+              <mat-icon svgIcon="add"></mat-icon>
+              <span>Create Shopping List</span>
+            </button>
+          </mat-menu>
+
+          <mat-menu #archivedSubMenu="matMenu">
+            @for (archived of archivedLists(); track archived.id) {
+              <button mat-menu-item (click)="onRestoreList(archived.id)">
+                <mat-icon svgIcon="undo"></mat-icon>
+                <span>{{ archived.name }} (Tap to restore)</span>
+              </button>
+            }
+          </mat-menu>
+        } @else {
+          <button
+            mat-button
+            class="list-title-btn"
+            aria-label="Switch active shopping list"
+            (click)="onOpenListSwitcher()"
+          >
+            <span class="list-title-text">{{ activeListName() }}</span>
+            <mat-icon svgIcon="expand_more"></mat-icon>
+          </button>
+        }
 
         <div class="header-actions">
           <button mat-icon-button aria-label="Open barcode scanner" (click)="onOpenScanner()">
             <mat-icon svgIcon="qr_code_scanner"></mat-icon>
           </button>
 
-          <button mat-icon-button aria-label="List options menu" (click)="onOpenHeaderMenu()">
-            <mat-icon svgIcon="more_vert"></mat-icon>
-          </button>
+          <app-list-header-menu
+            (renameList)="onRenameList()"
+            (clearBought)="onClearBought()"
+            (archiveList)="onArchiveList()"
+            (deleteList)="onDeleteList()"
+          ></app-list-header-menu>
         </div>
       </header>
 
@@ -69,21 +132,29 @@ interface TeardownLogic {
         </div>
       } @else {
         @if (listDetail(); as detail) {
-          <div class="list-content">
-            <!-- Store Group Accordion Panels (LIST-01, D-08, D-10) -->
-            <div class="store-accordion-container">
-              <mat-accordion multi>
-                @for (group of sortedStoreGroups(); track group.merchantId ?? 'anywhere') {
-                  <app-store-group-panel
-                    [storeGroup]="group"
-                    [listId]="detail.id"
-                    (itemToggled)="onToggleItem(detail.id, $event)"
-                    (itemEditRequested)="onEditItem()"
-                  ></app-store-group-panel>
-                }
-              </mat-accordion>
+          @if (isListEmpty()) {
+            <!-- Empty List State (D-05) -->
+            <app-empty-list-card
+              (addItem)="onAddItem()"
+              (scanBarcode)="onOpenScanner()"
+            ></app-empty-list-card>
+          } @else {
+            <div class="list-content">
+              <!-- Store Group Accordion Panels (LIST-01, D-08, D-10) -->
+              <div class="store-accordion-container">
+                <mat-accordion multi>
+                  @for (group of sortedStoreGroups(); track group.merchantId ?? 'anywhere') {
+                    <app-store-group-panel
+                      [storeGroup]="group"
+                      [listId]="detail.id"
+                      (itemToggled)="onToggleItem(detail.id, $event)"
+                      (itemEditRequested)="onEditItem()"
+                    ></app-store-group-panel>
+                  }
+                </mat-accordion>
+              </div>
             </div>
-          </div>
+          }
         }
       }
 
@@ -168,6 +239,24 @@ interface TeardownLogic {
       right: 16px;
       bottom: 96px;
     }
+
+    .menu-heading {
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .selected-check {
+      color: var(--mat-sys-primary);
+      margin-left: auto;
+    }
+
+    .menu-empty {
+      padding: 8px 16px;
+      font-size: 14px;
+      color: var(--mat-sys-on-surface-variant);
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -177,6 +266,9 @@ export class ListsComponent implements OnInit, OnDestroy {
   readonly breakpointObserver = inject(BreakpointObserver);
   readonly listsService = inject(ListsService);
   readonly householdService = inject(ActiveHouseholdService);
+  readonly dialog = inject(MatDialog);
+  readonly bottomSheet = inject(MatBottomSheet);
+  readonly snackbar = inject(SnackbarService);
 
   private readonly breakpointSub: TeardownLogic;
   private readonly routeParamSub: TeardownLogic;
@@ -189,6 +281,20 @@ export class ListsComponent implements OnInit, OnDestroy {
       this.listsService.activeListQuery.isLoading() ||
       this.listsService.activeListQuery.isFetching(),
   );
+
+  readonly currentListId = this.listsService.activeListId;
+  readonly activeLists = computed(() => this.listsService.householdListsQuery.data() ?? []);
+  readonly archivedLists = computed(() => this.listsService.archivedListsQuery.data() ?? []);
+
+  readonly isListEmpty = computed(() => {
+    const detail = this.listDetail();
+    if (!detail) return false;
+    return (
+      detail.itemCount === 0 ||
+      detail.storeGroups.length === 0 ||
+      detail.storeGroups.every((g) => g.items.length === 0)
+    );
+  });
 
   readonly activeListName = computed(() => {
     const detail = this.listDetail();
@@ -243,15 +349,119 @@ export class ListsComponent implements OnInit, OnDestroy {
   }
 
   onOpenListSwitcher(): void {
-    // Handled in Task 3
+    const sheetRef = this.bottomSheet.open(ListSwitcherSheetComponent);
+    sheetRef.afterDismissed().subscribe((result: unknown) => {
+      if (typeof result === 'string') {
+        void this.listsService.setActiveList(result);
+      } else if (
+        result &&
+        typeof result === 'object' &&
+        'action' in result &&
+        (result as { action: string }).action === 'create'
+      ) {
+        this.onCreateList();
+      }
+    });
+  }
+
+  onSelectList(listId: string): void {
+    void this.listsService.setActiveList(listId);
+  }
+
+  onRestoreList(listId: string): void {
+    void this.listsService.unarchiveList(listId);
+  }
+
+  onCreateList(): void {
+    if (typeof window !== 'undefined' && typeof window.prompt === 'function') {
+      const name = window.prompt('Enter shopping list name:');
+      if (name?.trim()) {
+        void this.listsService.createList(name.trim());
+      }
+    }
+  }
+
+  onRenameList(): void {
+    const detail = this.listDetail();
+    if (!detail) return;
+
+    if (typeof window !== 'undefined' && typeof window.prompt === 'function') {
+      const newName = window.prompt('Enter new list name:', detail.name);
+      if (newName?.trim() && newName.trim() !== detail.name) {
+        void this.listsService.renameList(detail.id, newName.trim());
+      }
+    }
+  }
+
+  onClearBought(): void {
+    const detail = this.listDetail();
+    if (!detail) return;
+
+    const boughtCount = detail.storeGroups.reduce(
+      (acc, g) => acc + g.items.filter((i) => i.status === 'bought').length,
+      0,
+    );
+
+    const dialogRef = this.dialog.open(ConfirmActionDialogComponent, {
+      data: {
+        title: 'Clear Bought Items',
+        message: `Remove ${String(boughtCount)} bought items from this list? Tap "Clear Bought Items" to proceed.`,
+        confirmLabel: 'Clear Bought Items',
+        cancelLabel: 'Keep Bought Items',
+        isDestructive: true,
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed) => {
+      if (confirmed) {
+        void this.listsService.clearBoughtItems(detail.id);
+        this.snackbar.showUndo(
+          `${String(boughtCount)} bought items cleared. Tap "Undo" to restore.`,
+          () => {
+            // Undo callback
+          },
+        );
+      }
+    });
+  }
+
+  onArchiveList(): void {
+    const detail = this.listDetail();
+    if (!detail) return;
+
+    void this.listsService.archiveList(detail.id);
+    this.snackbar.showUndo('Shopping list archived. Tap "Undo" to restore.', () => {
+      void this.listsService.unarchiveList(detail.id);
+    });
+  }
+
+  onDeleteList(): void {
+    const detail = this.listDetail();
+    if (!detail) return;
+
+    const dialogRef = this.dialog.open(ConfirmActionDialogComponent, {
+      data: {
+        title: 'Delete Shopping List',
+        message: `Are you sure you want to delete "${detail.name}" and its ${String(detail.itemCount)} items? This action cannot be undone.`,
+        confirmLabel: 'Delete Shopping List',
+        cancelLabel: 'Keep Shopping List',
+        isDestructive: true,
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed) => {
+      if (confirmed) {
+        void this.listsService.deleteList(detail.id);
+        this.snackbar.showUndo('Shopping list deleted. Tap "Undo" to restore.', () => {
+          // Undo callback
+        });
+        void this.router.navigate(['/lists']);
+      }
+    });
   }
 
   onOpenScanner(): void {
     // Handled in Task 3 / Plan 03
-  }
-
-  onOpenHeaderMenu(): void {
-    // Handled in Task 3
   }
 
   onAddItem(): void {
