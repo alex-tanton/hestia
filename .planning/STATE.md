@@ -4,18 +4,18 @@ milestone: v3.1
 milestone_name: Strict Angular Material 3 UI (Phases 22-28)
 current_phase: 25
 current_phase_name: Shopping Lists & Barcode Scanner
-status: executing
-stopped_at: Completed 25-02-PLAN.md
-last_updated: "2026-11-26T22:36:00.000Z"
+status: complete
+stopped_at: Completed 25-03-PLAN.md
+last_updated: "2026-11-26T23:15:00.000Z"
 last_activity: 2026-11-26
-last_activity_desc: Completed Plan 25-02 (add/edit grocery item modal)
-state_head: 5abd44a
+last_activity_desc: Completed Plan 25-03 (barcode scanner HUD and web audio haptics)
+state_head: 456eab6
 progress:
   total_phases: 7
-  completed_phases: 2
+  completed_phases: 4
   total_plans: 13
-  completed_plans: 12
-  percent: 36
+  completed_plans: 13
+  percent: 57
 ---
 
 # Project State
@@ -29,15 +29,15 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 ## Current Position
 
-Phase: 25 (Shopping Lists & Barcode Scanner) — EXECUTING
-Plan: 3 of 3 (Next: 25-03-PLAN.md)
-Status: Executing Phase 25
-Last activity: 2026-11-26 — Completed Plan 25-02 (add/edit grocery item modal)
+Phase: 25 (Shopping Lists & Barcode Scanner) — COMPLETE
+Plan: 3 of 3 (All plans complete)
+Status: Completed Phase 25
+Last activity: 2026-11-26 — Completed Plan 25-03 (barcode scanner HUD and web audio haptics)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 40
+- Total plans completed: 41
 - Average duration: ~15 min
 - Total execution time: ~4.0 hrs
 
@@ -92,11 +92,18 @@ Last activity: 2026-11-26 — Completed Plan 25-02 (add/edit grocery item modal)
 | Phase 24 P24-03 | 20m | 3 tasks | 6 files |
 | Phase 25-shopping-lists-barcode-scanner P25-01 | 25m | 3 tasks | 13 files |
 | Phase 25-shopping-lists-barcode-scanner P25-02 | 20m | 3 tasks | 6 files |
+| Phase 25-shopping-lists-barcode-scanner P25-03 | 20m | 3 tasks | 6 files |
 
 ## Accumulated Context
 
 ### Decisions
 
+- [Phase 25]: Scanner button in Top App Bar and empty state card opens full-screen dark HUD dialog (D-16).
+- [Phase 25]: Scanner renders #000000 HUD with 280x280 reticle, Warm Terracotta corner brackets, flashlight toggle, and M3 segmented toggle between Add to list and Mark bought (D-17).
+- [Phase 25]: Barcode detection triggers synthesized Web Audio bell chime and haptic pulse, pauses camera, and displays in-HUD product confirmation card from Open Food Facts proxy (D-18).
+- [Phase 25]: Unknown barcodes (404) or camera error states offer an inline product name input prompt and manual keypad tab (D-19).
+- [Phase 25]: Zero-asset audio cue synthesizes harmonic dual-frequency bell chime (1046.5Hz C6 to 1318.5Hz E6) via Web Audio API; haptics uses navigator.vibrate(50) (D-20).
+- [Phase 25]: Visual Confirmation Gate verified and approved for Shopping Lists, Item Form & Barcode Scanner HUD presentation across mobile and desktop breakpoints (D-00).
 - [Phase 25]: Add/Edit item modal opens as MatBottomSheet on mobile (<600px) and centered MatDialog (480px width) on desktop (>=600px) (D-12).
 - [Phase 25]: Item form presents a fast 2-field layout (auto-focused Name and store choice chips) with secondary fields (Quantity, Price, Notes) collapsed in 'More options' (D-13).
 - [Phase 25]: Store choice chips render Anywhere, favorite stores, and '+ Other store' with an inline text input (D-14).

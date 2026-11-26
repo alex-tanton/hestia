@@ -37,7 +37,7 @@ Requirements for Milestone v3.1 release. Each maps to roadmap phases.
 - [x] **LIST-01**: User can view and manage shopping lists organized by store groups with item counts.
 - [x] **LIST-02**: User can check off grocery items with optimistic checkbox state and instant `MatSnackBar` Undo option.
 - [x] **LIST-03**: User can add and edit grocery items using an ergonomic modal (`MatBottomSheet` on mobile, `MatDialog` on desktop).
-- [ ] **LIST-04**: User can scan physical grocery item barcodes with the device camera, receiving Web Audio audio cues and instant product identification from Open Food Facts.
+- [x] **LIST-04**: User can scan physical grocery item barcodes with the device camera, receiving Web Audio audio cues and instant product identification from Open Food Facts.
 
 ### Grocery Deals & Flyers
 
@@ -105,7 +105,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LIST-01 | Phase 25 | Complete |
 | LIST-02 | Phase 25 | Complete |
 | LIST-03 | Phase 25 | Complete |
-| LIST-04 | Phase 25 | Pending |
+| LIST-04 | Phase 25 | Complete |
 | DEAL-01 | Phase 26 | Pending |
 | DEAL-02 | Phase 26 | Pending |
 | DEAL-03 | Phase 26 | Pending |

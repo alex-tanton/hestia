@@ -91,7 +91,7 @@
     3. Dashboard renders responsive summary cards for today's meals, urgent chores, upcoming bills, and list shortcuts.
     4. Primary FAB provides quick actions on the Dashboard.
 
-- [ ] **Phase 25: Shopping Lists & Barcode Scanner**
+- [x] **Phase 25: Shopping Lists & Barcode Scanner**
   - Goal: Build the shopping list ecosystem with optimistic check-off, item entry sheet/dialog, and device camera barcode scanner integration.
   - Requirements: LIST-01, LIST-02, LIST-03, LIST-04
   - Success Criteria:
@@ -205,7 +205,7 @@ Plans:
   2. Add/Edit Item modal opens as `MatBottomSheet` on mobile (<600px) and `MatDialog` on desktop (>=600px).
   3. Camera barcode scanner opens full-screen dialog, captures EAN/UPC barcodes, plays Web Audio feedback, and populates item details from Open Food Facts proxy.
 
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans complete
 
 Plans:
 **Wave 1**
@@ -215,7 +215,7 @@ Plans:
 - [x] 25-02-PLAN.md — Responsive Add/Edit Item modal, bottom-right FAB, 2-field fast entry form with store choice chips, collapsible More options & item mutations (`LIST-03`) (completed 2026-11-26)
 
 **Wave 3** *(blocked on Wave 2)*
-- [ ] 25-03-PLAN.md — Full-screen dark camera Barcode Scanner HUD, Web Audio chime & haptics, Open Food Facts proxy lookup, mode toggle & Visual Confirmation Gate (`LIST-04`)
+- [x] 25-03-PLAN.md — Full-screen dark camera Barcode Scanner HUD, Web Audio chime & haptics, Open Food Facts proxy lookup, mode toggle & Visual Confirmation Gate (`LIST-04`) (completed 2026-11-26)
 
 **UI hint**: yes
 
