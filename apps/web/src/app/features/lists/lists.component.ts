@@ -28,6 +28,10 @@ import { ListHeaderMenuComponent } from './components/list-header-menu.component
 import { ListSwitcherSheetComponent } from './components/list-switcher-sheet.component';
 import { ConfirmActionDialogComponent } from './dialogs/confirm-action-dialog.component';
 import {
+  BarcodeScannerDialogComponent,
+  type BarcodeScannerResult,
+} from './scanner/barcode-scanner-dialog.component';
+import {
   ItemFormComponent,
   type ItemFormData,
   type ItemFormResult,
@@ -465,8 +469,47 @@ export class ListsComponent implements OnInit, OnDestroy {
     });
   }
 
+  openBarcodeScanner(): void {
+    const detail = this.listDetail();
+    const allItems = detail?.storeGroups.flatMap((g) => g.items) ?? [];
+    const dialogRef = this.dialog.open(BarcodeScannerDialogComponent, {
+      maxWidth: '100vw',
+      maxHeight: '100vh',
+      width: '100%',
+      height: '100%',
+      panelClass: 'scanner-hud-dialog',
+      data: {
+        listId: this.currentListId(),
+        items: allItems,
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((result: unknown) => {
+      if (!result || typeof result !== 'object' || !('action' in result)) return;
+      const activeId = this.currentListId();
+      if (!activeId) return;
+
+      const scanResult = result as BarcodeScannerResult;
+      if (scanResult.action === 'add') {
+        void this.listsService.addItem(activeId, {
+          source: 'manual',
+          itemName: scanResult.product.productName ?? 'Scanned Item',
+          barcode: scanResult.product.barcode,
+          quantity: null,
+          quantityNote: scanResult.product.quantity ?? '',
+          priceCents: null,
+          priceUnit: 'each',
+          merchantId: null,
+          merchantName: null,
+        });
+      } else {
+        this.onToggleItem(activeId, scanResult.item);
+      }
+    });
+  }
+
   onOpenScanner(): void {
-    // Handled in Task 3 / Plan 03
+    this.openBarcodeScanner();
   }
 
   openItemForm(storeId?: string | null, itemToEdit?: ListItem): void {

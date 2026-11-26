@@ -14,6 +14,7 @@ import { SnackbarService } from '../../core/feedback/snackbar.service';
 import { ListSwitcherSheetComponent } from './components/list-switcher-sheet.component';
 import { ConfirmActionDialogComponent } from './dialogs/confirm-action-dialog.component';
 import { ItemFormComponent } from './item-form/item-form.component';
+import { BarcodeScannerDialogComponent } from './scanner/barcode-scanner-dialog.component';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
 import type { ShoppingListDetail } from '@hestia/shared';
 
@@ -735,6 +736,115 @@ describe('ListsComponent', () => {
         width: '480px',
         panelClass: 'm3-dialog',
       });
+    });
+  });
+
+  describe('Barcode Scanner Integration (LIST-04, D-16, D-17)', () => {
+    it('opens BarcodeScannerDialogComponent in full-screen mode when scanner button is clicked (D-16, D-17)', () => {
+      const scannerBtn = compiled.querySelector<HTMLButtonElement>(
+        'button[aria-label="Open barcode scanner"]',
+      );
+      expect(scannerBtn).toBeTruthy();
+
+      scannerBtn?.click();
+
+      expect(mockDialog.open).toHaveBeenCalledWith(BarcodeScannerDialogComponent, {
+        maxWidth: '100vw',
+        maxHeight: '100vh',
+        width: '100%',
+        height: '100%',
+        panelClass: 'scanner-hud-dialog',
+        data: {
+          listId: 'list-1',
+          items: [],
+        },
+      });
+    });
+
+    it('adds resolved product to active list when scanner dialog closes with action: "add" (D-18)', () => {
+      let closeCallback: ((res: unknown) => void) | undefined;
+      mockDialog.open.mockReturnValue({
+        afterClosed: () => ({
+          subscribe: (cb: (res: unknown) => void) => {
+            closeCallback = cb;
+          },
+        }),
+      });
+
+      component.openBarcodeScanner();
+
+      const scannedProduct = {
+        barcode: '012345678905',
+        productName: 'Organic Whole Milk',
+        brands: 'Horizon Organic',
+        quantity: '1 gal',
+        imageUrl: null,
+      };
+
+      closeCallback?.({
+        action: 'add',
+        product: scannedProduct,
+      });
+
+      expect(mockListsService.addItem).toHaveBeenCalledWith('list-1', {
+        source: 'manual',
+        itemName: 'Organic Whole Milk',
+        barcode: '012345678905',
+        quantity: null,
+        quantityNote: '1 gal',
+        priceCents: null,
+        priceUnit: 'each',
+        merchantId: null,
+        merchantName: null,
+      });
+    });
+
+    it('toggles matched item bought when scanner dialog closes with action: "checkoff" (D-17)', () => {
+      let closeCallback: ((res: unknown) => void) | undefined;
+      mockDialog.open.mockReturnValue({
+        afterClosed: () => ({
+          subscribe: (cb: (res: unknown) => void) => {
+            closeCallback = cb;
+          },
+        }),
+      });
+
+      const toggleSpy = vi.spyOn(component, 'onToggleItem');
+      component.openBarcodeScanner();
+
+      const matchedListItem = {
+        id: 'item-scanned-check',
+        listId: 'list-1',
+        itemName: 'Cereal',
+        normalizedName: 'cereal',
+        quantity: 1,
+        quantityNote: null,
+        status: 'needed' as const,
+        barcode: '777888999',
+        addedBy: 'user-1',
+        source: 'manual' as const,
+        merchantId: null,
+        merchantName: null,
+        dealExternalId: null,
+        salePriceCents: null,
+        regularPriceCents: null,
+        dealValidTo: null,
+        priceUnit: 'each' as const,
+        conditionalPrice: false,
+        priceCents: null,
+        originalSalePriceCents: null,
+        repricedAt: null,
+        contributingRecipeIds: [],
+        createdAt: '2026-11-26T00:00:00Z',
+      };
+
+      closeCallback?.({
+        action: 'checkoff',
+        item: matchedListItem,
+      });
+
+      expect(toggleSpy).toHaveBeenCalledWith('list-1', matchedListItem);
+      expect(mockListsService.toggleItemBought).toHaveBeenCalledWith('list-1', matchedListItem);
     });
   });
 });
