@@ -102,6 +102,7 @@
 - [ ] **Phase 26: Grocery Deals & Flyers**
   - Goal: Build grocery deal discovery with store flyer cards, filter chips, discount badges, and one-tap list addition.
   - Requirements: DEAL-01, DEAL-02, DEAL-03
+  - Plans: 3 plans
   - Success Criteria:
     1. Weekly flyers render in elevated store cards with circular logos and active date ranges.
     2. Deal search filters items by store and category using M3 filter chips (`mat-chip-set`).
@@ -228,6 +229,18 @@ Plans:
   1. Weekly flyers render in elevated store cards with circular logos and active date ranges.
   2. Deal search filters items by store and category using M3 filter chips (`mat-chip-set`).
   3. Deal cards display computed discount badges, strike-through original prices, and add directly to grocery lists.
+
+**Plans:** 3 plans
+
+Plans:
+**Wave 1**
+- [ ] 26-01-PLAN.md — Domain service foundation, route wiring, deals Primary Tabs hub & postal code guidance (`DEAL-01`, `DEAL-02`, `DEAL-03`)
+
+**Wave 2** *(blocked on Wave 1)*
+- [ ] 26-02-PLAN.md — Weekly store flyers catalog, elevated store cards & dedicated flyer drill-down (`DEAL-01`)
+
+**Wave 3** *(blocked on Wave 2)*
+- [ ] 26-03-PLAN.md — Deal search, pricing & discount badges, one-tap add/toggle with Undo toast & Visual Confirmation Gate (`DEAL-02`, `DEAL-03`)
 
 **UI hint**: yes
 
