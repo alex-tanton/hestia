@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 26 (grocery-deals-flyers) — EXECUTING
-Plan: 26-02 (Flyers catalog & drill-down)
+Plan: 26-03 (Deal search, hybrid cards, modals & Visual Confirmation Gate)
 Status: In progress
-Last activity: 2026-11-27 — Plan 26-01 complete, starting Plan 26-02
+Last activity: 2026-11-27 — Plan 26-02 complete, starting Plan 26-03
 
 ## Performance Metrics
 
@@ -53,7 +53,7 @@ Last activity: 2026-11-27 — Plan 26-01 complete, starting Plan 26-02
 | 22 | 4 | - | - |
 | 24 | 3 | - | - |
 | 25 | 3 | - | - |
-| 26 | 1 | ~15 min | ~15 min |
+| 26 | 2 | ~35 min | ~17.5 min |
 
 *Updated after each plan completion*
 **Per-Plan Metrics:**
@@ -96,10 +96,15 @@ Last activity: 2026-11-27 — Plan 26-01 complete, starting Plan 26-02
 | Phase 25-shopping-lists-barcode-scanner P25-02 | 20m | 3 tasks | 6 files |
 | Phase 25-shopping-lists-barcode-scanner P25-03 | 20m | 3 tasks | 6 files |
 | Phase 26-grocery-deals-flyers P26-01 | 15 min | 2 tasks | 7 files |
+| Phase 26-grocery-deals-flyers P26-02 | 20 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
 ### Decisions
+
+- [Phase 26]: Flyer dates parsed explicitly from YYYY-MM-DD components without timezone shift to avoid UTC midnight displacement (Pitfall 1, D-14).
+- [Phase 26]: Store scope filter chips default to Favorite Stores with fallback to All Stores (D-14).
+- [Phase 26]: Flyer detail route extracts :id from route paramMap and provides back navigation preserving ?tab=flyers state (D-13).
 
 - [Phase 25]: Scanner button in Top App Bar and empty state card opens full-screen dark HUD dialog (D-16).
 - [Phase 25]: Scanner renders #000000 HUD with 280x280 reticle, Warm Terracotta corner brackets, flashlight toggle, and M3 segmented toggle between Add to list and Mark bought (D-17).
