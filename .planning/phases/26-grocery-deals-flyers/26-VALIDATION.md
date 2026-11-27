@@ -1,9 +1,9 @@
 ---
 phase: "26"
 slug: "grocery-deals-flyers"
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: "2026-11-27"
 ---
 
@@ -38,12 +38,12 @@ created: "2026-11-27"
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 26-01-01 | 01 | 1 | DEAL-01, DEAL-02, DEAL-03 | T-26-01 | Deals service queries, household isolation & active list bridge | unit | `pnpm --filter @hestia/web test src/app/features/deals/services/deals.service.spec.ts` | ❌ W0 | ⬜ pending |
-| 26-01-02 | 01 | 1 | DEAL-01, DEAL-02 | T-26-02 | Primary tab navigation, query param sync & route guard | unit | `pnpm --filter @hestia/web test src/app/features/deals/deals.component.spec.ts` | ❌ W0 | ⬜ pending |
-| 26-02-01 | 02 | 2 | DEAL-01 | T-26-03 | Weekly flyers catalog, store cards & date range format | unit | `pnpm --filter @hestia/web test src/app/features/deals/components/flyers-catalog.component.spec.ts` | ❌ W0 | ⬜ pending |
-| 26-02-02 | 02 | 2 | DEAL-01 | T-26-03 | Dedicated flyer drill-down & category filtering | unit | `pnpm --filter @hestia/web test src/app/features/deals/flyer-detail/flyer-detail.component.spec.ts` | ❌ W0 | ⬜ pending |
-| 26-03-01 | 03 | 3 | DEAL-02 | T-26-04 | Deals search, chip filtering & responsive filter dialog | unit | `pnpm --filter @hestia/web test src/app/features/deals/components/deal-search.component.spec.ts` | ❌ W0 | ⬜ pending |
-| 26-03-02 | 03 | 3 | DEAL-03 | T-26-05 | Deal card pricing, discount badges, 1-tap add & toggle removal | unit | `pnpm --filter @hestia/web test src/app/features/deals/components/deal-card.component.spec.ts` | ❌ W0 | ⬜ pending |
+| 26-01-01 | 01 | 1 | DEAL-01, DEAL-02, DEAL-03 | T-26-01 | Deals service queries, household isolation & active list bridge | unit | `pnpm --filter @hestia/web test src/app/features/deals/services/deals.service.spec.ts` | ✅ | ✅ green |
+| 26-01-02 | 01 | 1 | DEAL-01, DEAL-02 | T-26-02 | Primary tab navigation, query param sync & route guard | unit | `pnpm --filter @hestia/web test src/app/features/deals/deals.component.spec.ts` | ✅ | ✅ green |
+| 26-02-01 | 02 | 2 | DEAL-01 | T-26-03 | Weekly flyers catalog, store cards & date range format | unit | `pnpm --filter @hestia/web test src/app/features/deals/components/flyers-catalog.component.spec.ts` | ✅ | ✅ green |
+| 26-02-02 | 02 | 2 | DEAL-01 | T-26-03 | Dedicated flyer drill-down & category filtering | unit | `pnpm --filter @hestia/web test src/app/features/deals/flyer-detail/flyer-detail.component.spec.ts` | ✅ | ✅ green |
+| 26-03-01 | 03 | 3 | DEAL-02 | T-26-04 | Deals search, chip filtering & responsive filter dialog | unit | `pnpm --filter @hestia/web test src/app/features/deals/components/deal-search.component.spec.ts` | ✅ | ✅ green |
+| 26-03-02 | 03 | 3 | DEAL-03 | T-26-05 | Deal card pricing, discount badges, 1-tap add & toggle removal | unit | `pnpm --filter @hestia/web test src/app/features/deals/components/deal-card.component.spec.ts` | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -51,13 +51,13 @@ created: "2026-11-27"
 
 ## Wave 0 Requirements
 
-- [ ] `apps/web/src/app/core/icons/icons.ts` — verify required SVG icon definitions (`tune`, `receipt_long`, `storefront`, `sell`, `check`)
-- [ ] `apps/web/src/app/features/deals/services/deals.service.spec.ts` — test stub for deals service queries and list integration
-- [ ] `apps/web/src/app/features/deals/deals.component.spec.ts` — test stub for primary tab hub and query param sync
-- [ ] `apps/web/src/app/features/deals/components/flyers-catalog.component.spec.ts` — test stub for DEAL-01
-- [ ] `apps/web/src/app/features/deals/flyer-detail/flyer-detail.component.spec.ts` — test stub for DEAL-01 flyer drill-down
-- [ ] `apps/web/src/app/features/deals/components/deal-search.component.spec.ts` — test stub for DEAL-02
-- [ ] `apps/web/src/app/features/deals/components/deal-card.component.spec.ts` — test stub for DEAL-03
+- [x] `apps/web/src/app/core/icons/icons.ts` — verify required SVG icon definitions (`tune`, `receipt_long`, `storefront`, `sell`, `check`)
+- [x] `apps/web/src/app/features/deals/services/deals.service.spec.ts` — test stub for deals service queries and list integration
+- [x] `apps/web/src/app/features/deals/deals.component.spec.ts` — test stub for primary tab hub and query param sync
+- [x] `apps/web/src/app/features/deals/components/flyers-catalog.component.spec.ts` — test stub for DEAL-01
+- [x] `apps/web/src/app/features/deals/flyer-detail/flyer-detail.component.spec.ts` — test stub for DEAL-01 flyer drill-down
+- [x] `apps/web/src/app/features/deals/components/deal-search.component.spec.ts` — test stub for DEAL-02
+- [x] `apps/web/src/app/features/deals/components/deal-card.component.spec.ts` — test stub for DEAL-03
 
 ---
 
@@ -73,11 +73,11 @@ created: "2026-11-27"
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 20s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 20s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** complete

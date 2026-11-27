@@ -41,9 +41,9 @@ Requirements for Milestone v3.1 release. Each maps to roadmap phases.
 
 ### Grocery Deals & Flyers
 
-- [ ] **DEAL-01**: User can browse active weekly flyers presented in elevated store cards with logos and valid date ranges.
-- [ ] **DEAL-02**: User can search grocery deals and filter by store and category using M3 filter chips (`mat-chip-set`).
-- [ ] **DEAL-03**: User can view calculated discount badges and original price comparisons on deal cards, and add deals directly to a shopping list.
+- [x] **DEAL-01**: User can browse active weekly flyers presented in elevated store cards with logos and valid date ranges.
+- [x] **DEAL-02**: User can search grocery deals and filter by store and category using M3 filter chips (`mat-chip-set`).
+- [x] **DEAL-03**: User can view calculated discount badges and original price comparisons on deal cards, and add deals directly to a shopping list.
 
 ### Meals, Bills, Chores & Settings
 
@@ -106,9 +106,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LIST-02 | Phase 25 | Complete |
 | LIST-03 | Phase 25 | Complete |
 | LIST-04 | Phase 25 | Complete |
-| DEAL-01 | Phase 26 | Pending |
-| DEAL-02 | Phase 26 | Pending |
-| DEAL-03 | Phase 26 | Pending |
+| DEAL-01 | Phase 26 | Complete |
+| DEAL-02 | Phase 26 | Complete |
+| DEAL-03 | Phase 26 | Complete |
 | CORE-01 | Phase 27 | Pending |
 | CORE-02 | Phase 27 | Pending |
 | CORE-03 | Phase 27 | Pending |

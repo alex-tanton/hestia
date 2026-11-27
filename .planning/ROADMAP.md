@@ -99,7 +99,7 @@
     2. Add/Edit Item modal opens as `MatBottomSheet` on mobile (<600px) and `MatDialog` on desktop (>=600px).
     3. Camera barcode scanner opens full-screen dialog, captures EAN/UPC barcodes, plays Web Audio feedback, and populates item details from Open Food Facts proxy.
 
-- [ ] **Phase 26: Grocery Deals & Flyers**
+- [x] **Phase 26: Grocery Deals & Flyers**
   - Goal: Build grocery deal discovery with store flyer cards, filter chips, discount badges, and one-tap list addition.
   - Requirements: DEAL-01, DEAL-02, DEAL-03
   - Plans: 3 plans
