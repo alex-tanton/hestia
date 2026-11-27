@@ -230,7 +230,7 @@ Plans:
   2. Deal search filters items by store and category using M3 filter chips (`mat-chip-set`).
   3. Deal cards display computed discount badges, strike-through original prices, and add directly to grocery lists.
 
-**Plans:** 2/3 plans complete
+**Plans:** 3/3 plans complete
 
 Plans:
 **Wave 1**
@@ -240,7 +240,7 @@ Plans:
 - [x] 26-02-PLAN.md — Weekly store flyers catalog, elevated store cards & dedicated flyer drill-down (`DEAL-01`) (completed 2026-11-27)
 
 **Wave 3** *(blocked on Wave 2)*
-- [ ] 26-03-PLAN.md — Deal search, pricing & discount badges, one-tap add/toggle with Undo toast & Visual Confirmation Gate (`DEAL-02`, `DEAL-03`)
+- [x] 26-03-PLAN.md — Deal search, pricing & discount badges, one-tap add/toggle with Undo toast & Visual Confirmation Gate (`DEAL-02`, `DEAL-03`) (completed 2026-11-27)
 
 **UI hint**: yes
 

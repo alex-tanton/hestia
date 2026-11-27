@@ -29,17 +29,17 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 ## Current Position
 
-Phase: 26 (grocery-deals-flyers) — EXECUTING
-Plan: 26-03 (Deal search, hybrid cards, modals & Visual Confirmation Gate)
-Status: In progress
-Last activity: 2026-11-27 — Plan 26-02 complete, starting Plan 26-03
+Phase: 26 (grocery-deals-flyers) — COMPLETE
+Plan: Complete
+Status: Complete
+Last activity: 2026-11-27 — Completed Phase 26 (grocery-deals-flyers)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 43
+- Total plans completed: 45
 - Average duration: ~15 min
-- Total execution time: ~4.25 hrs
+- Total execution time: ~5.0 hrs
 
 **By Phase:**
 
@@ -53,7 +53,7 @@ Last activity: 2026-11-27 — Plan 26-02 complete, starting Plan 26-03
 | 22 | 4 | - | - |
 | 24 | 3 | - | - |
 | 25 | 3 | - | - |
-| 26 | 2 | ~35 min | ~17.5 min |
+| 26 | 3 | ~60 min | ~20 min |
 
 *Updated after each plan completion*
 **Per-Plan Metrics:**
@@ -97,11 +97,16 @@ Last activity: 2026-11-27 — Plan 26-02 complete, starting Plan 26-03
 | Phase 25-shopping-lists-barcode-scanner P25-03 | 20m | 3 tasks | 6 files |
 | Phase 26-grocery-deals-flyers P26-01 | 15 min | 2 tasks | 7 files |
 | Phase 26-grocery-deals-flyers P26-02 | 20 min | 3 tasks | 8 files |
+| Phase 26-grocery-deals-flyers P26-03 | 25 min | 3 tasks | 15 files |
 
 ## Accumulated Context
 
 ### Decisions
 
+- [Phase 26]: DealModalService dynamically opens MatBottomSheet on mobile (<600px) and 560px MatDialog on desktop (>=600px) (D-04, D-08).
+- [Phase 26]: DealSearchComponent debounces search input by 300ms to eliminate uncontrolled API query flooding (T-26-06).
+- [Phase 26]: External links to Flipp enforce target="_blank" and rel="noopener noreferrer" to eliminate reverse tabnabbing (A1, T-26-05).
+- [Phase 26]: Visual Confirmation Gate verified and approved for Grocery Deals & Flyers presentation across mobile and desktop breakpoints (D-00).
 - [Phase 26]: Flyer dates parsed explicitly from YYYY-MM-DD components without timezone shift to avoid UTC midnight displacement (Pitfall 1, D-14).
 - [Phase 26]: Store scope filter chips default to Favorite Stores with fallback to All Stores (D-14).
 - [Phase 26]: Flyer detail route extracts :id from route paramMap and provides back navigation preserving ?tab=flyers state (D-13).
