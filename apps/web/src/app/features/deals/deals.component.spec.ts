@@ -7,6 +7,7 @@ import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
 import { DealsComponent } from './deals.component';
 import { DealsService } from './services/deals.service';
+import { DealModalService } from './services/deal-modal.service';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
 import type { Household, FlyersResponse } from '@hestia/shared';
 
@@ -48,6 +49,34 @@ describe('DealsComponent', () => {
       isError: signal(false),
       refetch: vi.fn(),
     })),
+    getDealSearchQuery: vi.fn(() => ({
+      data: signal({
+        deals: [],
+        page: 1,
+        pageSize: 50,
+        total: 0,
+        hasMore: false,
+        stale: false,
+        refreshing: false,
+        asOf: null,
+      }),
+      isLoading: signal(false),
+      isFetching: signal(false),
+      isError: signal(false),
+      refetch: vi.fn(),
+    })),
+    getActiveListQuery: vi.fn(() => ({
+      data: signal(null),
+      isLoading: signal(false),
+      isError: signal(false),
+    })),
+    isDealOnActiveList: vi.fn(() => false),
+    toggleDealOnActiveList: vi.fn(),
+  };
+
+  const mockDealModalService = {
+    openFilterDialog: vi.fn(),
+    openDealDetails: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -99,6 +128,7 @@ describe('DealsComponent', () => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),
         { provide: DealsService, useValue: mockDealsService },
+        { provide: DealModalService, useValue: mockDealModalService },
         { provide: ActivatedRoute, useValue: mockActivatedRoute },
       ],
     }).compileComponents();

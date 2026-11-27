@@ -217,6 +217,10 @@ export class DealsService {
     );
   }
 
+  getActiveListQuery(): CreateQueryResult<ShoppingListDetail> {
+    return this.listsService.activeListQuery;
+  }
+
   isDealOnActiveList(deal: Deal, listDetail: ShoppingListDetail | undefined | null): boolean {
     return !!this.findDealItemOnList(deal, listDetail);
   }

@@ -17,6 +17,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { DealsService } from './services/deals.service';
 import { FlyersCatalogComponent } from './components/flyers-catalog.component';
+import { DealSearchComponent } from './components/deal-search.component';
 
 interface Unsubscribable {
   unsubscribe(): void;
@@ -48,6 +49,7 @@ function formatRelativeTime(asOfDate: string | null | undefined): string {
     MatChipsModule,
     MatProgressSpinnerModule,
     FlyersCatalogComponent,
+    DealSearchComponent,
   ],
   template: `
     <div class="deals-view">
@@ -105,7 +107,7 @@ function formatRelativeTime(asOfDate: string | null | undefined): string {
             </mat-tab>
             <mat-tab label="Search Deals">
               <div class="deals-tab-panel" id="search-panel">
-                <div class="tab-placeholder">Search Grocery Deals</div>
+                <app-deal-search></app-deal-search>
               </div>
             </mat-tab>
           </mat-tab-group>

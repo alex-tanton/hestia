@@ -8,6 +8,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 import type { MatChipOption } from '@angular/material/chips';
 import { FlyerDetailComponent } from './flyer-detail.component';
 import { DealsService } from '../services/deals.service';
+import { DealModalService } from '../services/deal-modal.service';
 import { registerMaterialSymbols } from '../../../core/icons/icon-registry';
 import type { Flyer, FlyersResponse, FlyerItemsResponse, Deal } from '@hestia/shared';
 
@@ -93,6 +94,18 @@ describe('FlyerDetailComponent', () => {
       isError: mockIsError,
       refetch: mockRefetch,
     })),
+    getActiveListQuery: vi.fn(() => ({
+      data: signal(null),
+      isLoading: signal(false),
+      isError: signal(false),
+    })),
+    isDealOnActiveList: vi.fn(() => false),
+    toggleDealOnActiveList: vi.fn(),
+  };
+
+  const mockDealModalService = {
+    openFilterDialog: vi.fn(),
+    openDealDetails: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -142,6 +155,7 @@ describe('FlyerDetailComponent', () => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),
         { provide: DealsService, useValue: mockDealsService },
+        { provide: DealModalService, useValue: mockDealModalService },
         { provide: ActivatedRoute, useValue: mockActivatedRoute },
       ],
     }).compileComponents();

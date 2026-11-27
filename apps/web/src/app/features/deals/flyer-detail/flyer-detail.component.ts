@@ -15,8 +15,10 @@ import { MatChipsModule, MatChipSelectionChange } from '@angular/material/chips'
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { DealsService } from '../services/deals.service';
+import { DealModalService } from '../services/deal-modal.service';
 import { formatDateSafe } from '../components/flyer-card.component';
-import type { DealSort } from '@hestia/shared';
+import { DealCardComponent } from '../components/deal-card.component';
+import type { Deal, DealSort } from '@hestia/shared';
 
 interface Unsubscribable {
   unsubscribe(): void;
@@ -44,6 +46,7 @@ export const FLYER_CATEGORIES = [
     MatChipsModule,
     MatCardModule,
     MatProgressSpinnerModule,
+    DealCardComponent,
   ],
   template: `
     <div class="flyer-detail-view">
@@ -144,17 +147,12 @@ export const FLYER_CATEGORIES = [
           <!-- Deals Grid Container (integrated with DealCard in Plan 03) -->
           <div class="deals-items-grid">
             @for (deal of deals(); track deal.id) {
-              <mat-card class="deal-item-row" appearance="outlined">
-                <div class="deal-info">
-                  <div class="deal-title">{{ deal.name }}</div>
-                  <div class="deal-price-group">
-                    <span class="sale-price">{{ deal.displayPrice }}</span>
-                    @if (deal.discountPercent) {
-                      <span class="discount-badge">-{{ deal.discountPercent }}% OFF</span>
-                    }
-                  </div>
-                </div>
-              </mat-card>
+              <app-deal-card
+                [deal]="deal"
+                [added]="isDealAdded(deal)"
+                (toggleAdd)="onToggleDeal(deal)"
+                (inspect)="onInspectDeal(deal)"
+              ></app-deal-card>
             }
           </div>
         }
@@ -395,6 +393,9 @@ export class FlyerDetailComponent implements OnInit, OnDestroy {
   readonly route = inject(ActivatedRoute);
   readonly router = inject(Router);
   readonly dealsService = inject(DealsService);
+  private readonly dealModalService = inject(DealModalService);
+
+  readonly activeListQuery = this.dealsService.getActiveListQuery();
 
   readonly flyerId = signal<string>('');
   readonly selectedCategory = signal<string>('All');
@@ -472,6 +473,25 @@ export class FlyerDetailComponent implements OnInit, OnDestroy {
   resetCategory(): void {
     this.selectedCategory.set('All');
     this.currentPage.set(1);
+  }
+
+  isDealAdded(deal: Deal): boolean {
+    return this.dealsService.isDealOnActiveList(deal, this.activeListQuery.data());
+  }
+
+  onToggleDeal(deal: Deal): void {
+    void this.dealsService.toggleDealOnActiveList(deal);
+  }
+
+  onInspectDeal(deal: Deal): void {
+    const isAdded = this.isDealAdded(deal);
+    const sub = this.dealModalService.openDealDetails({ deal, isAdded });
+    sub.subscribe((result) => {
+      if (!result || result.action === 'dismiss') return;
+      if ((result.action === 'add' && !isAdded) || (result.action === 'remove' && isAdded)) {
+        void this.dealsService.toggleDealOnActiveList(deal);
+      }
+    });
   }
 
   refetch(): void {
