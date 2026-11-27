@@ -41,8 +41,16 @@ export const routes: Routes = [
       {
         path: 'deals',
         loadComponent: () =>
-          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
-        data: { title: 'Grocery Deals' },
+          import('./features/deals/deals.component').then((m) => m.DealsComponent),
+        data: { title: 'Grocery Deals & Flyers' },
+      },
+      {
+        path: 'deals/flyers/:id',
+        loadComponent: () =>
+          import('./features/deals/flyer-detail/flyer-detail.component').then(
+            (m) => m.FlyerDetailComponent,
+          ),
+        data: { title: 'Store Flyer Deals' },
       },
       {
         path: 'meals',
