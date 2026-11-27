@@ -46,6 +46,7 @@ describe('DealsComponent', () => {
       data: mockFlyersData,
       isLoading: signal(false),
       isError: signal(false),
+      refetch: vi.fn(),
     })),
   };
 
