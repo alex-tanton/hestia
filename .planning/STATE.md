@@ -5,16 +5,16 @@ milestone_name: Strict Angular Material 3 UI (Phases 22-28)
 current_phase: 27
 current_phase_name: Meals, Bills, Chores & Household Settings
 status: executing
-stopped_at: Completed 27-03-PLAN.md
-last_updated: "2026-12-03T21:16:44.287Z"
+stopped_at: Completed 27-04-PLAN.md
+last_updated: "2026-12-03T21:32:02.184Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 27 execution started
-state_head: eda19467b3b08a4272bbc49d4a4d79876575845e
+state_head: 63a45b497fadb582dfd598db598bce7086b0278c
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 21
-  completed_plans: 19
+  completed_plans: 20
   percent: 71
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 27 (Meals, Bills, Chores & Household Settings) — EXECUTING
-Plan: 4 of 5
+Plan: 5 of 5
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 27 execution started
 
@@ -101,6 +101,7 @@ Last activity: 2026-12-03 — Phase 27 execution started
 | Phase 27-meals-bills-chores-household-settings P27-01 | 21 min | 3 tasks | 12 files |
 | Phase 27 P27-02 | 14 min | 3 tasks | 10 files |
 | Phase 27 P27-03 | 16 min | 3 tasks | 9 files |
+| Phase 27 P27-04 | 12 min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -206,6 +207,8 @@ Last activity: 2026-12-03 — Phase 27 execution started
 - [Phase 27]: BillFormDialogComponent and CustomPaymentDialogComponent use Signal-based form state and SpendSummaryHeroComponent uses @Input() setters for Vitest JIT and package dependency compatibility.
 - [Phase 27]: ChoresService derives isCompleted for current occurrence from lastCompletion and triggers next-assignee Undo toast via DELETE /api/chores/:id/completions/:completionId.
 - [Phase 27]: ChoreFormDialogComponent uses @angular/cdk/drag-drop moveItemInArray with Set-based duplicate member validation and live Current Turn / Up Next badges.
+- [Phase 27]: WebPushService strictly scopes householdId to weekly_meal_nudge and omits it for global notification types.
+- [Phase 27]: SettingsComponent renders 5 categorized MD3 surface cards on /settings with responsive MemberInviteDialogComponent and DangerZoneDialogComponent.
 
 ### Pending Todos
 
@@ -229,8 +232,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-03T21:16:43.924Z
-Stopped at: Completed 27-03-PLAN.md
+Last session: 2026-12-03T21:32:01.749Z
+Stopped at: Completed 27-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

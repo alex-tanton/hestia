@@ -50,7 +50,7 @@ Requirements for Milestone v3.1 release. Each maps to roadmap phases.
 - [x] **CORE-01**: User can view a 7-day meal planner board, browse recipes in a card grid, and place custom meals onto slots with suggestion chips.
 - [x] **CORE-02**: User can view scheduled bills with recurrence frequency, autopay indicators, and mark bills as paid.
 - [x] **CORE-03**: User can view household chores with current assignee chips, reorder members in the rotation, and mark chores complete.
-- [ ] **CORE-04**: User can configure Web Push notification preferences with `mat-slide-toggle` and manage household member invites.
+- [x] **CORE-04**: User can configure Web Push notification preferences with `mat-slide-toggle` and manage household member invites.
 
 ### Verification & Accessibility
 
@@ -112,7 +112,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CORE-01 | Phase 27 | Complete |
 | CORE-02 | Phase 27 | Complete |
 | CORE-03 | Phase 27 | Complete |
-| CORE-04 | Phase 27 | Pending |
+| CORE-04 | Phase 27 | Complete |
 | VERIFY-01 | Phase 28 | Pending |
 | VERIFY-02 | Phase 28 | Pending |
 | VERIFY-03 | Phase 28 | Pending |
