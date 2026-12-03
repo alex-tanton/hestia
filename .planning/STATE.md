@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 milestone: v3.1
 milestone_name: Strict Angular Material 3 UI (Phases 22-28)
-current_phase: 26
-current_phase_name: grocery-deals-flyers
+current_phase: 27
+current_phase_name: Meals, Bills, Chores & Household Settings
 status: executing
-stopped_at: Phase 27 UI-SPEC approved
-last_updated: "2026-11-28T04:30:41.892Z"
-last_activity: 2026-11-27
-last_activity_desc: Completed Plan 26-01 (Deals domain service & primary tabs hub)
-state_head: 210e19e73f0dae415eaf7696f61fb564a546de53
+stopped_at: Completed 27-01-PLAN.md
+last_updated: "2026-12-03T20:42:18.197Z"
+last_activity: 2026-12-03
+last_activity_desc: Phase 27 execution started
+state_head: 7e6a390ed6ea4b97fb69d8318195e24d03affa48
 progress:
   total_phases: 7
   completed_phases: 5
-  total_plans: 16
+  total_plans: 21
   completed_plans: 17
   percent: 71
 ---
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 ## Current Position
 
-Phase: 26 (grocery-deals-flyers) — COMPLETE
-Plan: Complete
-Status: Complete
-Last activity: 2026-11-27 — Completed Phase 26 (grocery-deals-flyers)
+Phase: 27 (Meals, Bills, Chores & Household Settings) — EXECUTING
+Plan: 2 of 5
+Status: Ready to execute
+Last activity: 2026-12-03 — Phase 27 execution started
 
 ## Performance Metrics
 
@@ -98,6 +98,7 @@ Last activity: 2026-11-27 — Completed Phase 26 (grocery-deals-flyers)
 | Phase 26-grocery-deals-flyers P26-01 | 15 min | 2 tasks | 7 files |
 | Phase 26-grocery-deals-flyers P26-02 | 20 min | 3 tasks | 8 files |
 | Phase 26-grocery-deals-flyers P26-03 | 25 min | 3 tasks | 15 files |
+| Phase 27-meals-bills-chores-household-settings P27-01 | 21 min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -197,6 +198,8 @@ Last activity: 2026-11-27 — Completed Phase 26 (grocery-deals-flyers)
 - [Phase 24]: D-15: 4 primary household quick actions in FAB menu (Add Grocery Item, Log Chore, Plan Meal, Record Bill)
 - [Phase 24]: D-16: Fixed FAB clearance of 24px desktop and 96px mobile to clear bottom navigation rail/bar
 - [Phase 24]: D-00: Visual Confirmation Gate executed and approved before committing visual assets
+- [Phase 27]: MealsService aligns with Fastify routes (/api/households/:id/meal-plan/add-to-list, /api/meal-plan/:id) and merges /suggestions readiness scores onto saved recipes.
+- [Phase 27]: Meal planner slots strictly enforce canonical MealType ('breakfast' | 'lunch' | 'dinner') and omit 'snack' (Pitfall 1).
 
 ### Pending Todos
 
@@ -220,9 +223,9 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-11-28T04:30:41.227Z
-Stopped at: Phase 27 UI-SPEC approved
-Resume file: .planning/phases/27-meals-bills-chores-household-settings/27-UI-SPEC.md
+Last session: 2026-12-03T20:42:17.881Z
+Stopped at: Completed 27-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
