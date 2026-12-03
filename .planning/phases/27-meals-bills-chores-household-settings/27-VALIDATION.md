@@ -48,8 +48,8 @@ created: "2026-11-28"
 | 27-03-02 | 03 | 3 | CORE-03 | T-27-08 | Chores time-grouped sections, completion checkbox & collapsible completed panel | unit | `pnpm --filter @hestia/web test src/app/features/chores/chores.component.spec.ts` | ❌ W0 | ⬜ pending |
 | 27-03-03 | 03 | 3 | CORE-03 | T-27-09 | CDK drag-and-drop rotation order editor with live turn chips & duplicate guard | unit | `pnpm --filter @hestia/web test src/app/features/chores/components/chore-form-dialog.component.spec.ts` | ❌ W0 | ⬜ pending |
 | 27-04-01 | 04 | 4 | CORE-04 | T-27-10 | Settings service, VAPID push registration & scoped notification preference update | unit | `pnpm --filter @hestia/web test src/app/features/settings/services/web-push.service.spec.ts` | ❌ W0 | ⬜ pending |
-| 27-04-02 | 04 | 4 | CORE-04 | T-27-11 | Household settings 5 surface cards, danger zone & push toggles | unit | `pnpm --filter @hestia/web test src/app/features/settings/settings.component.spec.ts` | ❌ W0 | ⬜ pending |
-| 27-04-03 | 04 | 4 | CORE-04 | T-27-12 | Member roster, 1-tap copy invite modal & /hub launcher navigation links | unit | `pnpm --filter @hestia/web test src/app/features/settings/components/member-roster.component.spec.ts src/app/features/hub/hub.component.spec.ts` | ❌ W0 | ⬜ pending |
+| 27-04-02 | 04 | 4 | CORE-04 | T-27-11 | Household settings 5 surface cards, member roster, invite modal, danger zone & push toggles | unit | `pnpm --filter @hestia/web test src/app/features/settings/settings.component.spec.ts` | ❌ W0 | ⬜ pending |
+| 27-05-01 | 05 | 5 | CORE-01, CORE-02, CORE-03, CORE-04 | T-27-14 | /hub 2x2 launcher navigation links, dashboard deep-links & D-00 visual confirmation gate | unit | `pnpm --filter @hestia/web test src/app/features/hub/hub.component.spec.ts` | ❌ W0 | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
