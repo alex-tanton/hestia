@@ -251,7 +251,16 @@ describe('MealsService', () => {
   });
 
   describe('export to shopping list mutations & Undo toast', () => {
-    it('exports full week to list and triggers SnackbarService.showUndo that deletes added items on undo', async () => {
+    const emptyPreviousListDetail: ShoppingListDetail = {
+      ...mockListDetail,
+      itemCount: 0,
+      outstandingCount: 0,
+      storeGroups: [],
+      bought: [],
+    };
+
+    it('exports full week to list and triggers SnackbarService.showUndo when baseline list is cached', async () => {
+      queryClient.setQueryData(queryKeys.list(hhId, listId), emptyPreviousListDetail);
       mockApiClient.post.mockResolvedValue(mockListDetail);
       const mutation = service.exportWeekToListMutation();
 
@@ -275,7 +284,35 @@ describe('MealsService', () => {
       );
     });
 
-    it('exports individual meal plan entry to list with Undo feedback', async () => {
+    it('omits destructive Undo when target list was not cached beforehand', async () => {
+      mockApiClient.post.mockResolvedValue(mockListDetail);
+      const mutation = service.exportWeekToListMutation();
+
+      await mutation.mutateAsync({ week: '2026-11-24', listId });
+
+      expect(mockSnackbar.showUndo).not.toHaveBeenCalled();
+      expect(mockSnackbar.show).toHaveBeenCalledWith('Added meal ingredients to shopping list.');
+    });
+
+    it('shows error snackbar when Undo delete fails', async () => {
+      queryClient.setQueryData(queryKeys.list(hhId, listId), emptyPreviousListDetail);
+      mockApiClient.post.mockResolvedValue(mockListDetail);
+      mockApiClient.delete.mockRejectedValueOnce(new Error('Network error'));
+      const mutation = service.exportWeekToListMutation();
+
+      await mutation.mutateAsync({ week: '2026-11-24', listId });
+
+      const undoCb = mockSnackbar.showUndo.mock.calls[0]?.[1] as () => void;
+      undoCb();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(mockSnackbar.show).toHaveBeenCalledWith(
+        'Failed to remove exported ingredients from shopping list.',
+      );
+    });
+
+    it('exports individual meal plan entry to list with Undo feedback when cached', async () => {
+      queryClient.setQueryData(queryKeys.list(hhId, listId), emptyPreviousListDetail);
       mockApiClient.post.mockResolvedValue(mockListDetail);
       const mutation = service.exportEntryToListMutation();
 
@@ -289,7 +326,8 @@ describe('MealsService', () => {
       expect(mockSnackbar.showUndo).toHaveBeenCalledTimes(1);
     });
 
-    it('exports individual recipe to list with Undo feedback', async () => {
+    it('exports individual recipe to list with Undo feedback when cached', async () => {
+      queryClient.setQueryData(queryKeys.list(hhId, listId), emptyPreviousListDetail);
       mockApiClient.post.mockResolvedValue(mockListDetail);
       const mutation = service.exportRecipeToListMutation();
 

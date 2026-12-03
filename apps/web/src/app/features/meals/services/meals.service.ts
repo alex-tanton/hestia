@@ -265,15 +265,15 @@ export class MealsService {
           if (!hhId) throw new Error('No active household');
           const anchorWeek = getWeekSunday(week);
           const validated = weekAddToListRequestSchema.parse({ week: anchorWeek, listId });
-          const previousIds = collectItemIds(
-            this.queryClient.getQueryData<ShoppingListDetail>(queryKeys.list(hhId, listId)),
+          const previousDetail = this.queryClient.getQueryData<ShoppingListDetail>(
+            queryKeys.list(hhId, listId),
           );
           const updated = await this.api.post(
             `/api/households/${hhId}/meal-plan/add-to-list`,
             validated,
             shoppingListDetailSchema,
           );
-          this.handleExportSuccess(hhId, listId, previousIds, updated);
+          this.handleExportSuccess(hhId, listId, previousDetail, updated);
           return updated;
         },
       })),
@@ -291,15 +291,15 @@ export class MealsService {
           const hhId = this.household.activeHouseholdId();
           if (!hhId) throw new Error('No active household');
           const validated = addToListRequestSchema.parse({ listId });
-          const previousIds = collectItemIds(
-            this.queryClient.getQueryData<ShoppingListDetail>(queryKeys.list(hhId, listId)),
+          const previousDetail = this.queryClient.getQueryData<ShoppingListDetail>(
+            queryKeys.list(hhId, listId),
           );
           const updated = await this.api.post(
             `/api/meal-plan/${entryId}/add-to-list`,
             validated,
             shoppingListDetailSchema,
           );
-          this.handleExportSuccess(hhId, listId, previousIds, updated);
+          this.handleExportSuccess(hhId, listId, previousDetail, updated);
           return updated;
         },
       })),
@@ -317,15 +317,15 @@ export class MealsService {
           const hhId = this.household.activeHouseholdId();
           if (!hhId) throw new Error('No active household');
           const validated = addToListRequestSchema.parse({ listId });
-          const previousIds = collectItemIds(
-            this.queryClient.getQueryData<ShoppingListDetail>(queryKeys.list(hhId, listId)),
+          const previousDetail = this.queryClient.getQueryData<ShoppingListDetail>(
+            queryKeys.list(hhId, listId),
           );
           const updated = await this.api.post(
             `/api/recipes/${recipeId}/add-to-list`,
             validated,
             shoppingListDetailSchema,
           );
-          this.handleExportSuccess(hhId, listId, previousIds, updated);
+          this.handleExportSuccess(hhId, listId, previousDetail, updated);
           return updated;
         },
       })),
@@ -382,23 +382,34 @@ export class MealsService {
   private handleExportSuccess(
     hhId: string,
     listId: string,
-    previousIds: Set<string>,
+    previousDetail: ShoppingListDetail | undefined,
     updated: ShoppingListDetail,
   ): void {
     this.queryClient.setQueryData(queryKeys.list(hhId, listId), updated);
     void this.queryClient.invalidateQueries({ queryKey: queryKeys.lists(hhId, false) });
 
+    if (!previousDetail) {
+      this.snackbar.show('Added meal ingredients to shopping list.');
+      return;
+    }
+
+    const previousIds = collectItemIds(previousDetail);
     const updatedIds = collectItemIds(updated);
     const addedItemIds = [...updatedIds].filter((id) => !previousIds.has(id));
 
     this.snackbar.showUndo('Added meal ingredients to shopping list. Tap "Undo" to remove.', () => {
       if (addedItemIds.length === 0) return;
-      void Promise.all(
-        addedItemIds.map((itemId) => this.api.delete(`/api/lists/${listId}/items/${itemId}`)),
-      ).then(() => {
-        void this.queryClient.invalidateQueries({ queryKey: queryKeys.list(hhId, listId) });
-        void this.queryClient.invalidateQueries({ queryKey: queryKeys.lists(hhId, false) });
-      });
+      void (async () => {
+        try {
+          await Promise.all(
+            addedItemIds.map((itemId) => this.api.delete(`/api/lists/${listId}/items/${itemId}`)),
+          );
+          void this.queryClient.invalidateQueries({ queryKey: queryKeys.list(hhId, listId) });
+          void this.queryClient.invalidateQueries({ queryKey: queryKeys.lists(hhId, false) });
+        } catch {
+          this.snackbar.show('Failed to remove exported ingredients from shopping list.');
+        }
+      })();
     });
   }
 }
