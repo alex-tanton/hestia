@@ -81,12 +81,13 @@ export const routes: Routes = [
       {
         path: 'hub',
         loadComponent: () => import('./features/hub/hub.component').then((m) => m.HubComponent),
-        data: { title: 'Hub' },
+        data: { title: 'Household Hub' },
       },
       {
         path: 'settings',
-        loadComponent: () => import('./features/hub/hub.component').then((m) => m.HubComponent),
-        data: { title: 'Settings' },
+        loadComponent: () =>
+          import('./features/settings/settings.component').then((m) => m.SettingsComponent),
+        data: { title: 'Household Settings' },
       },
     ],
   },
