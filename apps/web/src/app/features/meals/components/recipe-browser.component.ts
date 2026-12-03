@@ -18,6 +18,7 @@ import type { Recipe } from '@hestia/shared';
 import { MealsService } from '../services/meals.service';
 import { MealModalService } from '../services/meal-modal.service';
 import { ListsService } from '../../lists/services/lists.service';
+import { SnackbarService } from '../../../core/feedback/snackbar.service';
 
 export type RecipeFilterMode = 'all' | 'ready';
 
@@ -271,6 +272,7 @@ export class RecipeBrowserComponent {
   private readonly mealsService = inject(MealsService);
   private readonly mealModal = inject(MealModalService);
   private readonly listsService = inject(ListsService);
+  private readonly snackbar = inject(SnackbarService);
 
   readonly searchQuery = signal('');
   readonly filterMode = signal<RecipeFilterMode>('all');
@@ -315,7 +317,12 @@ export class RecipeBrowserComponent {
 
   onAddRecipeToList(recipe: Recipe): void {
     const activeLists = this.listsQuery.data() ?? [];
-    if (activeLists.length === 0) return;
+    if (activeLists.length === 0) {
+      if (!this.listsQuery.isLoading()) {
+        this.snackbar.show('Create a shopping list first to export ingredients.');
+      }
+      return;
+    }
 
     if (activeLists.length === 1) {
       const onlyList = activeLists[0];

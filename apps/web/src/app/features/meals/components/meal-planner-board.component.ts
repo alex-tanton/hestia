@@ -24,6 +24,7 @@ import {
 } from '../services/meals.service';
 import { MealModalService } from '../services/meal-modal.service';
 import { ListsService } from '../../lists/services/lists.service';
+import { SnackbarService } from '../../../core/feedback/snackbar.service';
 
 export const EXPANDED_BREAKPOINT = '(min-width: 840px)';
 
@@ -423,6 +424,7 @@ export class MealPlannerBoardComponent implements OnInit, OnDestroy {
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly mealModal = inject(MealModalService);
   private readonly listsService = inject(ListsService);
+  private readonly snackbar = inject(SnackbarService);
 
   readonly slots = MEAL_SLOTS;
   readonly weekSunday = signal(getWeekSunday());
@@ -540,7 +542,12 @@ export class MealPlannerBoardComponent implements OnInit, OnDestroy {
 
   private resolveTargetListId(title: string, onSelected: (listId: string) => void): void {
     const activeLists = this.listsQuery.data() ?? [];
-    if (activeLists.length === 0) return;
+    if (activeLists.length === 0) {
+      if (!this.listsQuery.isLoading()) {
+        this.snackbar.show('Create a shopping list first to export ingredients.');
+      }
+      return;
+    }
 
     if (activeLists.length === 1) {
       const onlyList = activeLists[0];
