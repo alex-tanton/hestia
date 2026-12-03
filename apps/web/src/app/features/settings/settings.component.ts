@@ -233,6 +233,7 @@ const DEFAULT_TIMEZONES = [
                   mat-stroked-button
                   color="warn"
                   type="button"
+                  [disabled]="!profileQuery.data()"
                   (click)="confirmLeaveHousehold()"
                 >
                   Leave Household
@@ -241,6 +242,7 @@ const DEFAULT_TIMEZONES = [
                   mat-flat-button
                   color="warn"
                   type="button"
+                  [disabled]="!profileQuery.data()"
                   (click)="confirmDeleteHousehold()"
                 >
                   Delete Household
@@ -485,8 +487,12 @@ export class SettingsComponent {
   }
 
   confirmLeaveHousehold(): void {
-    const rawName = this.profileQuery.data()?.name ?? this.householdName();
-    const name = rawName !== '' ? rawName : 'this household';
+    const profile = this.profileQuery.data();
+    const name = profile?.name ?? this.householdName();
+    if (!profile || !name) {
+      this.snackbar.show('Household profile is still loading. Please try again.');
+      return;
+    }
     const ref = this.dialog.open<DangerZoneDialogComponent, DangerZoneDialogData, boolean>(
       DangerZoneDialogComponent,
       {
@@ -510,8 +516,12 @@ export class SettingsComponent {
   }
 
   confirmDeleteHousehold(): void {
-    const rawName = this.profileQuery.data()?.name ?? this.householdName();
-    const name = rawName !== '' ? rawName : 'this household';
+    const profile = this.profileQuery.data();
+    const name = profile?.name ?? this.householdName();
+    if (!profile || !name) {
+      this.snackbar.show('Household profile is still loading. Please try again.');
+      return;
+    }
     const ref = this.dialog.open<DangerZoneDialogComponent, DangerZoneDialogData, boolean>(
       DangerZoneDialogComponent,
       {
