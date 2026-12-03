@@ -11,8 +11,14 @@ import { EXPANDED_BREAKPOINT, MEAL_SLOTS } from './components/meal-planner-board
 import { MealsService, getNextWeek, getPreviousWeek } from './services/meals.service';
 import { MealModalService } from './services/meal-modal.service';
 import { ListsService } from '../lists/services/lists.service';
+import { SnackbarService } from '../../core/feedback/snackbar.service';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
-import type { MealPlanWeekResponse, RecipeListResponse, SuggestionsResponse } from '@hestia/shared';
+import type {
+  MealPlanWeekResponse,
+  Recipe,
+  RecipeListResponse,
+  SuggestionsResponse,
+} from '@hestia/shared';
 
 describe('MealsComponent & MealPlannerBoardComponent', () => {
   let fixture: ComponentFixture<MealsComponent>;
@@ -20,6 +26,10 @@ describe('MealsComponent & MealPlannerBoardComponent', () => {
   let router: Router;
   let navigateSpy: { mockRestore(): void };
   let scrollToSpy: { mockRestore(): void };
+  const mockSnackbar = {
+    show: vi.fn(),
+    showUndo: vi.fn(),
+  };
 
   const queryListeners: ((params: { get: (key: string) => string | null }) => void)[] = [];
   const currentQueryParams = new Map<string, string>();
@@ -129,6 +139,7 @@ describe('MealsComponent & MealPlannerBoardComponent', () => {
           },
         },
         { provide: MealsService, useValue: mockMealsService },
+        { provide: SnackbarService, useValue: mockSnackbar },
         {
           provide: MealModalService,
           useValue: {
@@ -231,5 +242,27 @@ describe('MealsComponent & MealPlannerBoardComponent', () => {
   it('strictly limits meal slots to Breakfast, Lunch, and Dinner without Snack', () => {
     expect(MEAL_SLOTS.map((s) => s.type)).toEqual(['breakfast', 'lunch', 'dinner']);
     expect(MEAL_SLOTS.map((s) => s.label)).toEqual(['Breakfast', 'Lunch', 'Dinner']);
+  });
+
+  it('switches to Planner tab and prompts user when Add to Plan is requested from Recipes', () => {
+    component.onTabChange(1);
+    expect(component.selectedTabIndex()).toBe(1);
+
+    const mockRecipe: Recipe = {
+      id: '44444444-4444-4444-8444-444444444444',
+      householdId: '22222222-2222-4222-8222-222222222222',
+      title: 'Garlic Pasta',
+      servings: 4,
+      sourceUrl: null,
+      instructions: null,
+      createdBy: '33333333-3333-4333-8333-333333333333',
+      createdAt: '2026-11-22T10:00:00Z',
+    };
+    component.onAddRecipeToPlan(mockRecipe);
+
+    expect(component.selectedTabIndex()).toBe(0);
+    expect(mockSnackbar.show).toHaveBeenCalledWith(
+      'Select a meal slot on the planner to add "Garlic Pasta".',
+    );
   });
 });

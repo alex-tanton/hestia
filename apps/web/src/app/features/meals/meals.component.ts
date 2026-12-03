@@ -9,6 +9,8 @@ import {
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatTabsModule } from '@angular/material/tabs';
+import type { Recipe } from '@hestia/shared';
+import { SnackbarService } from '../../core/feedback/snackbar.service';
 import { MealPlannerBoardComponent } from './components/meal-planner-board.component';
 import { RecipeBrowserComponent } from './components/recipe-browser.component';
 
@@ -31,7 +33,7 @@ interface Unsubscribable {
           <app-meal-planner-board></app-meal-planner-board>
         </mat-tab>
         <mat-tab label="Recipes">
-          <app-recipe-browser></app-recipe-browser>
+          <app-recipe-browser (addToPlanRequested)="onAddRecipeToPlan($event)"></app-recipe-browser>
         </mat-tab>
       </mat-tab-group>
     </div>
@@ -56,6 +58,7 @@ interface Unsubscribable {
 export class MealsComponent implements OnInit, OnDestroy {
   readonly route = inject(ActivatedRoute);
   readonly router = inject(Router);
+  private readonly snackbar = inject(SnackbarService);
   readonly selectedTabIndex = signal(0);
 
   private querySub?: Unsubscribable;
@@ -78,6 +81,11 @@ export class MealsComponent implements OnInit, OnDestroy {
     if (typeof window !== 'undefined') {
       window.scrollTo(0, 0);
     }
+  }
+
+  onAddRecipeToPlan(recipe: Recipe): void {
+    this.onTabChange(0);
+    this.snackbar.show(`Select a meal slot on the planner to add "${recipe.title}".`);
   }
 
   ngOnDestroy(): void {

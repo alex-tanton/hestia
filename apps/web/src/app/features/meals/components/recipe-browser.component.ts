@@ -77,17 +77,6 @@ export interface RecipeCardView {
             Quick (&lt;30m)
           </mat-chip-option>
         </mat-chip-set>
-
-        <button
-          mat-flat-button
-          color="primary"
-          type="button"
-          class="new-recipe-btn"
-          (click)="createRecipeRequested.emit()"
-        >
-          <mat-icon svgIcon="add"></mat-icon>
-          <span>+ New Recipe</span>
-        </button>
       </div>
 
       @if (recipesQuery.isLoading()) {
@@ -290,7 +279,6 @@ export class RecipeBrowserComponent {
   readonly filterMode = signal<RecipeFilterMode>('all');
 
   readonly addToPlanRequested = output<Recipe>();
-  readonly createRecipeRequested = output();
 
   readonly recipesQuery = this.mealsService.getRecipesQuery(1);
   readonly suggestionsQuery = this.mealsService.getSuggestionsQuery();
