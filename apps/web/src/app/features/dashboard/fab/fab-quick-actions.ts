@@ -19,7 +19,7 @@ export const FAB_QUICK_ACTIONS: readonly FabQuickAction[] = [
     label: 'Log Chore',
     icon: 'task_alt',
     subtitle: 'Record completed chore',
-    route: '/hub',
+    route: '/chores',
   },
   {
     id: 'plan-meal',
@@ -33,6 +33,6 @@ export const FAB_QUICK_ACTIONS: readonly FabQuickAction[] = [
     label: 'Record Bill Payment',
     icon: 'receipt_long',
     subtitle: 'Track household bill',
-    route: '/hub',
+    route: '/bills',
   },
 ] as const;
