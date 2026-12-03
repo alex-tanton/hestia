@@ -19,7 +19,7 @@ import { MealsService } from '../services/meals.service';
 import { MealModalService } from '../services/meal-modal.service';
 import { ListsService } from '../../lists/services/lists.service';
 
-export type RecipeFilterMode = 'all' | 'ready' | 'quick';
+export type RecipeFilterMode = 'all' | 'ready';
 
 export interface RecipeCardView {
   recipe: Recipe;
@@ -72,9 +72,6 @@ export interface RecipeCardView {
           </mat-chip-option>
           <mat-chip-option [selected]="filterMode() === 'ready'" (click)="filterMode.set('ready')">
             Ready to cook
-          </mat-chip-option>
-          <mat-chip-option [selected]="filterMode() === 'quick'" (click)="filterMode.set('quick')">
-            Quick (&lt;30m)
           </mat-chip-option>
         </mat-chip-set>
       </div>
@@ -305,9 +302,6 @@ export class RecipeBrowserComponent {
           return false;
         }
         if (mode === 'ready' && (readinessPercent ?? 0) < 75) {
-          return false;
-        }
-        if (mode === 'quick' && recipe.servings !== null && recipe.servings > 4) {
           return false;
         }
         return true;
