@@ -55,7 +55,7 @@ export const routes: Routes = [
       {
         path: 'meals',
         loadComponent: () =>
-          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+          import('./features/meals/meals.component').then((m) => m.MealsComponent),
         data: { title: 'Meal Planner' },
       },
       {
