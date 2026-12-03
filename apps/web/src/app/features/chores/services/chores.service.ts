@@ -86,7 +86,7 @@ export class ChoresService {
       const isCompleted =
         chore.lastCompletion !== null &&
         (chore.lastCompletion.occurrenceDate >= today ||
-          chore.lastCompletion.completedAt.slice(0, 10) === today);
+          formatLocalCalendarDate(new Date(chore.lastCompletion.completedAt)) === today);
 
       const currentAssigneeId = chore.currentTurn ?? chore.assignedTo ?? null;
       const currentAssigneeName = currentAssigneeId
