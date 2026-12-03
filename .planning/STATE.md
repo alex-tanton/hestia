@@ -5,16 +5,16 @@ milestone_name: Strict Angular Material 3 UI (Phases 22-28)
 current_phase: 27
 current_phase_name: Meals, Bills, Chores & Household Settings
 status: executing
-stopped_at: Completed 27-01-PLAN.md
-last_updated: "2026-12-03T20:42:18.197Z"
+stopped_at: Completed 27-02-PLAN.md
+last_updated: "2026-12-03T20:58:51.148Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 27 execution started
-state_head: 7e6a390ed6ea4b97fb69d8318195e24d03affa48
+state_head: c9a6181e9f03e1c1e3fc4edb823543d7a33a8a5b
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 21
-  completed_plans: 17
+  completed_plans: 18
   percent: 71
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 27 (Meals, Bills, Chores & Household Settings) — EXECUTING
-Plan: 2 of 5
+Plan: 3 of 5
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 27 execution started
 
@@ -99,6 +99,7 @@ Last activity: 2026-12-03 — Phase 27 execution started
 | Phase 26-grocery-deals-flyers P26-02 | 20 min | 3 tasks | 8 files |
 | Phase 26-grocery-deals-flyers P26-03 | 25 min | 3 tasks | 15 files |
 | Phase 27-meals-bills-chores-household-settings P27-01 | 21 min | 3 tasks | 12 files |
+| Phase 27 P27-02 | 14 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -200,6 +201,8 @@ Last activity: 2026-12-03 — Phase 27 execution started
 - [Phase 24]: D-00: Visual Confirmation Gate executed and approved before committing visual assets
 - [Phase 27]: MealsService aligns with Fastify routes (/api/households/:id/meal-plan/add-to-list, /api/meal-plan/:id) and merges /suggestions readiness scores onto saved recipes.
 - [Phase 27]: Meal planner slots strictly enforce canonical MealType ('breakfast' | 'lunch' | 'dinner') and omit 'snack' (Pitfall 1).
+- [Phase 27]: BillsService aligns custom payment payloads with payBillRequestSchema (amountPaidCents, paidDate) and mirrors integer-only monthlyCents normalization.
+- [Phase 27]: BillFormDialogComponent and CustomPaymentDialogComponent use Signal-based form state and SpendSummaryHeroComponent uses @Input() setters for Vitest JIT and package dependency compatibility.
 
 ### Pending Todos
 
@@ -223,8 +226,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-03T20:42:17.881Z
-Stopped at: Completed 27-01-PLAN.md
+Last session: 2026-12-03T20:58:50.697Z
+Stopped at: Completed 27-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
