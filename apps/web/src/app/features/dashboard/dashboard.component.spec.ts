@@ -305,10 +305,13 @@ describe('DashboardComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/lists']);
 
     await component.handleAction(FAB_QUICK_ACTIONS[1]!);
-    expect(navigateSpy).toHaveBeenCalledWith(['/hub']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/chores']);
 
     await component.handleAction(FAB_QUICK_ACTIONS[2]!);
     expect(navigateSpy).toHaveBeenCalledWith(['/meals']);
+
+    await component.handleAction(FAB_QUICK_ACTIONS[3]!);
+    expect(navigateSpy).toHaveBeenCalledWith(['/bills']);
   });
 });
 

@@ -197,7 +197,7 @@ describe('BillsService', () => {
     expect(mockSnackbar.showUndo).toHaveBeenCalledTimes(1);
     const [message, undoCallback] = mockSnackbar.showUndo.mock.calls[0] as [string, () => void];
     expect(message).toContain('Water Utility');
-    expect(message).toContain('2026-11-01');
+    expect(message).not.toContain('2026-11-01');
 
     undoCallback();
     await vi.waitFor(() => {

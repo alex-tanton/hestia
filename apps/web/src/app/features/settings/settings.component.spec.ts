@@ -22,6 +22,7 @@ import { SettingsComponent } from './settings.component';
 import { SettingsService } from './services/settings.service';
 import { WebPushService, type PushPermissionStatus } from './services/web-push.service';
 import { SnackbarService } from '../../core/feedback/snackbar.service';
+import { ActiveHouseholdService } from '../../core/household/active-household.service';
 import { MemberInviteDialogComponent } from './components/member-invite-dialog.component';
 import {
   DangerZoneDialogComponent,
@@ -212,6 +213,10 @@ describe('SettingsComponent', () => {
         }),
         { provide: SettingsService, useValue: mockSettingsService },
         { provide: WebPushService, useValue: mockWebPushService },
+        {
+          provide: ActiveHouseholdService,
+          useValue: { activeHouseholdId: signal('11111111-1111-4111-8111-111111111111') },
+        },
         { provide: SnackbarService, useValue: mockSnackbar },
         { provide: MatDialog, useValue: mockDialog },
         { provide: MatBottomSheet, useValue: mockBottomSheet },
