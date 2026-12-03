@@ -59,6 +59,20 @@ export const routes: Routes = [
         data: { title: 'Meal Planner' },
       },
       {
+        path: 'bills',
+        loadComponent: () =>
+          import('./features/bills/bills.component').then((m) => m.BillsComponent),
+        data: { title: 'Bills & Subscriptions' },
+      },
+      {
+        path: 'bills/:id',
+        loadComponent: () =>
+          import('./features/bills/bill-detail/bill-detail.component').then(
+            (m) => m.BillDetailComponent,
+          ),
+        data: { title: 'Bill Details' },
+      },
+      {
         path: 'hub',
         loadComponent: () => import('./features/hub/hub.component').then((m) => m.HubComponent),
         data: { title: 'Hub' },
