@@ -108,7 +108,7 @@
     2. Deal search filters items by store and category using M3 filter chips (`mat-chip-set`).
     3. Deal cards display computed discount badges, strike-through original prices, and add directly to grocery lists.
 
-- [ ] **Phase 27: Meals, Bills, Chores & Household Settings**
+- [x] **Phase 27: Meals, Bills, Chores & Household Settings** (completed 2026-12-03)
   - Goal: Build the remaining core household management screens (7-day meal planner, bills & recurrence, chores & rotation, household settings & push toggles).
   - Requirements: CORE-01, CORE-02, CORE-03, CORE-04
   - Success Criteria:
@@ -255,7 +255,7 @@ Plans:
   3. Chores list displays assignee chips, rotation drag-and-drop reordering, and completion toggle.
   4. Household settings page allows toggling Web Push notification preferences (`mat-slide-toggle`) and copying member invite links.
 
-**Plans:** 5/5 plans executed
+**Plans:** 5/5 plans complete
 
 Plans:
 - [x] 27-05-PLAN.md

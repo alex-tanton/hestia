@@ -2,14 +2,14 @@
 gsd_state_version: "1.0"
 milestone: v3.1
 milestone_name: Strict Angular Material 3 UI (Phases 22-28)
-current_phase: 27
-current_phase_name: Meals, Bills, Chores & Household Settings
-status: verifying
-stopped_at: Completed 27-05-PLAN.md
-last_updated: "2026-12-03T22:14:45.581Z"
+current_phase: 28
+current_phase_name: Verification, Test Hardening & CI Ratchets
+status: planning
+stopped_at: Phase 27 complete, ready to plan Phase 28
+last_updated: "2026-12-03T22:18:51.951Z"
 last_activity: 2026-12-03
-last_activity_desc: Phase 27 execution started
-state_head: 253e5f4b02fd6418172c99218ea511fe573b7fae
+last_activity_desc: Phase 27 complete, transitioned to Phase 28
+state_head: 7f601424185ec3bed94bd3ef654ebb6afabf6283
 progress:
   total_phases: 7
   completed_phases: 5
@@ -29,15 +29,15 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 ## Current Position
 
-Phase: 27 (Meals, Bills, Chores & Household Settings) — EXECUTING
-Plan: 5 of 5
-Status: Phase complete — ready for verification
-Last activity: 2026-12-03 — Phase 27 execution started
+Phase: 28 — Verification, Test Hardening & CI Ratchets
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-03 — Phase 27 complete, transitioned to Phase 28
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 45
+- Total plans completed: 50
 - Average duration: ~15 min
 - Total execution time: ~5.0 hrs
 
@@ -54,6 +54,7 @@ Last activity: 2026-12-03 — Phase 27 execution started
 | 24 | 3 | - | - |
 | 25 | 3 | - | - |
 | 26 | 3 | ~60 min | ~20 min |
+| 27 | 5 | - | - |
 
 *Updated after each plan completion*
 **Per-Plan Metrics:**
@@ -236,7 +237,7 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-12-03T22:14:45.189Z
-Stopped at: Completed 27-05-PLAN.md
+Stopped at: Phase 27 complete, ready to plan Phase 28
 Resume file: None
 
 ## Operator Next Steps
