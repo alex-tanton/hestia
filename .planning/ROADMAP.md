@@ -255,10 +255,10 @@ Plans:
   3. Chores list displays assignee chips, rotation drag-and-drop reordering, and completion toggle.
   4. Household settings page allows toggling Web Push notification preferences (`mat-slide-toggle`) and copying member invite links.
 
-**Plans:** 4/5 plans executed
+**Plans:** 5/5 plans executed
 
 Plans:
-- [ ] 27-05-PLAN.md
+- [x] 27-05-PLAN.md
 
 **Wave 1**
 - [x] 27-01-PLAN.md — Meals & Recipes: 7-day planner board/agenda, tabbed placement modal, recipe browser & ingredient export (`CORE-01`)

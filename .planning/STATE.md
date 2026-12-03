@@ -4,17 +4,17 @@ milestone: v3.1
 milestone_name: Strict Angular Material 3 UI (Phases 22-28)
 current_phase: 27
 current_phase_name: Meals, Bills, Chores & Household Settings
-status: executing
-stopped_at: Completed 27-04-PLAN.md
-last_updated: "2026-12-03T21:32:02.184Z"
+status: verifying
+stopped_at: Completed 27-05-PLAN.md
+last_updated: "2026-12-03T22:14:45.581Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 27 execution started
-state_head: 63a45b497fadb582dfd598db598bce7086b0278c
+state_head: 253e5f4b02fd6418172c99218ea511fe573b7fae
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 21
-  completed_plans: 20
+  completed_plans: 21
   percent: 71
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 Phase: 27 (Meals, Bills, Chores & Household Settings) — EXECUTING
 Plan: 5 of 5
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-03 — Phase 27 execution started
 
 ## Performance Metrics
@@ -102,6 +102,7 @@ Last activity: 2026-12-03 — Phase 27 execution started
 | Phase 27 P27-02 | 14 min | 3 tasks | 10 files |
 | Phase 27 P27-03 | 16 min | 3 tasks | 9 files |
 | Phase 27 P27-04 | 12 min | 2 tasks | 11 files |
+| Phase 27 P27-05 | 10 min | 1 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -209,6 +210,8 @@ Last activity: 2026-12-03 — Phase 27 execution started
 - [Phase 27]: ChoreFormDialogComponent uses @angular/cdk/drag-drop moveItemInArray with Set-based duplicate member validation and live Current Turn / Up Next badges.
 - [Phase 27]: WebPushService strictly scopes householdId to weekly_meal_nudge and omits it for global notification types.
 - [Phase 27]: SettingsComponent renders 5 categorized MD3 surface cards on /settings with responsive MemberInviteDialogComponent and DangerZoneDialogComponent.
+- [Phase 27]: HubComponent renders a 2x2 MD3 launcher card grid linking to /meals, /bills, /chores, and /settings per D-13
+- [Phase 27]: Visual Confirmation Gate (D-00) verified and approved by user across /hub, /meals, /bills, /chores, and /settings
 
 ### Pending Todos
 
@@ -232,8 +235,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-03T21:32:01.749Z
-Stopped at: Completed 27-04-PLAN.md
+Last session: 2026-12-03T22:14:45.189Z
+Stopped at: Completed 27-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
