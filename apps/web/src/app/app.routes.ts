@@ -73,6 +73,12 @@ export const routes: Routes = [
         data: { title: 'Bill Details' },
       },
       {
+        path: 'chores',
+        loadComponent: () =>
+          import('./features/chores/chores.component').then((m) => m.ChoresComponent),
+        data: { title: 'Household Chores' },
+      },
+      {
         path: 'hub',
         loadComponent: () => import('./features/hub/hub.component').then((m) => m.HubComponent),
         data: { title: 'Hub' },
