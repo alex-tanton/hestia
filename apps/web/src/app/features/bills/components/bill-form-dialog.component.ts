@@ -36,7 +36,7 @@ export type BillFormDialogResult =
   | { action: 'create'; data: CreateBillRequest }
   | { action: 'edit'; billId: string; data: UpdateBillRequest };
 
-export type RecurrencePreset = 'one_time' | 'week' | 'biweekly' | 'month' | 'year';
+export type RecurrencePreset = 'one_time' | 'day' | 'week' | 'biweekly' | 'month' | 'year';
 
 export function openBillFormDialog(
   dialog: MatDialog,
@@ -77,6 +77,7 @@ function getTodayCalendarDate(): string {
 
 function resolveInitialPreset(bill: Bill | null | undefined): RecurrencePreset {
   if (bill?.recurrenceUnit == null) return 'one_time';
+  if (bill.recurrenceUnit === 'day') return 'day';
   if (bill.recurrenceUnit === 'week' && bill.interval === 2) return 'biweekly';
   if (bill.recurrenceUnit === 'week') return 'week';
   if (bill.recurrenceUnit === 'year') return 'year';
@@ -174,6 +175,7 @@ function resolveInitialPreset(bill: Bill | null | undefined): RecurrencePreset {
                 (selectionChange)="onPresetChange($event.value)"
               >
                 <mat-option value="one_time">One-time</mat-option>
+                <mat-option value="day">Daily</mat-option>
                 <mat-option value="week">Weekly</mat-option>
                 <mat-option value="biweekly">Bi-weekly</mat-option>
                 <mat-option value="month">Monthly</mat-option>
@@ -457,6 +459,8 @@ export class BillFormDialogComponent implements OnDestroy {
     switch (preset) {
       case 'one_time':
         return null;
+      case 'day':
+        return 'day';
       case 'week':
       case 'biweekly':
         return 'week';

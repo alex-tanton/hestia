@@ -46,7 +46,7 @@ export interface ChoreFormDialogData {
   members?: Member[] | undefined;
 }
 
-export type ChoreFormRecurrencePreset = 'day' | 'week' | 'biweekly' | 'month';
+export type ChoreFormRecurrencePreset = 'day' | 'week' | 'biweekly' | 'month' | 'year';
 export type ChoreAssignmentMode = 'rotation' | 'single' | 'none';
 
 export function openChoreFormDialog(
@@ -96,6 +96,7 @@ function resolveInitialPreset(chore: Chore | null | undefined): ChoreFormRecurre
   if (chore.recurrenceUnit === 'day') return 'day';
   if (chore.recurrenceUnit === 'week' && chore.interval === 2) return 'biweekly';
   if (chore.recurrenceUnit === 'month') return 'month';
+  if (chore.recurrenceUnit === 'year') return 'year';
   return 'week';
 }
 
@@ -168,6 +169,7 @@ function resolveInitialAssignmentMode(chore: Chore | null | undefined): ChoreAss
                 <mat-option value="week">Weekly</mat-option>
                 <mat-option value="biweekly">Bi-weekly</mat-option>
                 <mat-option value="month">Monthly</mat-option>
+                <mat-option value="year">Annual</mat-option>
               </mat-select>
             </mat-form-field>
 
