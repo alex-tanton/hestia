@@ -255,7 +255,7 @@ Plans:
   3. Chores list displays assignee chips, rotation drag-and-drop reordering, and completion toggle.
   4. Household settings page allows toggling Web Push notification preferences (`mat-slide-toggle`) and copying member invite links.
 
-**Plans:** 2/5 plans executed
+**Plans:** 3/5 plans executed
 
 Plans:
 - [ ] 27-05-PLAN.md
@@ -267,7 +267,7 @@ Plans:
 - [x] 27-02-PLAN.md — Bills & Subscriptions: spend summary hero card, grouped sections, 1-tap mark paid with Undo & /bills/:id history (`CORE-02`)
 
 **Wave 3** *(blocked on Wave 2)*
-- [ ] 27-03-PLAN.md — Chores, Rotations & Errands: primary tabs, time-grouped sections, completion checkbox with next-assignee Undo & CDK rotation editor (`CORE-03`)
+- [x] 27-03-PLAN.md — Chores, Rotations & Errands: primary tabs, time-grouped sections, completion checkbox with next-assignee Undo & CDK rotation editor (`CORE-03`)
 
 **Wave 4** *(blocked on Wave 3)*
 - [ ] 27-04-PLAN.md — Household Settings, Push Notifications, Hub Launcher Grid & Visual Confirmation Gate (`CORE-04`)

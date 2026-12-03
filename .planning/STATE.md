@@ -5,16 +5,16 @@ milestone_name: Strict Angular Material 3 UI (Phases 22-28)
 current_phase: 27
 current_phase_name: Meals, Bills, Chores & Household Settings
 status: executing
-stopped_at: Completed 27-02-PLAN.md
-last_updated: "2026-12-03T20:58:51.148Z"
+stopped_at: Completed 27-03-PLAN.md
+last_updated: "2026-12-03T21:16:44.287Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 27 execution started
-state_head: c9a6181e9f03e1c1e3fc4edb823543d7a33a8a5b
+state_head: eda19467b3b08a4272bbc49d4a4d79876575845e
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 21
-  completed_plans: 18
+  completed_plans: 19
   percent: 71
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 27 (Meals, Bills, Chores & Household Settings) — EXECUTING
-Plan: 3 of 5
+Plan: 4 of 5
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 27 execution started
 
@@ -100,6 +100,7 @@ Last activity: 2026-12-03 — Phase 27 execution started
 | Phase 26-grocery-deals-flyers P26-03 | 25 min | 3 tasks | 15 files |
 | Phase 27-meals-bills-chores-household-settings P27-01 | 21 min | 3 tasks | 12 files |
 | Phase 27 P27-02 | 14 min | 3 tasks | 10 files |
+| Phase 27 P27-03 | 16 min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -203,6 +204,8 @@ Last activity: 2026-12-03 — Phase 27 execution started
 - [Phase 27]: Meal planner slots strictly enforce canonical MealType ('breakfast' | 'lunch' | 'dinner') and omit 'snack' (Pitfall 1).
 - [Phase 27]: BillsService aligns custom payment payloads with payBillRequestSchema (amountPaidCents, paidDate) and mirrors integer-only monthlyCents normalization.
 - [Phase 27]: BillFormDialogComponent and CustomPaymentDialogComponent use Signal-based form state and SpendSummaryHeroComponent uses @Input() setters for Vitest JIT and package dependency compatibility.
+- [Phase 27]: ChoresService derives isCompleted for current occurrence from lastCompletion and triggers next-assignee Undo toast via DELETE /api/chores/:id/completions/:completionId.
+- [Phase 27]: ChoreFormDialogComponent uses @angular/cdk/drag-drop moveItemInArray with Set-based duplicate member validation and live Current Turn / Up Next badges.
 
 ### Pending Todos
 
@@ -226,8 +229,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-03T20:58:50.697Z
-Stopped at: Completed 27-02-PLAN.md
+Last session: 2026-12-03T21:16:43.924Z
+Stopped at: Completed 27-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
