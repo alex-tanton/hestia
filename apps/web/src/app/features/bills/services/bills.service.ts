@@ -174,12 +174,11 @@ export class BillsService {
       const payment = await this.api.post(`/api/bills/${bill.id}/pay`, {}, billPaymentSchema);
       await this.invalidateBills(bill.id);
 
-      this.snackbar.showUndo(
-        `Marked "${bill.name}" as paid. Next due: ${bill.currentOccurrenceDate}. Tap "Undo" to revert.`,
-        () => {
-          void this.undoPayment(bill.id, payment.id);
-        },
-      );
+      this.snackbar.showUndo(`Marked "${bill.name}" as paid. Tap "Undo" to revert.`, () => {
+        void this.undoPayment(bill.id, payment.id).catch(() => {
+          this.snackbar.show('Failed to undo bill payment.');
+        });
+      });
 
       return payment;
     } finally {

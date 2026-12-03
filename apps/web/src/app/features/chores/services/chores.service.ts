@@ -246,7 +246,9 @@ export class ChoresService {
         `Completed "${chore.name}". Next up: ${nextAssigneeName}. Tap "Undo" to revert.`,
         () => {
           if (completionId) {
-            void this.undoChoreCompletion(chore.id, completionId);
+            void this.undoChoreCompletion(chore.id, completionId).catch(() => {
+              this.snackbar.show('Failed to undo chore completion.');
+            });
           }
         },
       );
