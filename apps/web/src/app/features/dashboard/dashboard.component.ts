@@ -125,7 +125,7 @@ interface TeardownLogic {
           @if (choresCount() === 0) {
             <a
               class="mini-status-banner completed"
-              routerLink="/hub"
+              [routerLink]="['/chores']"
               aria-label="All chores completed"
             >
               <mat-icon svgIcon="check_circle"></mat-icon>
@@ -147,7 +147,7 @@ interface TeardownLogic {
                   </mat-chip-set>
                   <a
                     mat-icon-button
-                    routerLink="/hub"
+                    [routerLink]="['/chores']"
                     aria-label="View all urgent chores"
                     class="header-link-btn"
                   >
@@ -181,7 +181,7 @@ interface TeardownLogic {
         <!-- Category 3: Upcoming Bills (D-09, D-10, D-11) -->
         <section class="dashboard-section" aria-label="Upcoming Bills Section">
           @if (billsCount() === 0) {
-            <a class="mini-status-banner" routerLink="/hub" aria-label="No upcoming bills">
+            <a class="mini-status-banner" [routerLink]="['/bills']" aria-label="No upcoming bills">
               <mat-icon svgIcon="receipt_long"></mat-icon>
               <span class="banner-text">No upcoming bills</span>
               <mat-icon svgIcon="chevron_right" class="banner-arrow"></mat-icon>
@@ -201,7 +201,7 @@ interface TeardownLogic {
                   </mat-chip-set>
                   <a
                     mat-icon-button
-                    routerLink="/hub"
+                    [routerLink]="['/bills']"
                     aria-label="View upcoming bills"
                     class="header-link-btn"
                   >

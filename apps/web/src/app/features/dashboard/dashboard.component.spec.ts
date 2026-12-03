@@ -66,6 +66,8 @@ describe('DashboardComponent', () => {
           { path: 'lists', component: DashboardComponent },
           { path: 'hub', component: DashboardComponent },
           { path: 'meals', component: DashboardComponent },
+          { path: 'chores', component: DashboardComponent },
+          { path: 'bills', component: DashboardComponent },
         ]),
         {
           provide: BreakpointObserver,
@@ -163,7 +165,7 @@ describe('DashboardComponent', () => {
     component.chores.set([]);
     fixture.detectChanges();
 
-    const banner = compiled.querySelector('a.mini-status-banner.completed[href="/hub"]');
+    const banner = compiled.querySelector('a.mini-status-banner.completed[href="/chores"]');
     expect(banner).toBeTruthy();
     expect(banner?.textContent).toContain('All chores completed');
     expect(banner?.getAttribute('aria-label')).toBe('All chores completed');
@@ -173,7 +175,7 @@ describe('DashboardComponent', () => {
     component.bills.set([]);
     fixture.detectChanges();
 
-    const banner = compiled.querySelector('a.mini-status-banner[href="/hub"]');
+    const banner = compiled.querySelector('a.mini-status-banner[href="/bills"]');
     expect(banner).toBeTruthy();
     expect(banner?.textContent).toContain('No upcoming bills');
     expect(banner?.getAttribute('aria-label')).toBe('No upcoming bills');
@@ -217,11 +219,11 @@ describe('DashboardComponent', () => {
 
     const choresLink = compiled.querySelector('a[aria-label="View all urgent chores"]');
     expect(choresLink).toBeTruthy();
-    expect(choresLink?.getAttribute('href')).toBe('/hub');
+    expect(choresLink?.getAttribute('href')).toBe('/chores');
 
     const billsLink = compiled.querySelector('a[aria-label="View upcoming bills"]');
     expect(billsLink).toBeTruthy();
-    expect(billsLink?.getAttribute('href')).toBe('/hub');
+    expect(billsLink?.getAttribute('href')).toBe('/bills');
 
     const listsLink = compiled.querySelector('a[aria-label="View shopping lists"]');
     expect(listsLink).toBeTruthy();
@@ -330,6 +332,8 @@ describe('FabQuickActionsSheetComponent', () => {
           { path: 'lists', component: DashboardComponent },
           { path: 'hub', component: DashboardComponent },
           { path: 'meals', component: DashboardComponent },
+          { path: 'chores', component: DashboardComponent },
+          { path: 'bills', component: DashboardComponent },
         ]),
         {
           provide: MatBottomSheetRef,
