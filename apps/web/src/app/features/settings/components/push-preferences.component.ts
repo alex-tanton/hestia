@@ -6,8 +6,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatSlideToggleModule, type MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import type { NotificationType } from '@hestia/shared';
+import { householdNotificationType, type NotificationType } from '@hestia/shared';
 import { WebPushService } from '../services/web-push.service';
+import { ActiveHouseholdService } from '../../../core/household/active-household.service';
 import { SnackbarService } from '../../../core/feedback/snackbar.service';
 
 interface NotificationPreferenceMeta {
@@ -293,6 +294,7 @@ const PREFERENCE_GROUPS: NotificationPreferenceGroup[] = [
 })
 export class PushPreferencesComponent {
   private readonly webPush = inject(WebPushService);
+  private readonly household = inject(ActiveHouseholdService);
   private readonly snackbar = inject(SnackbarService);
 
   readonly groups = PREFERENCE_GROUPS;
@@ -304,7 +306,12 @@ export class PushPreferencesComponent {
 
   isEnabled(type: NotificationType): boolean {
     const prefs = this.preferencesQuery.data();
-    const match = prefs?.find((p) => p.type === type);
+    const activeHouseholdId = this.household.activeHouseholdId();
+    const match = prefs?.find(
+      (p) =>
+        p.type === type &&
+        (type !== householdNotificationType || p.householdId === activeHouseholdId),
+    );
     return match ? match.enabled : false;
   }
 
