@@ -25,6 +25,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import type { Bill } from '@hestia/shared';
 import type { IconName } from '../../core/icons/icons';
+import { SnackbarService } from '../../core/feedback/snackbar.service';
 import { BillsService, formatCents, parseDollarsToCents } from './services/bills.service';
 import { SpendSummaryHeroComponent } from './components/spend-summary-hero.component';
 import { openBillFormDialog } from './components/bill-form-dialog.component';
@@ -541,6 +542,7 @@ export class BillsComponent implements OnDestroy {
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly breakpointObserver = inject(BreakpointObserver);
+  private readonly snackbar = inject(SnackbarService);
   readonly billsService = inject(BillsService);
 
   private readonly bpSub: Unsubscribable;
@@ -596,7 +598,9 @@ export class BillsComponent implements OnDestroy {
     const ref = openBillFormDialog(this.dialog, this.isMobile());
     ref.afterClosed().subscribe((result) => {
       if (result?.action === 'create') {
-        void this.billsService.createBill(result.data);
+        void this.billsService.createBill(result.data).catch(() => {
+          this.snackbar.show('Failed to create bill.');
+        });
       }
     });
   }
@@ -605,13 +609,19 @@ export class BillsComponent implements OnDestroy {
     const ref = openBillFormDialog(this.dialog, this.isMobile(), { bill });
     ref.afterClosed().subscribe((result) => {
       if (result?.action === 'edit') {
-        void this.billsService.updateBill(result.billId, result.data);
+        void this.billsService.updateBill(result.billId, result.data).catch(() => {
+          this.snackbar.show('Failed to update bill.');
+        });
       }
     });
   }
 
   async onMarkPaid(bill: Bill): Promise<void> {
-    await this.billsService.markBillPaid(bill);
+    try {
+      await this.billsService.markBillPaid(bill);
+    } catch {
+      this.snackbar.show('Failed to mark bill as paid.');
+    }
   }
 
   onRecordCustomPayment(bill: Bill): void {
@@ -626,7 +636,11 @@ export class BillsComponent implements OnDestroy {
 
     ref.afterClosed().subscribe((result) => {
       if (result) {
-        void this.billsService.recordCustomPayment(bill.id, result.amountDollars, result.paidDate);
+        void this.billsService
+          .recordCustomPayment(bill.id, result.amountDollars, result.paidDate)
+          .catch(() => {
+            this.snackbar.show('Failed to record payment.');
+          });
       }
     });
   }
@@ -636,6 +650,10 @@ export class BillsComponent implements OnDestroy {
   }
 
   async onDeleteBill(bill: Bill): Promise<void> {
-    await this.billsService.deleteBill(bill.id);
+    try {
+      await this.billsService.deleteBill(bill.id);
+    } catch {
+      this.snackbar.show('Failed to delete bill.');
+    }
   }
 }

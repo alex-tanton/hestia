@@ -18,6 +18,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { COMPACT_BREAKPOINT } from '../../shell/shell.component';
+import { SnackbarService } from '../../core/feedback/snackbar.service';
 import { ChoresService, type ChoreView } from './services/chores.service';
 import { ChoreListRowComponent } from './components/chore-list-row.component';
 import { openChoreFormDialog } from './components/chore-form-dialog.component';
@@ -322,6 +323,7 @@ export class ChoresComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly breakpointObserver = inject(BreakpointObserver);
+  private readonly snackbar = inject(SnackbarService);
 
   readonly choresQuery = this.choresService.getChoresQuery();
   readonly overdueChores = this.choresService.overdueChores;
@@ -377,10 +379,18 @@ export class ChoresComponent implements OnInit, OnDestroy {
   }
 
   async onCompleteChore(chore: ChoreView): Promise<void> {
-    await this.choresService.completeChore(chore);
+    try {
+      await this.choresService.completeChore(chore);
+    } catch {
+      this.snackbar.show('Failed to complete chore.');
+    }
   }
 
   async onDeleteChore(chore: ChoreView): Promise<void> {
-    await this.choresService.deleteChore(chore.id);
+    try {
+      await this.choresService.deleteChore(chore.id);
+    } catch {
+      this.snackbar.show('Failed to delete chore.');
+    }
   }
 }

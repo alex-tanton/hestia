@@ -7,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import type { Errand } from '@hestia/shared';
+import { SnackbarService } from '../../../core/feedback/snackbar.service';
 import { ChoresService } from '../services/chores.service';
 
 @Component({
@@ -230,6 +231,7 @@ import { ChoresService } from '../services/chores.service';
 })
 export class ErrandsListComponent {
   private readonly choresService = inject(ChoresService);
+  private readonly snackbar = inject(SnackbarService);
 
   readonly errandsQuery = this.choresService.getErrandsQuery();
   readonly openErrands = this.choresService.openErrands;
@@ -263,6 +265,8 @@ export class ErrandsListComponent {
       await this.choresService.createErrand({ name });
       this.newErrandName.set('');
       this.isAdding.set(false);
+    } catch {
+      this.snackbar.show('Failed to add errand.');
     } finally {
       this.isSaving.set(false);
     }
@@ -270,10 +274,18 @@ export class ErrandsListComponent {
 
   async onToggleErrand(errand: Errand): Promise<void> {
     const nextStatus = errand.status === 'done' ? 'open' : 'done';
-    await this.choresService.completeErrand(errand.id, nextStatus);
+    try {
+      await this.choresService.completeErrand(errand.id, nextStatus);
+    } catch {
+      this.snackbar.show('Failed to update errand.');
+    }
   }
 
   async onDeleteErrand(errand: Errand): Promise<void> {
-    await this.choresService.deleteErrand(errand.id);
+    try {
+      await this.choresService.deleteErrand(errand.id);
+    } catch {
+      this.snackbar.show('Failed to delete errand.');
+    }
   }
 }
