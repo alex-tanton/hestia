@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { vi } from 'vitest';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal, provideAppInitializer, inject } from '@angular/core';
@@ -6,6 +6,14 @@ import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import type { CdkDragDrop } from '@angular/cdk/drag-drop';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import type { HarnessLoader } from '@angular/cdk/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatButtonToggleGroupHarness } from '@angular/material/button-toggle/testing';
+import { MatOptionHarness } from '@angular/material/core/testing';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
+import { MatInputHarness } from '@angular/material/input/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import {
   rotationDuplicateMessage,
   type Chore,
@@ -59,6 +67,9 @@ describe('ChoreFormDialogComponent', () => {
     close: ReturnType<typeof vi.fn>;
   };
 
+  let loader: HarnessLoader;
+  let rootLoader: HarnessLoader;
+
   function setupTestBed(
     dialogData: ChoreFormDialogData,
   ): ComponentFixture<ChoreFormDialogComponent> {
@@ -93,6 +104,8 @@ describe('ChoreFormDialogComponent', () => {
 
     const fixture = TestBed.createComponent(ChoreFormDialogComponent);
     fixture.detectChanges();
+    loader = TestbedHarnessEnvironment.loader(fixture);
+    rootLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
     return fixture;
   }
 
@@ -100,25 +113,48 @@ describe('ChoreFormDialogComponent', () => {
     vi.clearAllMocks();
   });
 
-  it('initializes in create mode with default rotation mode and all members', () => {
+  it('initializes in create mode with default rotation mode and all members', async () => {
     const fixture = setupTestBed({ members: mockMembers });
     const comp = fixture.componentInstance;
 
     expect(comp.dialogTitle()).toBe('Add Chore');
-    expect(comp.choreName()).toBe('');
-    expect(comp.assignmentMode()).toBe('rotation');
+
+    const nameField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: /Chore Name/ }),
+    );
+    const nameInput = await nameField.getControl(MatInputHarness);
+    expect(await nameInput?.getValue()).toBe('');
+
+    const toggleGroup = await loader.getHarness(MatButtonToggleGroupHarness);
+    const checked = await toggleGroup.getToggles({ checked: true });
+    expect(await checked[0]?.getText()).toBe('Rotation');
     expect(comp.rotationOrder()).toEqual([user1, user2, user3]);
   });
 
-  it('initializes in edit mode with existing chore properties and rotation order', () => {
+  it('initializes in edit mode with existing chore properties and rotation order', async () => {
     const fixture = setupTestBed({ chore: existingChore, members: mockMembers });
     const comp = fixture.componentInstance;
 
     expect(comp.dialogTitle()).toBe('Edit Chore');
-    expect(comp.choreName()).toBe('Clean kitchen');
-    expect(comp.recurrencePreset()).toBe('biweekly');
-    expect(comp.interval()).toBe(2);
-    expect(comp.assignmentMode()).toBe('rotation');
+
+    const nameField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: /Chore Name/ }),
+    );
+    const nameInput = await nameField.getControl(MatInputHarness);
+    expect(await nameInput?.getValue()).toBe('Clean kitchen');
+
+    const recurrenceField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: /Recurrence/ }),
+    );
+    const recurrenceSelect = await recurrenceField.getControl(MatSelectHarness);
+    expect(await recurrenceSelect?.getValueText()).toBe('Bi-weekly');
+
+    const intervalField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: /Every/ }),
+    );
+    const intervalInput = await intervalField.getControl(MatInputHarness);
+    expect(await intervalInput?.getValue()).toBe('2');
+
     expect(comp.rotationOrder()).toEqual([user2, user1]);
   });
 
@@ -149,9 +185,18 @@ describe('ChoreFormDialogComponent', () => {
     expect(rows[2]?.textContent).not.toContain('Up Next');
   });
 
-  it('prevents duplicate member assignment and shows inline rotationDuplicateMessage', () => {
+  it('prevents duplicate member assignment and shows inline rotationDuplicateMessage', async () => {
     const fixture = setupTestBed({ members: mockMembers });
     const comp = fixture.componentInstance;
+
+    const addMemberField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: /Add member to rotation/ }),
+    );
+    const addMemberSelect = await addMemberField.getControl(MatSelectHarness);
+    await addMemberSelect?.open();
+    const options = await rootLoader.getAllHarnesses(MatOptionHarness);
+    expect(await options[0]?.isDisabled()).toBe(true);
+    await addMemberSelect?.close();
 
     comp.addMemberToRotation(user1);
     fixture.detectChanges();
@@ -164,8 +209,7 @@ describe('ChoreFormDialogComponent', () => {
   });
 
   it('submits createChore with validated rotationOrderSchema payload and closes dialog', async () => {
-    const fixture = setupTestBed({ members: mockMembers });
-    const comp = fixture.componentInstance;
+    setupTestBed({ members: mockMembers });
 
     const savedDetail: ChoreDetail = {
       ...existingChore,
@@ -177,12 +221,34 @@ describe('ChoreFormDialogComponent', () => {
     };
     mockChoresService.createChore.mockResolvedValue(savedDetail);
 
-    comp.choreName.set('Mop floors');
-    comp.anchorDate.set('2026-12-03');
-    comp.recurrencePreset.set('week');
-    comp.interval.set(1);
+    const nameField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: /Chore Name/ }),
+    );
+    await (await nameField.getControl(MatInputHarness))?.setValue('Mop floors');
 
-    await comp.onSubmit();
+    const recurrenceField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: /Recurrence/ }),
+    );
+    const recurrenceSelect = await recurrenceField.getControl(MatSelectHarness);
+    await recurrenceSelect?.open();
+    const options = await rootLoader.getAllHarnesses(MatOptionHarness);
+    const texts = await Promise.all(options.map((o) => o.getText()));
+    const weeklyIdx = texts.findIndex((t) => t.includes('Weekly'));
+    await options[weeklyIdx]?.click();
+
+    const intervalField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: /Every/ }),
+    );
+    await (await intervalField.getControl(MatInputHarness))?.setValue('1');
+
+    const startDateField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: /Start Date/ }),
+    );
+    await (await startDateField.getControl(MatInputHarness))?.setValue('2026-12-03');
+
+    const saveBtn = await loader.getHarness(MatButtonHarness.with({ text: 'Save Chore' }));
+    await saveBtn.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(mockChoresService.createChore).toHaveBeenCalledWith({
       name: 'Mop floors',

@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { QueryClient } from '@tanstack/angular-query';
 import { signal } from '@angular/core';
@@ -6,11 +6,16 @@ import { WebPushService } from './web-push.service';
 import { ApiClientService } from '../../../core/api/api-client.service';
 import { ActiveHouseholdService } from '../../../core/household/active-household.service';
 import { queryKeys } from '../../../../lib/api/keys';
+import {
+  installNotificationMocks,
+  type NotificationMockHandle,
+} from '../../../testing/browser-apis.mock';
 
 describe('WebPushService', () => {
   let service: WebPushService;
   let queryClient: QueryClient;
   let invalidateSpy: ReturnType<typeof vi.spyOn>;
+  let notifMocks: NotificationMockHandle;
   const activeHouseholdIdSignal = signal<string | null>('11111111-1111-4111-8111-111111111111');
   let mockApiClient: {
     get: ReturnType<typeof vi.fn>;
@@ -18,11 +23,9 @@ describe('WebPushService', () => {
     request: ReturnType<typeof vi.fn>;
   };
 
-  const originalNotification = globalThis.Notification;
-  const originalPushManager = (globalThis as { PushManager?: unknown }).PushManager;
-  const originalServiceWorker = navigator.serviceWorker;
-
   beforeEach(() => {
+    notifMocks = installNotificationMocks({ permission: 'granted', supported: true });
+
     mockApiClient = {
       get: vi.fn(),
       post: vi.fn().mockResolvedValue(undefined),
@@ -37,42 +40,6 @@ describe('WebPushService', () => {
       defaultOptions: { queries: { retry: false } },
     });
     invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
-
-    Object.defineProperty(globalThis, 'Notification', {
-      value: {
-        permission: 'granted',
-        requestPermission: vi.fn().mockResolvedValue('granted'),
-      },
-      configurable: true,
-      writable: true,
-    });
-
-    Object.defineProperty(globalThis, 'PushManager', {
-      value: () => undefined,
-      configurable: true,
-      writable: true,
-    });
-
-    Object.defineProperty(navigator, 'serviceWorker', {
-      value: {
-        ready: Promise.resolve({
-          pushManager: {
-            subscribe: vi.fn().mockResolvedValue({
-              toJSON: () => ({
-                endpoint: 'https://push.example.com/sub/123',
-                keys: {
-                  p256dh:
-                    'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8',
-                  auth: 'tBHItJI5svbpez7KI4CCXg',
-                },
-              }),
-            }),
-          },
-        }),
-      },
-      configurable: true,
-      writable: true,
-    });
 
     TestBed.configureTestingModule({
       providers: [
@@ -92,22 +59,8 @@ describe('WebPushService', () => {
   });
 
   afterEach(() => {
+    notifMocks.restore();
     vi.restoreAllMocks();
-    Object.defineProperty(globalThis, 'Notification', {
-      value: originalNotification,
-      configurable: true,
-      writable: true,
-    });
-    Object.defineProperty(globalThis, 'PushManager', {
-      value: originalPushManager,
-      configurable: true,
-      writable: true,
-    });
-    Object.defineProperty(navigator, 'serviceWorker', {
-      value: originalServiceWorker,
-      configurable: true,
-      writable: true,
-    });
   });
 
   it('detects granted push permission when browser supports PushManager', () => {
@@ -116,8 +69,8 @@ describe('WebPushService', () => {
   });
 
   it('detects unsupported status when PushManager is unavailable', () => {
-    // Remove PushManager from window
-    Reflect.deleteProperty(globalThis, 'PushManager');
+    notifMocks.restore();
+    notifMocks = installNotificationMocks({ supported: false });
     expect(service.isPushSupported()).toBe(false);
     expect(service.refreshPermissionStatus()).toBe('unsupported');
   });
@@ -125,6 +78,7 @@ describe('WebPushService', () => {
   it('subscribes to push via serviceWorker.ready and posts validated subscription', async () => {
     const sub = await service.subscribeToPush('VAPID-PUBLIC-KEY');
     expect(sub).toBeTruthy();
+    expect(notifMocks.subscribeMock).toHaveBeenCalledTimes(1);
     expect(mockApiClient.post).toHaveBeenCalledWith('/api/users/me/push-subscriptions', {
       endpoint: 'https://push.example.com/sub/123',
       keys: {

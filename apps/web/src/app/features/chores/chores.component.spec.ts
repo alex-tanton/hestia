@@ -1,10 +1,17 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { vi } from 'vitest';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { signal, provideAppInitializer, inject } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import type { HarnessLoader } from '@angular/cdk/testing';
+import { MatCardHarness } from '@angular/material/card/testing';
+import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
+import { MatChipHarness } from '@angular/material/chips/testing';
+import { MatExpansionPanelHarness } from '@angular/material/expansion/testing';
+import { MatTabGroupHarness } from '@angular/material/tabs/testing';
 import type { Errand, Member } from '@hestia/shared';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
 import { ChoresComponent } from './chores.component';
@@ -109,6 +116,7 @@ describe('ChoresComponent', () => {
   let navigateSpy: ReturnType<typeof vi.spyOn>;
   let router: Router;
   let fixture: ComponentFixture<ChoresComponent>;
+  let loader: HarnessLoader;
 
   beforeEach(async () => {
     queryParamsMock = createQueryParamMock({});
@@ -161,16 +169,18 @@ describe('ChoresComponent', () => {
 
     fixture = TestBed.createComponent(ChoresComponent);
     fixture.detectChanges();
+    loader = TestbedHarnessEnvironment.loader(fixture);
   });
 
-  it('synchronizes primary tabs with ?tab query parameter', () => {
-    expect(fixture.componentInstance.selectedTabIndex()).toBe(0);
+  it('synchronizes primary tabs with ?tab query parameter', async () => {
+    const tabGroup = await loader.getHarness(MatTabGroupHarness);
+    expect(await (await tabGroup.getSelectedTab()).getLabel()).toBe('Recurring Chores');
 
     queryParamsMock.next({ tab: 'errands' });
     fixture.detectChanges();
-    expect(fixture.componentInstance.selectedTabIndex()).toBe(1);
+    expect(await (await tabGroup.getSelectedTab()).getLabel()).toBe('Errands');
 
-    fixture.componentInstance.onTabChange(0);
+    await tabGroup.selectTab({ label: 'Recurring Chores' });
     expect(navigateSpy).toHaveBeenCalledWith([], {
       relativeTo: expect.any(Object) as unknown,
       queryParams: { tab: 'chores' },
@@ -178,9 +188,10 @@ describe('ChoresComponent', () => {
     });
   });
 
-  it('renders Overdue, Today, This Week, and Later sections', () => {
-    const el = fixture.nativeElement as HTMLElement;
-    const text = el.textContent;
+  it('renders Overdue, Today, This Week, and Later sections with assignee chips', async () => {
+    const tabGroup = await loader.getHarness(MatTabGroupHarness);
+    const activeTab = await tabGroup.getSelectedTab();
+    const text = await activeTab.getTextContent();
 
     expect(text).toContain('Overdue');
     expect(text).toContain('OVERDUE');
@@ -194,36 +205,38 @@ describe('ChoresComponent', () => {
 
     expect(text).toContain('Later');
     expect(text).toContain('Clean oven');
+
+    const chips = await loader.getAllHarnesses(MatChipHarness);
+    expect(chips.length).toBeGreaterThanOrEqual(4);
+    expect(await chips[0]!.getText()).toContain('Alex');
   });
 
-  it('renders celebratory banner when no overdue or today chores exist', () => {
+  it('renders celebratory banner when no overdue or today chores exist', async () => {
     overdueSignal.set([]);
     todaySignal.set([]);
     fixture.detectChanges();
 
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('All chores completed for today');
-  });
-
-  it('renders collapsible Completed (N) accordion with count badge and strikethrough row', () => {
-    const el = fixture.nativeElement as HTMLElement;
-    const panelTitle = el.querySelector('.completed-panel-title');
-    expect(panelTitle?.textContent).toContain('Completed (1)');
-
-    const completedPanel = el.querySelector('.completed-panel');
-    expect(completedPanel?.textContent).toContain('Water plants');
-    expect(completedPanel?.querySelector('.text-strikethrough')).not.toBeNull();
-  });
-
-  it('triggers completeChore mutation when chore row checkbox is toggled', () => {
-    const el = fixture.nativeElement as HTMLElement;
-    const checkboxInput = el.querySelector<HTMLInputElement>(
-      'section[aria-label="Today chores"] input[type="checkbox"]',
+    const banner = await loader.getHarness(
+      MatCardHarness.with({ selector: '.celebration-banner' }),
     );
+    expect(await banner.getText()).toContain('All chores completed for today');
+  });
 
-    expect(checkboxInput).not.toBeNull();
-    checkboxInput?.click();
-    fixture.detectChanges();
+  it('renders collapsible Completed (N) accordion with count badge and expands on click', async () => {
+    const panel = await loader.getHarness(MatExpansionPanelHarness);
+    expect(await panel.getTitle()).toContain('Completed (1)');
+    expect(await panel.isExpanded()).toBe(false);
+
+    await panel.expand();
+    expect(await panel.isExpanded()).toBe(true);
+    expect(await panel.getTextContent()).toContain('Water plants');
+  });
+
+  it('triggers completeChore mutation when chore row checkbox is toggled', async () => {
+    const todayCheckbox = await loader.getHarness(
+      MatCheckboxHarness.with({ ancestor: 'section[aria-label="Today chores"]' }),
+    );
+    await todayCheckbox.check();
 
     expect(completeChoreSpy).toHaveBeenCalledWith(todayItem);
   });

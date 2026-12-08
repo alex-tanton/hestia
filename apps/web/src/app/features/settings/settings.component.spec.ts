@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { vi } from 'vitest';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -8,6 +8,16 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { MatDialog } from '@angular/material/dialog';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { BreakpointObserver } from '@angular/cdk/layout';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import type { HarnessLoader } from '@angular/cdk/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatCardHarness } from '@angular/material/card/testing';
+import { MatChipHarness } from '@angular/material/chips/testing';
+import { MatOptionHarness } from '@angular/material/core/testing';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
+import { MatInputHarness } from '@angular/material/input/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
+import { MatSlideToggleHarness } from '@angular/material/slide-toggle/testing';
 import {
   notificationTypes,
   type CreatedInvite,
@@ -23,6 +33,10 @@ import { SettingsService } from './services/settings.service';
 import { WebPushService, type PushPermissionStatus } from './services/web-push.service';
 import { SnackbarService } from '../../core/feedback/snackbar.service';
 import { ActiveHouseholdService } from '../../core/household/active-household.service';
+import {
+  createMockBreakpointObserver,
+  type MockBreakpointController,
+} from '../../testing/breakpoint.mock';
 import { MemberInviteDialogComponent } from './components/member-invite-dialog.component';
 import {
   DangerZoneDialogComponent,
@@ -31,7 +45,9 @@ import {
 
 describe('SettingsComponent', () => {
   let fixture: ComponentFixture<SettingsComponent>;
-  let component: SettingsComponent;
+  let loader: HarnessLoader;
+  let rootLoader: HarnessLoader;
+  let breakpointMock: MockBreakpointController;
 
   const hhId = '11111111-1111-4111-8111-111111111111';
 
@@ -120,12 +136,9 @@ describe('SettingsComponent', () => {
     open: ReturnType<typeof vi.fn>;
   };
 
-  let mockBreakpointObserver: {
-    isMatched: ReturnType<typeof vi.fn>;
-  };
-
   beforeEach(async () => {
     permissionStatusSignal.set('granted');
+    breakpointMock = createMockBreakpointObserver('desktop');
 
     mockSettingsService = {
       getHouseholdProfileQuery: vi.fn(() => ({
@@ -199,10 +212,6 @@ describe('SettingsComponent', () => {
       open: vi.fn(),
     };
 
-    mockBreakpointObserver = {
-      isMatched: vi.fn().mockReturnValue(false),
-    };
-
     await TestBed.configureTestingModule({
       imports: [SettingsComponent],
       providers: [
@@ -220,77 +229,106 @@ describe('SettingsComponent', () => {
         { provide: SnackbarService, useValue: mockSnackbar },
         { provide: MatDialog, useValue: mockDialog },
         { provide: MatBottomSheet, useValue: mockBottomSheet },
-        { provide: BreakpointObserver, useValue: mockBreakpointObserver },
+        { provide: BreakpointObserver, useValue: breakpointMock },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(SettingsComponent);
-    component = fixture.componentInstance;
     fixture.detectChanges();
+    loader = TestbedHarnessEnvironment.loader(fixture);
+    rootLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('renders 5 categorized surface cards with single-h1 Household Settings title', () => {
-    const el = fixture.nativeElement as HTMLElement;
-    const h1 = el.querySelector('h1');
+  it('renders 5 categorized surface cards with single-h1 Household Settings title', async () => {
+    const h1 = (fixture.nativeElement as HTMLElement).querySelector('h1');
     expect(h1?.textContent).toContain('Household Settings');
 
-    expect(el.querySelector('[data-testid="card-household-profile"]')).toBeTruthy();
-    expect(el.querySelector('[data-testid="card-favorite-stores"]')).toBeTruthy();
-    expect(el.querySelector('[data-testid="card-push-notifications"]')).toBeTruthy();
-    expect(el.querySelector('[data-testid="card-members-invites"]')).toBeTruthy();
-    expect(el.querySelector('[data-testid="card-danger-zone"]')).toBeTruthy();
+    const cards = await loader.getAllHarnesses(MatCardHarness);
+    expect(cards.length).toBe(5);
+    expect(await cards[0]!.getTitleText()).toBe('Household Profile');
+    expect(await cards[1]!.getTitleText()).toBe('Favorite Stores');
+    expect(await cards[2]!.getTitleText()).toBe('Push Notifications');
+    expect(await cards[3]!.getTitleText()).toBe('Members & Invites');
+    expect(await cards[4]!.getTitleText()).toBe('Danger Zone');
   });
 
-  it('renders push status banner and all 7 notification preference toggles', () => {
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Push active on this device');
-    expect(el.textContent).toContain('Send Test Notification');
+  it('updates timezone via MatSelectHarness and saves household profile', async () => {
+    const tzField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Timezone' }),
+    );
+    const tzSelect = await tzField.getControl(MatSelectHarness);
+    await tzSelect?.open();
+    const options = await rootLoader.getAllHarnesses(MatOptionHarness);
+    const texts = await Promise.all(options.map((o) => o.getText()));
+    const utcIdx = texts.findIndex((t) => t === 'UTC');
+    await options[utcIdx]?.click();
 
-    const toggles = el.querySelectorAll('mat-slide-toggle');
+    const saveBtn = await loader.getHarness(
+      MatButtonHarness.with({ text: 'Save Household Settings' }),
+    );
+    await saveBtn.click();
+
+    expect(mockSettingsService.updateHouseholdProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ timezone: 'UTC' }),
+    );
+  });
+
+  it('renders push status banner and all 7 notification preference toggles', async () => {
+    const pushCard = await loader.getHarness(
+      MatCardHarness.with({ selector: '[data-testid="card-push-notifications"]' }),
+    );
+    expect(await pushCard.getText()).toContain('Push active on this device');
+    expect(await pushCard.getText()).toContain('Send Test Notification');
+
+    const toggles = await loader.getAllHarnesses(MatSlideToggleHarness);
     expect(toggles.length).toBe(7);
 
     permissionStatusSignal.set('denied');
     fixture.detectChanges();
-    expect(el.textContent).toContain('Push disabled in browser settings');
+    expect(await pushCard.getText()).toContain('Push disabled in browser settings');
   });
 
   it('triggers WebPushService preference update when a slide toggle changes', async () => {
-    const el = fixture.nativeElement as HTMLElement;
-    const toggleButton = el.querySelector<HTMLButtonElement>(
-      'button[role="switch"][aria-label="Toggle notifications for Chore due alerts"]',
-    );
-    const toggleFallback = el.querySelector<HTMLElement>(
-      '[aria-label="Toggle notifications for Chore due alerts"]',
-    );
+    const toggles = await loader.getAllHarnesses(MatSlideToggleHarness);
+    const labels = await Promise.all(toggles.map((t) => t.getAriaLabel()));
+    const choreIdx = labels.findIndex((l) => l === 'Toggle notifications for Chore due alerts');
+    expect(choreIdx).toBeGreaterThanOrEqual(0);
 
-    const target = toggleButton ?? toggleFallback;
-    expect(target).toBeTruthy();
-    target?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await toggles[choreIdx]!.toggle();
 
     expect(mockWebPushService.updateNotificationPreference).toHaveBeenCalledWith('chore_due', true);
   });
 
-  it('displays member roster with role chips and opens invite modal on Invite Member click', () => {
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Alex Rivera');
-    expect(el.textContent).toContain('Admin');
-    expect(el.textContent).toContain('Jordan Lee');
-    expect(el.textContent).toContain('Member');
+  it('displays member roster with role chips and opens responsive invite modal', async () => {
+    const membersCard = await loader.getHarness(
+      MatCardHarness.with({ selector: '[data-testid="card-members-invites"]' }),
+    );
+    const cardText = await membersCard.getText();
+    expect(cardText).toContain('Alex Rivera');
+    expect(cardText).toContain('Jordan Lee');
 
-    component.openInviteModal();
+    const chips = await loader.getAllHarnesses(MatChipHarness);
+    const chipTexts = await Promise.all(chips.map((c) => c.getText()));
+    expect(chipTexts).toContain('Admin');
+    expect(chipTexts).toContain('Member');
+
+    const inviteBtn = await membersCard.getHarness(
+      MatButtonHarness.with({ text: 'Invite Member' }),
+    );
+    expect(await inviteBtn.isDisabled()).toBe(false);
+
+    fixture.componentInstance.openInviteModal();
     expect(mockDialog.open).toHaveBeenCalledWith(
       MemberInviteDialogComponent,
       expect.objectContaining({ width: '560px' }),
     );
 
-    mockBreakpointObserver.isMatched.mockReturnValue(true);
-    component.openInviteModal();
+    breakpointMock.setMatches('mobile');
+    fixture.componentInstance.openInviteModal();
     expect(mockBottomSheet.open).toHaveBeenCalledWith(MemberInviteDialogComponent);
   });
 
@@ -306,14 +344,19 @@ describe('SettingsComponent', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     inviteFixture.detectChanges();
 
-    const inviteEl = inviteFixture.nativeElement as HTMLElement;
-    expect(inviteEl.textContent).toContain('ABCD2345');
-
-    const copyCodeBtn = inviteEl.querySelector<HTMLButtonElement>(
-      'button[aria-label="Copy household invite code to clipboard"]',
+    const inviteLoader = TestbedHarnessEnvironment.loader(inviteFixture);
+    const linkField = await inviteLoader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Invite Link' }),
     );
-    expect(copyCodeBtn).toBeTruthy();
-    copyCodeBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const linkInput = await linkField.getControl(MatInputHarness);
+    expect(await linkInput?.getValue()).toBe('https://hestia.aberrance.app/join/ABCD2345');
+
+    const copyCodeBtn = await inviteLoader.getHarness(
+      MatButtonHarness.with({
+        selector: 'button[aria-label="Copy household invite code to clipboard"]',
+      }),
+    );
+    await copyCodeBtn.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(writeTextMock).toHaveBeenCalledWith('ABCD2345');
@@ -322,8 +365,9 @@ describe('SettingsComponent', () => {
     );
   });
 
-  it('opens DangerZoneDialogComponent when Leave or Delete Household is clicked', () => {
-    component.confirmLeaveHousehold();
+  it('opens DangerZoneDialogComponent when Leave or Delete Household is clicked', async () => {
+    const leaveBtn = await loader.getHarness(MatButtonHarness.with({ text: 'Leave Household' }));
+    await leaveBtn.click();
     const leaveCall = mockDialog.open.mock.calls[0] as
       [unknown, { data: DangerZoneDialogData }] | undefined;
     expect(leaveCall?.[0]).toBe(DangerZoneDialogComponent);
@@ -331,7 +375,8 @@ describe('SettingsComponent', () => {
     expect(leaveCall?.[1].data.confirmLabel).toBe('Leave Household');
     expect(leaveCall?.[1].data.isDestructive).toBe(true);
 
-    component.confirmDeleteHousehold();
+    const deleteBtn = await loader.getHarness(MatButtonHarness.with({ text: 'Delete Household' }));
+    await deleteBtn.click();
     const deleteCall = mockDialog.open.mock.calls[1] as
       [unknown, { data: DangerZoneDialogData }] | undefined;
     expect(deleteCall?.[0]).toBe(DangerZoneDialogComponent);
