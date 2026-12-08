@@ -1,10 +1,16 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal, provideAppInitializer, inject } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import type { HarnessLoader } from '@angular/cdk/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatCardHarness } from '@angular/material/card/testing';
+import { MatChipHarness } from '@angular/material/chips/testing';
+import { MatListItemHarness } from '@angular/material/list/testing';
 import { BillDetailComponent } from './bill-detail.component';
 import { BillsService } from '../services/bills.service';
 import { registerMaterialSymbols } from '../../../core/icons/icon-registry';
@@ -13,6 +19,7 @@ import type { BillDetail } from '@hestia/shared';
 describe('BillDetailComponent', () => {
   let fixture: ComponentFixture<BillDetailComponent>;
   let component: BillDetailComponent;
+  let loader: HarnessLoader;
   let router: Router;
   let navigateSpy: ReturnType<typeof vi.spyOn>;
 
@@ -118,45 +125,55 @@ describe('BillDetailComponent', () => {
     fixture = TestBed.createComponent(BillDetailComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+    loader = TestbedHarnessEnvironment.loader(fixture);
   });
 
-  it('hydrates billId from route paramMap and renders overview card', () => {
+  it('hydrates billId from route paramMap and renders overview card', async () => {
     expect(component.billId()).toBe(billId);
     expect(mockBillsService.getBillDetailQuery).toHaveBeenCalled();
 
-    const text = (fixture.nativeElement as HTMLElement).textContent;
-    expect(text).toContain('Electric Utility');
-    expect(text).toContain('$125.50');
-    expect(text).toContain('Monthly');
-    expect(text).toContain('Autopay On');
+    const overviewCard = await loader.getHarness(
+      MatCardHarness.with({ selector: '.overview-card' }),
+    );
+    const cardText = await overviewCard.getText();
+    expect(cardText).toContain('Electric Utility');
+    expect(cardText).toContain('$125.50');
+
+    const chips = await loader.getAllHarnesses(MatChipHarness);
+    const chipTexts = await Promise.all(chips.map((c) => c.getText()));
+    expect(chipTexts).toContain('Monthly');
+    expect(chipTexts).toContain('Autopay On');
   });
 
-  it('sorts chronological payment history newest first with check_circle badges', () => {
-    const rows = (fixture.nativeElement as HTMLElement).querySelectorAll('.payment-row');
-    expect(rows.length).toBe(2);
+  it('sorts chronological payment history newest first with check_circle badges', async () => {
+    const items = await loader.getAllHarnesses(
+      MatListItemHarness.with({ selector: '.payment-row' }),
+    );
+    expect(items.length).toBe(2);
 
-    const firstText = rows[0]?.textContent ?? '';
-    const secondText = rows[1]?.textContent ?? '';
+    const firstText = await items[0]!.getFullText();
+    const secondText = await items[1]!.getFullText();
     expect(firstText).toContain('2026-11-16');
     expect(firstText).toContain('Manual');
     expect(secondText).toContain('2026-10-15');
     expect(secondText).toContain('Autopay');
   });
 
-  it('renders empty guidance copy when no payments have been recorded', () => {
+  it('renders empty guidance copy when no payments have been recorded', async () => {
     detailDataSignal.set({ ...mockBillDetail, payments: [] });
     fixture.detectChanges();
 
-    const text = (fixture.nativeElement as HTMLElement).textContent;
-    expect(text).toContain('No payments recorded yet');
+    const emptyCard = await loader.getHarness(
+      MatCardHarness.with({ selector: '.empty-history-card' }),
+    );
+    expect(await emptyCard.getText()).toContain('No payments recorded yet');
   });
 
-  it('navigates back to /bills when back button is clicked', () => {
-    const backBtn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
-      'button[aria-label="Back to bills"]',
+  it('navigates back to /bills when back button is clicked', async () => {
+    const backBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: 'button[aria-label="Back to bills"]' }),
     );
-    expect(backBtn).not.toBeNull();
-    backBtn?.click();
+    await backBtn.click();
     expect(navigateSpy).toHaveBeenCalledWith(['/bills']);
   });
 });

@@ -1,10 +1,18 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal, provideAppInitializer, inject } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import type { HarnessLoader } from '@angular/cdk/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatCardHarness } from '@angular/material/card/testing';
+import { MatDialogHarness } from '@angular/material/dialog/testing';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
+import { MatInputHarness } from '@angular/material/input/testing';
+import { MatMenuHarness } from '@angular/material/menu/testing';
 import { BillsComponent } from './bills.component';
 import { BillsService } from './services/bills.service';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
@@ -12,6 +20,8 @@ import type { Bill } from '@hestia/shared';
 
 describe('BillsComponent', () => {
   let fixture: ComponentFixture<BillsComponent>;
+  let loader: HarnessLoader;
+  let rootLoader: HarnessLoader;
 
   const hhId = '11111111-1111-4111-8111-111111111111';
   const userId = '22222222-2222-4222-8222-222222222222';
@@ -97,6 +107,7 @@ describe('BillsComponent', () => {
     isFetchingSignal.set(false);
     isErrorSignal.set(false);
     mockBillsService.markBillPaid.mockClear();
+    mockBillsService.recordCustomPayment.mockClear();
 
     await TestBed.configureTestingModule({
       imports: [BillsComponent],
@@ -112,43 +123,78 @@ describe('BillsComponent', () => {
 
     fixture = TestBed.createComponent(BillsComponent);
     fixture.detectChanges();
+    loader = TestbedHarnessEnvironment.loader(fixture);
+    rootLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
   });
 
-  it('renders spend summary hero card with formatted monthly and upcoming totals', () => {
-    const text = (fixture.nativeElement as HTMLElement).textContent;
+  it('renders spend summary hero card with formatted monthly and upcoming totals', async () => {
+    const cards = await loader.getAllHarnesses(MatCardHarness);
+    const heroCard = cards[0];
+    expect(heroCard).toBeDefined();
+    const text = await heroCard!.getText();
     expect(text).toContain('$1,450.00 /mo');
     expect(text).toContain('$342.50 due soon across 1 bill');
   });
 
-  it('renders overdue section only when overdue bills exist', () => {
-    let overdueSection = (fixture.nativeElement as HTMLElement).querySelector('.overdue-section');
-    expect(overdueSection).not.toBeNull();
-    expect(overdueSection?.textContent).toContain('1 OVERDUE');
+  it('renders overdue section only when overdue bills exist', async () => {
+    let overdueCards = await loader.getAllHarnesses(
+      MatCardHarness.with({ selector: '.overdue-card' }),
+    );
+    expect(overdueCards.length).toBe(1);
+    expect(await overdueCards[0]?.getText()).toContain('Water Utility');
 
     overdueSignal.set([]);
     fixture.detectChanges();
 
-    overdueSection = (fixture.nativeElement as HTMLElement).querySelector('.overdue-section');
-    expect(overdueSection).toBeNull();
+    overdueCards = await loader.getAllHarnesses(MatCardHarness.with({ selector: '.overdue-card' }));
+    expect(overdueCards.length).toBe(0);
   });
 
-  it('invokes markBillPaid when 1-tap Mark Paid button is clicked', () => {
-    const markPaidBtn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
-      '.mark-paid-btn',
+  it('invokes markBillPaid when 1-tap Mark Paid button is clicked', async () => {
+    const markPaidBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.mark-paid-btn' }),
     );
-    expect(markPaidBtn).not.toBeNull();
-    markPaidBtn?.click();
+    await markPaidBtn.click();
 
     expect(mockBillsService.markBillPaid).toHaveBeenCalledWith(overdueBill);
   });
 
-  it('renders calm empty state when no bills or subscriptions exist', () => {
+  it('opens custom payment dialog from bill menu and submits parsed dollar amount', async () => {
+    const menu = await loader.getHarness(MatMenuHarness);
+    await menu.open();
+    await menu.clickItem({ text: 'Record Custom Payment' });
+
+    const dialog = await rootLoader.getHarness(MatDialogHarness);
+    expect(await dialog.getTitleText()).toBe('Record Custom Payment');
+
+    const amountField = await dialog.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Amount Paid' }),
+    );
+    const amountInput = await amountField.getControl(MatInputHarness);
+    await amountInput?.setValue('70.25');
+
+    const submitBtn = await dialog.getHarness(
+      MatButtonHarness.with({ text: 'Record Custom Payment' }),
+    );
+    await submitBtn.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(mockBillsService.recordCustomPayment).toHaveBeenCalledWith(
+      overdueBill.id,
+      '70.25',
+      expect.any(String),
+    );
+  });
+
+  it('renders calm empty state when no bills or subscriptions exist', async () => {
     overdueSignal.set([]);
     upcomingSignal.set([]);
     subscriptionsSignal.set([]);
     fixture.detectChanges();
 
-    const text = (fixture.nativeElement as HTMLElement).textContent;
-    expect(text).toContain('No upcoming bills or subscriptions');
+    const emptyCard = await loader.getHarness(
+      MatCardHarness.with({ selector: '.empty-bills-card' }),
+    );
+    expect(await emptyCard.getText()).toContain('No upcoming bills or subscriptions');
   });
 });
