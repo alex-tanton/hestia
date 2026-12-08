@@ -58,6 +58,7 @@ afterEach(() => {
   consoleErrorSpy = null;
   consoleWarnSpy?.mockRestore();
   consoleWarnSpy = null;
+  getTestBed().resetTestingModule();
 
   if (capturedRuntimeErrors.length > 0) {
     const errors = [...capturedRuntimeErrors];

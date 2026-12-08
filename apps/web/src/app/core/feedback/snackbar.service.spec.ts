@@ -1,151 +1,118 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
-import { TestBed } from '@angular/core/testing';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Component } from '@angular/core';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { type HarnessLoader } from '@angular/cdk/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatSnackBarHarness } from '@angular/material/snack-bar/testing';
+import { expect, vi } from 'vitest';
 import { SnackbarService } from './snackbar.service';
 
-interface MockObservable {
-  subscribe: (next: () => void) => { unsubscribe: () => void };
-  next: () => void;
-}
-
-function createMockObservable(): MockObservable {
-  const subscribers: (() => void)[] = [];
-  return {
-    subscribe(next) {
-      subscribers.push(next);
-      return {
-        unsubscribe() {
-          const idx = subscribers.indexOf(next);
-          if (idx !== -1) subscribers.splice(idx, 1);
-        },
-      };
-    },
-    next() {
-      for (const sub of [...subscribers]) {
-        sub();
-      }
-    },
-  };
+@Component({
+  standalone: true,
+  template: '',
+})
+class SnackbarHostComponent {
+  readonly host = true;
 }
 
 describe('SnackbarService', () => {
   let service: SnackbarService;
-  let snackBarMock: { open: ReturnType<typeof vi.fn> };
-  let actionEmitter: MockObservable;
-  let dismissedEmitter: MockObservable;
+  let fixture: ComponentFixture<SnackbarHostComponent>;
+  let rootLoader: HarnessLoader;
 
   beforeEach(() => {
-    actionEmitter = createMockObservable();
-    dismissedEmitter = createMockObservable();
-
-    snackBarMock = {
-      open: vi.fn(() => ({
-        onAction: () => actionEmitter,
-        afterDismissed: () => dismissedEmitter,
-        dismiss: () => {
-          dismissedEmitter.next();
-        },
-      })),
-    };
-
     TestBed.configureTestingModule({
-      providers: [SnackbarService, { provide: MatSnackBar, useValue: snackBarMock }],
+      imports: [SnackbarHostComponent, MatSnackBarModule],
+      providers: [provideNoopAnimations(), SnackbarService],
     });
+
+    fixture = TestBed.createComponent(SnackbarHostComponent);
+    fixture.detectChanges();
+    rootLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
     service = TestBed.inject(SnackbarService);
   });
 
-  it('displays transient notifications with default 4000ms duration per D-16', () => {
+  afterEach(() => {
+    (service as unknown as { queue: unknown[] }).queue.length = 0;
+    service.dismiss();
+  });
+
+  it('uses default 4000ms duration when duration is omitted per D-16', () => {
+    const snackBar = TestBed.inject(MatSnackBar);
+    const openSpy = vi.spyOn(snackBar, 'open');
+
     service.show('Item added to shopping list');
 
-    expect(snackBarMock.open).toHaveBeenCalledTimes(1);
-    expect(snackBarMock.open).toHaveBeenCalledWith('Item added to shopping list', undefined, {
+    expect(openSpy).toHaveBeenCalledWith('Item added to shopping list', undefined, {
       duration: 4000,
       horizontalPosition: 'center',
       verticalPosition: 'bottom',
     });
   });
 
-  it('enforces single-slot serialization by queuing subsequent toasts until previous dismisses (NAV-03)', () => {
-    service.show('First notification');
-    service.show('Second notification');
+  it('displays transient notifications via MatSnackBarHarness per D-16', async () => {
+    service.show('Item added to shopping list', 0);
+    fixture.detectChanges();
 
-    // Only first toast opened immediately
-    expect(snackBarMock.open).toHaveBeenCalledTimes(1);
-    expect(snackBarMock.open).toHaveBeenCalledWith(
-      'First notification',
-      undefined,
-      expect.any(Object),
-    );
-
-    // Dismiss first toast
-    dismissedEmitter.next();
-
-    // Now second toast is processed
-    expect(snackBarMock.open).toHaveBeenCalledTimes(2);
-    expect(snackBarMock.open).toHaveBeenLastCalledWith(
-      'Second notification',
-      undefined,
-      expect.any(Object),
-    );
+    const snackBar = await rootLoader.getHarness(MatSnackBarHarness);
+    expect(await snackBar.getMessage()).toBe('Item added to shopping list');
+    expect(await snackBar.hasAction()).toBe(false);
   });
 
-  it('prioritizes Undo action notifications to front of queue with duration 0 (indefinite hold) (D-16)', () => {
-    service.show('Initial toast');
-    service.show('Queued toast 1');
-    service.show('Queued toast 2');
+  it('enforces single-slot FIFO serialization by queuing subsequent toasts until previous dismisses (NAV-03)', async () => {
+    service.show('First notification', 0);
+    service.show('Second notification', 0);
+    fixture.detectChanges();
+
+    const firstSnackBar = await rootLoader.getHarness(MatSnackBarHarness);
+    expect(await firstSnackBar.getMessage()).toBe('First notification');
+
+    service.dismiss();
+    fixture.detectChanges();
+
+    const secondSnackBar = await rootLoader.getHarness(MatSnackBarHarness);
+    expect(await secondSnackBar.getMessage()).toBe('Second notification');
+  });
+
+  it('prioritizes Undo action notifications to front of queue and invokes callback on action (D-16)', async () => {
+    service.show('Initial toast', 0);
+    service.show('Queued toast 1', 0);
 
     const onUndo = vi.fn();
     service.showUndo('Item removed', onUndo);
+    fixture.detectChanges();
 
-    // Initial toast is showing
-    expect(snackBarMock.open).toHaveBeenCalledTimes(1);
-
-    // Dismiss initial toast -> prioritized Undo toast pops next, ahead of Queued toast 1
-    dismissedEmitter.next();
-
-    expect(snackBarMock.open).toHaveBeenCalledTimes(2);
-    expect(snackBarMock.open).toHaveBeenLastCalledWith('Item removed', 'Undo', {
-      duration: 0,
-      horizontalPosition: 'center',
-      verticalPosition: 'bottom',
-    });
-  });
-
-  it('executes onAction callback when user interacts with Undo button', () => {
-    const onUndo = vi.fn();
-    service.showUndo('Pantry item deleted', onUndo);
-
-    expect(onUndo).not.toHaveBeenCalled();
-
-    // Trigger action
-    actionEmitter.next();
-
-    expect(onUndo).toHaveBeenCalledTimes(1);
-  });
-
-  it('supports explicit dismiss() to close current toast and dequeue next', () => {
-    service.show('Toast A');
-    service.show('Toast B');
-
-    expect(snackBarMock.open).toHaveBeenCalledTimes(1);
+    const initialSnackBar = await rootLoader.getHarness(MatSnackBarHarness);
+    expect(await initialSnackBar.getMessage()).toBe('Initial toast');
 
     service.dismiss();
+    fixture.detectChanges();
 
-    expect(snackBarMock.open).toHaveBeenCalledTimes(2);
-    expect(snackBarMock.open).toHaveBeenLastCalledWith('Toast B', undefined, expect.any(Object));
+    const undoSnackBar = await rootLoader.getHarness(MatSnackBarHarness);
+    expect(await undoSnackBar.getMessage()).toBe('Item removed');
+    expect(await undoSnackBar.hasAction()).toBe(true);
+    expect(await undoSnackBar.getActionDescription()).toBe('Undo');
+
+    await undoSnackBar.dismissWithAction();
+    expect(onUndo).toHaveBeenCalledTimes(1);
+
+    fixture.detectChanges();
+    const nextSnackBar = await rootLoader.getHarness(MatSnackBarHarness);
+    expect(await nextSnackBar.getMessage()).toBe('Queued toast 1');
   });
 
-  it('caps queue size to 20 items to prevent flood DoS attacks (T-23-02)', () => {
-    // Fill queue with 20 items while 1 is showing
-    service.show('Active toast');
+  it('caps queue size to 20 items to prevent flood DoS attacks (T-23-02)', async () => {
+    service.show('Active toast', 0);
     for (let i = 1; i <= 25; i++) {
-      service.show('Queued toast ' + String(i));
+      service.show('Queued toast ' + String(i), 0);
     }
+    fixture.detectChanges();
 
-    // Dismiss active toast
-    dismissedEmitter.next();
+    service.dismiss();
+    fixture.detectChanges();
 
-    // The queue dropped older transient items to honor max cap
-    expect(snackBarMock.open).toHaveBeenCalledTimes(2);
+    const nextSnackBar = await rootLoader.getHarness(MatSnackBarHarness);
+    expect(await nextSnackBar.getMessage()).toBe('Queued toast 6');
   });
 });

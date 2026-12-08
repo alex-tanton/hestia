@@ -1,7 +1,18 @@
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { inject, provideAppInitializer } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatIconRegistry } from '@angular/material/icon';
+import { MatIconHarness } from '@angular/material/icon/testing';
+import { MatProgressSpinnerHarness } from '@angular/material/progress-spinner/testing';
+import { DomSanitizer } from '@angular/platform-browser';
 import { QueryClient } from '@tanstack/angular-query';
+import { expect, vi } from 'vitest';
 import { OfflineQueueService } from './offline-queue.service';
+import { OfflineStatusSheetComponent } from '../../shell/top-bar/offline-status-sheet.component';
+import { registerMaterialSymbols } from '../icons/icon-registry';
 
 interface MockMutation {
   state: {
@@ -41,7 +52,16 @@ describe('OfflineQueueService', () => {
     };
 
     TestBed.configureTestingModule({
-      providers: [OfflineQueueService, { provide: QueryClient, useValue: mockQueryClient }],
+      imports: [OfflineStatusSheetComponent],
+      providers: [
+        provideNoopAnimations(),
+        OfflineQueueService,
+        { provide: QueryClient, useValue: mockQueryClient },
+        { provide: MatBottomSheetRef, useValue: { dismiss: vi.fn() } },
+        provideAppInitializer(() => {
+          registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
+        }),
+      ],
     });
 
     service = TestBed.inject(OfflineQueueService);
@@ -78,11 +98,9 @@ describe('OfflineQueueService', () => {
     expect(service.syncStatus()).toBe('synced');
     expect(mockQueryClient.resumePausedMutations).toHaveBeenCalledTimes(1);
 
-    // Fast-forward 2999ms: status is still 'synced'
     vi.advanceTimersByTime(2999);
     expect(service.syncStatus()).toBe('synced');
 
-    // Fast-forward 1ms (total 3000ms): transitions to 'idle'
     vi.advanceTimersByTime(1);
     expect(service.syncStatus()).toBe('idle');
   });
@@ -96,7 +114,6 @@ describe('OfflineQueueService', () => {
       { state: { status: 'success' } },
     ];
 
-    // Notify listeners
     for (const listener of mutationListeners) {
       listener();
     }
@@ -114,9 +131,7 @@ describe('OfflineQueueService', () => {
     expect(service.isOnline()).toBe(true);
     expect(service.syncStatus()).toBe('syncing');
 
-    // Complete the triggered async sync
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(0);
     expect(service.syncStatus()).toBe('synced');
 
     vi.advanceTimersByTime(3000);
@@ -128,7 +143,33 @@ describe('OfflineQueueService', () => {
 
     await service.triggerSync();
 
-    // Reverts to idle (when online) or offline
     expect(service.syncStatus()).toBe('idle');
+  });
+
+  it('renders OfflineStatusSheetComponent state transitions via Material harnesses', async () => {
+    vi.useRealTimers();
+    const fixture = TestBed.createComponent(OfflineStatusSheetComponent);
+    fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+
+    service.handleNetworkChange(false);
+    fixture.detectChanges();
+
+    const syncBtn = await loader.getHarness(MatButtonHarness);
+    expect(await syncBtn.isDisabled()).toBe(true);
+    const offlineIcons = await loader.getAllHarnesses(MatIconHarness);
+    expect(await offlineIcons[0]!.getName()).toBe('cloud_off');
+
+    service.isOnline.set(true);
+    service.syncStatus.set('syncing');
+    fixture.detectChanges();
+
+    const spinner = await loader.getHarness(MatProgressSpinnerHarness);
+    expect(await spinner.getMode()).toBe('indeterminate');
+    expect(await syncBtn.isDisabled()).toBe(true);
+
+    service.syncStatus.set('idle');
+    fixture.detectChanges();
+    expect(await syncBtn.isDisabled()).toBe(false);
   });
 });
