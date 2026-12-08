@@ -285,4 +285,19 @@ Plans:
   3. Automated accessibility audits confirm 100% WCAG 2.1 AA compliance across light and dark themes.
   4. Monorepo CI gates (typecheck, lint, test, build) pass cleanly.
 
+**Plans:** 4 plans
+
+Plans:
+**Wave 1**
+- [ ] 28-01-PLAN.md — Unit test hardening tracer, shared mocks, console.error/NG0* guard & Shell/Core/Auth/Dashboard/Lists/Deals Material harnesses (`VERIFY-01`)
+
+**Wave 2** *(blocked on Wave 1)*
+- [ ] 28-02-PLAN.md — Meals/Bills/Chores/Settings Material harnesses, 85/80/80/85 coverage closure & Knip/M3 build ratchets (`VERIFY-01`)
+
+**Wave 3** *(blocked on Wave 2)*
+- [ ] 28-03-PLAN.md — Playwright E2E infrastructure overhaul, legacy spec cleanup & fresh Angular M3 user/security journeys (`VERIFY-02`, `VERIFY-03`)
+
+**Wave 4** *(blocked on Wave 3)*
+- [ ] 28-04-PLAN.md — 4-way WCAG 2.1 AA accessibility matrix, Settings h1 fix & full E2E + CI gate verification (`VERIFY-02`, `VERIFY-03`)
+
 **UI hint**: yes
