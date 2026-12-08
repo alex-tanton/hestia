@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { expect, vi } from 'vitest';
 import * as idb from 'idb-keyval';
 import {
   createCachePersister,
@@ -20,7 +20,7 @@ vi.mock('idb-keyval', () => ({
 
 describe('query-persister', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
   describe('constants & defaults', () => {

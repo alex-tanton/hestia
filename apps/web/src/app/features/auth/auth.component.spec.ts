@@ -1,8 +1,14 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { expect, vi } from 'vitest';
 import { provideAppInitializer, inject, signal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { MatIconRegistry } from '@angular/material/icon';
+import { MatCardHarness } from '@angular/material/card/testing';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
+import { MatInputHarness } from '@angular/material/input/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatProgressSpinnerHarness } from '@angular/material/progress-spinner/testing';
 import { DomSanitizer } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { AuthComponent } from './auth.component';
@@ -10,6 +16,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ActiveHouseholdService } from '../../core/household/active-household.service';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
 import { config } from '../../core/config/config';
+
+const flushPromises = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 describe('AuthComponent', () => {
   let mockAuth: {
@@ -57,87 +65,115 @@ describe('AuthComponent', () => {
     navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
   });
 
-  it('renders centered 440px M3 surface card with email and password inputs (AUTH-01, D-01)', () => {
-    const fixture = TestBed.createComponent(AuthComponent);
-    fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const card = compiled.querySelector('mat-card.auth-card');
-    expect(card).not.toBeNull();
-
-    const emailInput = compiled.querySelector('input[formControlName="email"]');
-    const passwordInput = compiled.querySelector('input[formControlName="password"]');
-    expect(emailInput).not.toBeNull();
-    expect(passwordInput).not.toBeNull();
-
-    const title = compiled.querySelector('.title-text');
-    expect(title).not.toBeNull();
-    expect(title?.textContent).toContain('Sign in to Hestia');
-
-    const submitBtn = compiled.querySelector('button.primary-submit-btn');
-    expect(submitBtn).not.toBeNull();
-    expect(submitBtn?.textContent).toContain('Sign In');
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
-  it('toggles between Sign In and Create Account modes (D-03)', () => {
+  it('renders centered 440px M3 surface card with email and password inputs (AUTH-01, D-01)', async () => {
     const fixture = TestBed.createComponent(AuthComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const toggleBtn = compiled.querySelector<HTMLButtonElement>('button.mode-toggle-btn')!;
-    expect(toggleBtn).not.toBeNull();
-    expect(toggleBtn.textContent).toContain("Don't have an account? Sign up");
+    const card = await loader.getHarness(MatCardHarness.with({ selector: '.auth-card' }));
+    expect(await card.getTitleText()).toContain('Sign in to Hestia');
 
-    // Click toggle to switch to signup mode
-    toggleBtn.click();
+    const emailField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Email address' }),
+    );
+    const passwordField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Password' }),
+    );
+    expect(await emailField.getControl(MatInputHarness)).toBeTruthy();
+    expect(await passwordField.getControl(MatInputHarness)).toBeTruthy();
+
+    const submitBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.primary-submit-btn' }),
+    );
+    expect(await submitBtn.getText()).toContain('Sign In');
+  });
+
+  it('toggles between Sign In and Create Account modes (D-03)', async () => {
+    const fixture = TestBed.createComponent(AuthComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
+    const card = await loader.getHarness(MatCardHarness);
+    const toggleBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.mode-toggle-btn' }),
+    );
+    const submitBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.primary-submit-btn' }),
+    );
+
+    expect(await toggleBtn.getText()).toContain("Don't have an account? Sign up");
+
+    await toggleBtn.click();
     expect(fixture.componentInstance.mode()).toBe('signup');
-    const title = compiled.querySelector('.title-text');
-    expect(title).not.toBeNull();
-    expect(title?.textContent).toContain('Create your account');
+    expect(await card.getTitleText()).toContain('Create your account');
+    expect(await submitBtn.getText()).toContain('Create Account');
+    expect(await toggleBtn.getText()).toContain('Already have an account? Sign in');
 
-    const submitBtn = compiled.querySelector('button.primary-submit-btn');
-    expect(submitBtn).not.toBeNull();
-    expect(submitBtn?.textContent).toContain('Create Account');
-    expect(toggleBtn.textContent).toContain('Already have an account? Sign in');
-
-    // Click toggle to switch back to signin mode
-    toggleBtn.click();
-    fixture.detectChanges();
-
+    await toggleBtn.click();
     expect(fixture.componentInstance.mode()).toBe('signin');
-    expect(title?.textContent).toContain('Sign in to Hestia');
-    expect(submitBtn?.textContent).toContain('Sign In');
+    expect(await card.getTitleText()).toContain('Sign in to Hestia');
+    expect(await submitBtn.getText()).toContain('Sign In');
   });
 
   it('submitting with invalid inputs displays mat-error messages and does not call auth', async () => {
     const fixture = TestBed.createComponent(AuthComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    const form = fixture.componentInstance.authForm;
-    expect(form.valid).toBe(false);
+    expect(fixture.componentInstance.authForm.valid).toBe(false);
 
-    await fixture.componentInstance.submit();
-    fixture.detectChanges();
+    const submitBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.primary-submit-btn' }),
+    );
+    await submitBtn.click();
+    await fixture.whenStable();
 
     expect(mockAuth.signInWithPassword).not.toHaveBeenCalled();
     expect(mockAuth.signUp).not.toHaveBeenCalled();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const errors = compiled.querySelectorAll('mat-error');
-    expect(errors.length).toBeGreaterThanOrEqual(1);
+    const emailField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Email address' }),
+    );
+    const passwordField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Password' }),
+    );
+
+    expect(await emailField.getTextErrors()).toContain('Email is required');
+    expect(await passwordField.getTextErrors()).toContain('Password is required');
+
+    // Invalid email format shows format error
+    const emailInput = await emailField.getControl(MatInputHarness);
+    await emailInput?.setValue('not-an-email');
+    await submitBtn.click();
+    expect(await emailField.getTextErrors()).toContain('Enter a valid email address');
   });
 
   it('submitting with valid credentials calls AuthService.signInWithPassword in signin mode and routes to /dashboard', async () => {
     const fixture = TestBed.createComponent(AuthComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    fixture.componentInstance.authForm.controls.email.setValue('user@example.com');
-    fixture.componentInstance.authForm.controls.password.setValue('Secret123!');
-    fixture.detectChanges();
+    const emailField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Email address' }),
+    );
+    const passwordField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Password' }),
+    );
+    const emailInput = await emailField.getControl(MatInputHarness);
+    const passwordInput = await passwordField.getControl(MatInputHarness);
 
-    await fixture.componentInstance.submit();
+    await emailInput?.setValue('user@example.com');
+    await passwordInput?.setValue('Secret123!');
+
+    const submitBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.primary-submit-btn' }),
+    );
+    await submitBtn.click();
+    await flushPromises();
     fixture.detectChanges();
 
     expect(mockAuth.signInWithPassword).toHaveBeenCalledWith('user@example.com', 'Secret123!');
@@ -145,18 +181,67 @@ describe('AuthComponent', () => {
     expect(fixture.componentInstance.errorMessage()).toBeNull();
   });
 
+  it('renders progress spinner and disables submit button while signInWithPassword is pending', async () => {
+    let resolveAuth!: () => void;
+    mockAuth.signInWithPassword.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        resolveAuth = resolve;
+      }),
+    );
+
+    const fixture = TestBed.createComponent(AuthComponent);
+    fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+
+    const emailField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Email address' }),
+    );
+    const passwordField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Password' }),
+    );
+    await (await emailField.getControl(MatInputHarness))?.setValue('user@example.com');
+    await (await passwordField.getControl(MatInputHarness))?.setValue('Secret123!');
+
+    const submitBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.primary-submit-btn' }),
+    );
+    await submitBtn.click();
+
+    expect(await submitBtn.isDisabled()).toBe(true);
+    const spinner = await loader.getHarness(MatProgressSpinnerHarness);
+    expect(spinner).toBeTruthy();
+
+    resolveAuth();
+    await flushPromises();
+    fixture.detectChanges();
+
+    expect(await loader.getAllHarnesses(MatProgressSpinnerHarness)).toHaveLength(0);
+  });
+
   it('submitting with valid credentials calls AuthService.signUp in signup mode and routes to /dashboard', async () => {
     const fixture = TestBed.createComponent(AuthComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    fixture.componentInstance.toggleMode();
-    fixture.detectChanges();
+    const toggleBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.mode-toggle-btn' }),
+    );
+    await toggleBtn.click();
 
-    fixture.componentInstance.authForm.controls.email.setValue('newuser@example.com');
-    fixture.componentInstance.authForm.controls.password.setValue('NewPassword123!');
-    fixture.detectChanges();
+    const emailField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Email address' }),
+    );
+    const passwordField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Password' }),
+    );
+    await (await emailField.getControl(MatInputHarness))?.setValue('newuser@example.com');
+    await (await passwordField.getControl(MatInputHarness))?.setValue('NewPassword123!');
 
-    await fixture.componentInstance.submit();
+    const submitBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.primary-submit-btn' }),
+    );
+    await submitBtn.click();
+    await flushPromises();
     fixture.detectChanges();
 
     expect(mockAuth.signUp).toHaveBeenCalledWith({
@@ -171,129 +256,197 @@ describe('AuthComponent', () => {
 
     const fixture = TestBed.createComponent(AuthComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    fixture.componentInstance.authForm.controls.email.setValue('wrong@example.com');
-    fixture.componentInstance.authForm.controls.password.setValue('badpass');
-    fixture.detectChanges();
+    const emailField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Email address' }),
+    );
+    const passwordField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Password' }),
+    );
+    await (await emailField.getControl(MatInputHarness))?.setValue('wrong@example.com');
+    await (await passwordField.getControl(MatInputHarness))?.setValue('badpass');
 
-    await fixture.componentInstance.submit();
+    const submitBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.primary-submit-btn' }),
+    );
+    await submitBtn.click();
+    await flushPromises();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.errorMessage()).toBe('Email or password is incorrect.');
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const banner = compiled.querySelector('.inline-error-banner[role="alert"]');
+    const cardHost = await (await loader.getHarness(MatCardHarness)).host();
+    const banner = (fixture.nativeElement as HTMLElement).querySelector(
+      '.inline-error-banner[role="alert"]',
+    );
+    expect(cardHost).toBeTruthy();
     expect(banner).not.toBeNull();
     expect(banner?.textContent).toContain('Email or password is incorrect.');
   });
 
-  it('supports developer preview bypass via button click and ?dev=true query parameter', () => {
+  it('supports developer preview bypass via button click', async () => {
     const fixture = TestBed.createComponent(AuthComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const devBtn = compiled.querySelector<HTMLButtonElement>('button.dev-preview-btn')!;
-    expect(devBtn).not.toBeNull();
+    const devBtn = await loader.getHarness(MatButtonHarness.with({ selector: '.dev-preview-btn' }));
+    await devBtn.click();
 
-    devBtn.click();
     expect(mockHousehold.switchHousehold).toHaveBeenCalledWith('dev-household-1', 'Our Home');
     expect(mockAuth.setDevSession).toHaveBeenCalled();
   });
 
-  it('switches between password and OTP modes without clearing email when magicLinkEnabled is true (D-01, Pitfall 5)', () => {
+  it('switches between password and OTP modes without clearing email when magicLinkEnabled is true (D-01, Pitfall 5)', async () => {
     vi.spyOn(config, 'magicLinkEnabled', 'get').mockReturnValue(true);
 
     const fixture = TestBed.createComponent(AuthComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    fixture.componentInstance.authForm.controls.email.setValue('retainme@example.com');
-    fixture.detectChanges();
+    const emailField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Email address' }),
+    );
+    const emailInput = await emailField.getControl(MatInputHarness);
+    await emailInput?.setValue('retainme@example.com');
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const methodBtn = compiled.querySelector<HTMLButtonElement>('.method-toggle-btn')!;
-    expect(methodBtn).not.toBeNull();
-    expect(methodBtn.textContent).toContain('Email me a sign-in code instead');
+    const methodBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.method-toggle-btn' }),
+    );
+    expect(await methodBtn.getText()).toContain('Email me a sign-in code instead');
 
-    // Switch to OTP method
-    methodBtn.click();
-    fixture.detectChanges();
+    await methodBtn.click();
 
     expect(fixture.componentInstance.method()).toBe('otp');
     expect(fixture.componentInstance.email()).toBe('retainme@example.com');
-    expect(compiled.querySelector('input[formControlName="password"]')).toBeNull();
-    expect(methodBtn.textContent).toContain('Sign in with password instead');
-    expect(compiled.querySelector('button.primary-submit-btn')?.textContent).toContain(
-      'Send Sign-In Code',
-    );
+    expect(
+      await loader.getAllHarnesses(MatFormFieldHarness.with({ floatingLabelText: 'Password' })),
+    ).toHaveLength(0);
+    expect(await methodBtn.getText()).toContain('Sign in with password instead');
 
-    // Switch back to password method
-    methodBtn.click();
-    fixture.detectChanges();
+    const submitBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.primary-submit-btn' }),
+    );
+    expect(await submitBtn.getText()).toContain('Send Sign-In Code');
+
+    await methodBtn.click();
 
     expect(fixture.componentInstance.method()).toBe('password');
     expect(fixture.componentInstance.email()).toBe('retainme@example.com');
-    expect(compiled.querySelector('input[formControlName="password"]')).not.toBeNull();
-    expect(compiled.querySelector('button.primary-submit-btn')?.textContent).toContain('Sign In');
+    expect(
+      await loader.getAllHarnesses(MatFormFieldHarness.with({ floatingLabelText: 'Password' })),
+    ).toHaveLength(1);
+    expect(await submitBtn.getText()).toContain('Sign In');
   });
 
   it('submitting email in OTP mode calls AuthService.signInWithOtp and transitions in-place to verify step (AUTH-02, D-02)', async () => {
+    vi.spyOn(config, 'magicLinkEnabled', 'get').mockReturnValue(true);
+
     const fixture = TestBed.createComponent(AuthComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    fixture.componentInstance.method.set('otp');
-    fixture.componentInstance.authForm.controls.email.setValue('otpuser@example.com');
-    fixture.detectChanges();
+    const methodBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.method-toggle-btn' }),
+    );
+    await methodBtn.click();
 
-    await fixture.componentInstance.submit();
+    const emailField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Email address' }),
+    );
+    await (await emailField.getControl(MatInputHarness))?.setValue('otpuser@example.com');
+
+    const submitBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.primary-submit-btn' }),
+    );
+    await submitBtn.click();
+    await flushPromises();
     fixture.detectChanges();
 
     expect(mockAuth.signInWithOtp).toHaveBeenCalledWith('otpuser@example.com');
     expect(fixture.componentInstance.step()).toBe('verify');
 
+    const codeField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Verification code' }),
+    );
+    expect(await codeField.getControl(MatInputHarness)).toBeTruthy();
+
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.verify-instructions')?.textContent).toContain(
       'otpuser@example.com',
     );
-    expect(compiled.querySelector('input.monospace-otp-input')).not.toBeNull();
   });
 
-  it('verify step displays monospace 6-digit input and 60-second countdown (D-02, UI-SPEC)', () => {
+  it('displays inline error banner when signInWithOtp fails', async () => {
+    vi.spyOn(config, 'magicLinkEnabled', 'get').mockReturnValue(true);
+    mockAuth.signInWithOtp.mockRejectedValue(new Error('Rate limit exceeded'));
+
     const fixture = TestBed.createComponent(AuthComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
+    const methodBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.method-toggle-btn' }),
+    );
+    await methodBtn.click();
+
+    const emailField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Email address' }),
+    );
+    await (await emailField.getControl(MatInputHarness))?.setValue('otpuser@example.com');
+
+    const submitBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.primary-submit-btn' }),
+    );
+    await submitBtn.click();
+    await flushPromises();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.step()).toBe('request');
+    const banner = (fixture.nativeElement as HTMLElement).querySelector(
+      '.inline-error-banner[role="alert"]',
+    );
+    expect(banner?.textContent).toContain('Rate limit exceeded');
+  });
+
+  it('verify step displays monospace 6-digit input and 60-second countdown (D-02, UI-SPEC)', async () => {
+    const fixture = TestBed.createComponent(AuthComponent);
     fixture.componentInstance.method.set('otp');
     fixture.componentInstance.step.set('verify');
     fixture.componentInstance.authForm.controls.email.setValue('otpuser@example.com');
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const otpInput = compiled.querySelector<HTMLInputElement>('input.monospace-otp-input');
-    expect(otpInput).not.toBeNull();
-    expect(otpInput?.getAttribute('maxlength')).toBe('6');
-    expect(otpInput?.getAttribute('inputmode')).toBe('numeric');
-    expect(otpInput?.getAttribute('aria-label')).toBe('6-character verification code');
+    const codeField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Verification code' }),
+    );
+    const codeInput = await codeField.getControl(MatInputHarness);
+    const inputHost = await codeInput?.host();
 
-    const countdownText = compiled.querySelector('.countdown-text');
+    expect(await inputHost?.getAttribute('maxlength')).toBe('6');
+    expect(await inputHost?.getAttribute('inputmode')).toBe('numeric');
+    expect(await inputHost?.getAttribute('aria-label')).toBe('6-character verification code');
+
+    const countdownText = (fixture.nativeElement as HTMLElement).querySelector('.countdown-text');
     expect(countdownText?.textContent).toContain('Resend code in 60s');
   });
 
   it('entering 6 characters in code input auto-triggers AuthService.verifyOtp and routes to /dashboard (D-02)', async () => {
     const fixture = TestBed.createComponent(AuthComponent);
-    fixture.detectChanges();
-
     fixture.componentInstance.method.set('otp');
     fixture.componentInstance.step.set('verify');
     fixture.componentInstance.authForm.controls.email.setValue('otpuser@example.com');
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    fixture.componentInstance.onCodeInput({
-      target: { value: '654321' },
-    } as unknown as Event);
-    fixture.detectChanges();
+    const codeField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Verification code' }),
+    );
+    const codeInput = await codeField.getControl(MatInputHarness);
+    await codeInput?.setValue('654321');
+    await fixture.whenStable();
 
     expect(mockAuth.verifyOtp).toHaveBeenCalledWith('otpuser@example.com', '654321');
-    // Allow promise tick for router navigation
-    await Promise.resolve();
     expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
   });
 
@@ -301,23 +454,27 @@ describe('AuthComponent', () => {
     mockAuth.verifyOtp.mockRejectedValue(new Error('Invalid token'));
 
     const fixture = TestBed.createComponent(AuthComponent);
-    fixture.detectChanges();
-
     fixture.componentInstance.method.set('otp');
     fixture.componentInstance.step.set('verify');
     fixture.componentInstance.authForm.controls.email.setValue('otpuser@example.com');
     fixture.componentInstance.code.set('999999');
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    await fixture.componentInstance.submitOtpVerify('999999');
+    const verifyBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.primary-submit-btn' }),
+    );
+    await verifyBtn.click();
+    await flushPromises();
     fixture.detectChanges();
 
     const expectedMsg =
       "Verification failed: The 6-character code is invalid or has expired. Tap 'Resend code' to request a new code.";
     expect(fixture.componentInstance.errorMessage()).toBe(expectedMsg);
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const banner = compiled.querySelector('.inline-error-banner[role="alert"]');
+    const banner = (fixture.nativeElement as HTMLElement).querySelector(
+      '.inline-error-banner[role="alert"]',
+    );
     expect(banner).not.toBeNull();
     expect(banner?.textContent).toContain(expectedMsg);
     expect(fixture.componentInstance.code()).toBe('999999');
@@ -325,37 +482,38 @@ describe('AuthComponent', () => {
 
   it('resend code re-invokes signInWithOtp and restarts countdown when countdown reaches 0 (D-02)', async () => {
     const fixture = TestBed.createComponent(AuthComponent);
-    fixture.detectChanges();
-
     fixture.componentInstance.method.set('otp');
     fixture.componentInstance.step.set('verify');
     fixture.componentInstance.authForm.controls.email.setValue('otpuser@example.com');
     fixture.componentInstance.countdown.set(0);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const resendBtn = compiled.querySelector<HTMLButtonElement>('.resend-code-btn');
-    expect(resendBtn).not.toBeNull();
-    expect(resendBtn?.textContent).toContain('Resend code');
+    const resendBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.resend-code-btn' }),
+    );
+    expect(await resendBtn.getText()).toContain('Resend code');
 
-    await fixture.componentInstance.resendCode();
+    await resendBtn.click();
+    await flushPromises();
     fixture.detectChanges();
 
     expect(mockAuth.signInWithOtp).toHaveBeenCalledWith('otpuser@example.com');
     expect(fixture.componentInstance.countdown()).toBe(60);
   });
 
-  it('change email returns to request step while retaining email (D-02)', () => {
+  it('change email returns to request step while retaining email (D-02)', async () => {
     const fixture = TestBed.createComponent(AuthComponent);
-    fixture.detectChanges();
-
     fixture.componentInstance.method.set('otp');
     fixture.componentInstance.step.set('verify');
     fixture.componentInstance.authForm.controls.email.setValue('change@example.com');
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    fixture.componentInstance.changeEmail();
-    fixture.detectChanges();
+    const changeBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.change-email-btn' }),
+    );
+    await changeBtn.click();
 
     expect(fixture.componentInstance.step()).toBe('request');
     expect(fixture.componentInstance.email()).toBe('change@example.com');

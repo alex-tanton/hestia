@@ -1,8 +1,16 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { expect, vi } from 'vitest';
 import { provideAppInitializer, inject, signal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { MatIconRegistry } from '@angular/material/icon';
+import { MatCardHarness } from '@angular/material/card/testing';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
+import { MatInputHarness } from '@angular/material/input/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatStepperHarness } from '@angular/material/stepper/testing';
+import { MatChipOptionHarness } from '@angular/material/chips/testing';
+import { MatProgressSpinnerHarness } from '@angular/material/progress-spinner/testing';
 import { DomSanitizer } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { OnboardingComponent } from './onboarding.component';
@@ -13,6 +21,8 @@ import { routes } from '../../app.routes';
 import { authGuard } from '../../core/auth/auth.guard';
 import { ShellComponent } from '../../shell/shell.component';
 import { householdSchema, type Household } from '@hestia/shared';
+
+const flushPromises = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 describe('OnboardingComponent', () => {
   let mockApi: {
@@ -51,6 +61,10 @@ describe('OnboardingComponent', () => {
     navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('verifies /onboarding is a standalone route guarded by authGuard and outside ShellComponent (D-05, Pitfall 2)', () => {
     const onboardingRoute = routes.find((r) => r.path === 'onboarding');
     expect(onboardingRoute).toBeDefined();
@@ -63,96 +77,94 @@ describe('OnboardingComponent', () => {
     expect(childOnboarding).toBeUndefined();
   });
 
-  it('renders centered viewport container with branded Welcome to Hestia header (AUTH-03, D-05)', () => {
+  it('renders centered viewport container with branded Welcome to Hestia header (AUTH-03, D-05)', async () => {
     const fixture = TestBed.createComponent(OnboardingComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+
+    const stepperCard = await loader.getHarness(MatCardHarness.with({ selector: '.stepper-card' }));
+    expect(stepperCard).toBeTruthy();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const viewport = compiled.querySelector('.onboarding-viewport');
-    expect(viewport).not.toBeNull();
-
-    const title = compiled.querySelector('.brand-title');
-    expect(title?.textContent).toContain('Welcome to Hestia');
-
-    const subtitle = compiled.querySelector('.subtitle');
-    expect(subtitle?.textContent).toContain("Let's set up your household workspace");
+    expect(compiled.querySelector('.brand-title')?.textContent).toContain('Welcome to Hestia');
+    expect(compiled.querySelector('.subtitle')?.textContent).toContain(
+      "Let's set up your household workspace",
+    );
   });
 
-  it('renders 3-step linear mat-stepper with Step 1: Household, Step 2: Favorite Stores, Step 3: All Set (D-08, UI-SPEC partial)', () => {
+  it('renders 3-step linear mat-stepper with Step 1: Household, Step 2: Favorite Stores, Step 3: All Set (D-08, UI-SPEC partial)', async () => {
     const fixture = TestBed.createComponent(OnboardingComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    const stepper = fixture.componentInstance.stepper;
-    expect(stepper).toBeDefined();
-    expect(stepper?.linear).toBe(true);
+    const stepper = await loader.getHarness(MatStepperHarness);
+    const steps = await stepper.getSteps();
+    expect(steps).toHaveLength(3);
 
-    const steps = stepper?.steps.toArray() ?? [];
-    expect(steps.length).toBe(3);
-
-    expect(steps[0]?.label).toBe('Household');
-    expect(steps[1]?.label).toBe('Favorite Stores');
-    expect(steps[2]?.label).toBe('All Set');
+    expect(await steps[0]!.getLabel()).toBe('Household');
+    expect(await steps[1]!.getLabel()).toBe('Favorite Stores');
+    expect(await steps[2]!.getLabel()).toBe('All Set');
   });
 
-  it('enforces linear stepper progression so Step 2 and Step 3 cannot be activated before Step 1 validation succeeds', () => {
+  it('enforces linear stepper progression so Step 2 and Step 3 cannot be activated before Step 1 validation succeeds', async () => {
     const fixture = TestBed.createComponent(OnboardingComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    const stepper = fixture.componentInstance.stepper!;
-    expect(stepper.selectedIndex).toBe(0);
+    const stepper = await loader.getHarness(MatStepperHarness);
+    const steps = await stepper.getSteps();
+
+    expect(await steps[0]!.isSelected()).toBe(true);
     expect(fixture.componentInstance.isStep1Completed()).toBe(false);
 
-    // Attempting to jump directly to Step 2 or Step 3 while Step 1 is incomplete must fail
-    stepper.selectedIndex = 1;
-    fixture.detectChanges();
-    expect(stepper.selectedIndex).toBe(0);
+    // Attempting to select Step 2 or Step 3 while Step 1 is incomplete must keep Step 1 selected
+    await steps[1]!.select();
+    expect(await steps[0]!.isSelected()).toBe(true);
 
-    stepper.selectedIndex = 2;
-    fixture.detectChanges();
-    expect(stepper.selectedIndex).toBe(0);
+    await steps[2]!.select();
+    expect(await steps[0]!.isSelected()).toBe(true);
   });
 
-  it('Step 1 displays two selectable M3 option cards and toggles between Create and Join forms (D-06)', () => {
+  it('Step 1 displays two selectable M3 option cards and toggles between Create and Join forms (D-06)', async () => {
     const fixture = TestBed.createComponent(OnboardingComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const cards = compiled.querySelectorAll<HTMLElement>('.choice-card');
-    expect(cards.length).toBe(2);
+    const cards = await loader.getAllHarnesses(MatCardHarness.with({ selector: '.choice-card' }));
+    expect(cards).toHaveLength(2);
 
-    const createCard = cards[0];
-    const joinCard = cards[1];
+    const createCard = cards[0]!;
+    const joinCard = cards[1]!;
 
-    expect(createCard?.textContent).toContain('Create a new household');
-    expect(createCard?.querySelector('mat-icon[svgIcon="home"]')).not.toBeNull();
-    expect(joinCard?.textContent).toContain('Join an existing household');
-    expect(joinCard?.querySelector('mat-icon[svgIcon="group"]')).not.toBeNull();
+    expect(await createCard.getText()).toContain('Create a new household');
+    expect(await joinCard.getText()).toContain('Join an existing household');
 
     // Default choice is create
     expect(fixture.componentInstance.householdChoice()).toBe('create');
-    expect(createCard?.classList.contains('selected')).toBe(true);
-    expect(compiled.querySelector('input[placeholder="12345"]')).not.toBeNull();
     expect(
-      compiled.querySelector('input[placeholder="Enter 8-character code or token"]'),
-    ).toBeNull();
+      await loader.getAllHarnesses(
+        MatFormFieldHarness.with({ floatingLabelText: 'Postal Code (5-digit)' }),
+      ),
+    ).toHaveLength(1);
+    expect(
+      await loader.getAllHarnesses(MatFormFieldHarness.with({ floatingLabelText: 'Invite Code' })),
+    ).toHaveLength(0);
 
     // Click join card
-    joinCard?.click();
-    fixture.detectChanges();
-
+    await (await joinCard.host()).click();
     expect(fixture.componentInstance.householdChoice()).toBe('join');
-    expect(joinCard?.classList.contains('selected')).toBe(true);
     expect(
-      compiled.querySelector('input[placeholder="Enter 8-character code or token"]'),
-    ).not.toBeNull();
-    expect(compiled.querySelector('input[placeholder="12345"]')).toBeNull();
+      await loader.getAllHarnesses(MatFormFieldHarness.with({ floatingLabelText: 'Invite Code' })),
+    ).toHaveLength(1);
+    expect(
+      await loader.getAllHarnesses(
+        MatFormFieldHarness.with({ floatingLabelText: 'Postal Code (5-digit)' }),
+      ),
+    ).toHaveLength(0);
 
     // Click create card back
-    createCard?.click();
-    fixture.detectChanges();
-
+    await (await createCard.host()).click();
     expect(fixture.componentInstance.householdChoice()).toBe('create');
-    expect(createCard?.classList.contains('selected')).toBe(true);
   });
 
   it('creates household with valid name, 5-digit postal code, and browser timezone, advancing to Step 2 (D-06, Pitfall 3)', async () => {
@@ -169,15 +181,23 @@ describe('OnboardingComponent', () => {
 
     const fixture = TestBed.createComponent(OnboardingComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    const stepper = fixture.componentInstance.stepper!;
-    fixture.componentInstance.householdName.set('Maple House');
-    fixture.componentInstance.postalCode.set('12345');
-    fixture.detectChanges();
+    const nameField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Household name' }),
+    );
+    const postalField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Postal Code (5-digit)' }),
+    );
+    await (await nameField.getControl(MatInputHarness))?.setValue('Maple House');
+    await (await postalField.getControl(MatInputHarness))?.setValue('12345');
 
-    expect(fixture.componentInstance.isStep1Valid()).toBe(true);
-
-    await fixture.componentInstance.submitStep1(stepper);
+    const ctaBtn = await loader.getHarness(
+      MatButtonHarness.with({ text: 'Continue to Store Selection' }),
+    );
+    expect(await ctaBtn.isDisabled()).toBe(false);
+    await ctaBtn.click();
+    await flushPromises();
     fixture.detectChanges();
 
     expect(mockApi.post).toHaveBeenCalledWith(
@@ -190,12 +210,53 @@ describe('OnboardingComponent', () => {
       householdSchema,
     );
 
+    const stepper = await loader.getHarness(MatStepperHarness);
+    const steps = await stepper.getSteps();
+    expect(await steps[1]!.isSelected()).toBe(true);
     expect(fixture.componentInstance.createdHousehold()).toEqual({
       id: 'hh-1234',
       name: 'Maple House',
     });
-    expect(fixture.componentInstance.isStep1Completed()).toBe(true);
-    expect(stepper.selectedIndex).toBe(1);
+  });
+
+  it('renders progress spinner while household creation is pending', async () => {
+    let resolvePost!: (val: Household) => void;
+    mockApi.post.mockReturnValueOnce(
+      new Promise<Household>((resolve) => {
+        resolvePost = resolve;
+      }),
+    );
+
+    const fixture = TestBed.createComponent(OnboardingComponent);
+    fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+
+    const nameField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Household name' }),
+    );
+    const postalField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Postal Code (5-digit)' }),
+    );
+    await (await nameField.getControl(MatInputHarness))?.setValue('Maple House');
+    await (await postalField.getControl(MatInputHarness))?.setValue('12345');
+
+    const ctaBtn = await loader.getHarness(
+      MatButtonHarness.with({ text: 'Continue to Store Selection' }),
+    );
+    await ctaBtn.click();
+
+    expect(await loader.getHarness(MatProgressSpinnerHarness)).toBeTruthy();
+
+    resolvePost({
+      id: 'hh-1234',
+      name: 'Maple House',
+      postalCode: '12345',
+      timezone: 'UTC',
+      role: 'admin',
+      joinedAt: '2026-11-26T12:00:00.000Z',
+      createdAt: '2026-11-26T12:00:00.000Z',
+    });
+    await fixture.whenStable();
   });
 
   it('joins household with valid invite code, advancing to Step 2 (D-06)', async () => {
@@ -212,15 +273,21 @@ describe('OnboardingComponent', () => {
 
     const fixture = TestBed.createComponent(OnboardingComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    const stepper = fixture.componentInstance.stepper!;
-    fixture.componentInstance.setHouseholdChoice('join');
-    fixture.componentInstance.inviteCode.set('INVITE88');
-    fixture.detectChanges();
+    const cards = await loader.getAllHarnesses(MatCardHarness.with({ selector: '.choice-card' }));
+    await (await cards[1]!.host()).click();
 
-    expect(fixture.componentInstance.isStep1Valid()).toBe(true);
+    const inviteField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Invite Code' }),
+    );
+    await (await inviteField.getControl(MatInputHarness))?.setValue('INVITE88');
 
-    await fixture.componentInstance.submitStep1(stepper);
+    const joinBtn = await loader.getHarness(
+      MatButtonHarness.with({ text: 'Join Household Group' }),
+    );
+    await joinBtn.click();
+    await flushPromises();
     fixture.detectChanges();
 
     expect(mockApi.post).toHaveBeenCalledWith(
@@ -229,12 +296,13 @@ describe('OnboardingComponent', () => {
       householdSchema,
     );
 
+    const stepper = await loader.getHarness(MatStepperHarness);
+    const steps = await stepper.getSteps();
+    expect(await steps[1]!.isSelected()).toBe(true);
     expect(fixture.componentInstance.createdHousehold()).toEqual({
       id: 'hh-join-99',
       name: 'Shared Loft',
     });
-    expect(fixture.componentInstance.isStep1Completed()).toBe(true);
-    expect(stepper.selectedIndex).toBe(1);
   });
 
   it('displays inline error banner when household creation or joining fails (UI-SPEC copywriting)', async () => {
@@ -242,33 +310,52 @@ describe('OnboardingComponent', () => {
 
     const fixture = TestBed.createComponent(OnboardingComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    const stepper = fixture.componentInstance.stepper!;
-    fixture.componentInstance.householdName.set('Failing Home');
-    fixture.componentInstance.postalCode.set('12345');
+    const nameField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Household name' }),
+    );
+    const postalField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Postal Code (5-digit)' }),
+    );
+    await (await nameField.getControl(MatInputHarness))?.setValue('Failing Home');
+    await (await postalField.getControl(MatInputHarness))?.setValue('12345');
+
+    const createBtn = await loader.getHarness(
+      MatButtonHarness.with({ text: 'Continue to Store Selection' }),
+    );
+    await createBtn.click();
+    await flushPromises();
     fixture.detectChanges();
 
-    await fixture.componentInstance.submitStep1(stepper);
-    fixture.detectChanges();
-
-    expect(stepper.selectedIndex).toBe(0);
+    const stepper = await loader.getHarness(MatStepperHarness);
+    const steps = await stepper.getSteps();
+    expect(await steps[0]!.isSelected()).toBe(true);
     expect(fixture.componentInstance.errorMessage()).toBe(
       'Could not create household: Please check that your household name is not blank and postal code has 5 digits, then tap "Try Again".',
     );
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const errorBanner = compiled.querySelector('.inline-error-banner');
-    expect(errorBanner).not.toBeNull();
+    const errorBanner = (fixture.nativeElement as HTMLElement).querySelector(
+      '.inline-error-banner[role="alert"]',
+    );
     expect(errorBanner?.textContent).toContain(
       'Could not create household: Please check that your household name is not blank',
     );
 
     // Test join failure copy
-    fixture.componentInstance.setHouseholdChoice('join');
-    fixture.componentInstance.inviteCode.set('BADCODE');
-    fixture.detectChanges();
+    const cards = await loader.getAllHarnesses(MatCardHarness.with({ selector: '.choice-card' }));
+    await (await cards[1]!.host()).click();
 
-    await fixture.componentInstance.submitStep1(stepper);
+    const inviteField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Invite Code' }),
+    );
+    await (await inviteField.getControl(MatInputHarness))?.setValue('BADCODE');
+
+    const joinBtn = await loader.getHarness(
+      MatButtonHarness.with({ text: 'Join Household Group' }),
+    );
+    await joinBtn.click();
+    await flushPromises();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.errorMessage()).toBe(
@@ -276,39 +363,49 @@ describe('OnboardingComponent', () => {
     );
   });
 
-  it('Step 2 renders multi-select store filter chips and toggles selections (D-07)', () => {
+  it('Step 2 renders multi-select store filter chips and toggles selections (D-07)', async () => {
     const fixture = TestBed.createComponent(OnboardingComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    expect(fixture.componentInstance.popularBanners.length).toBe(6);
+    const chips = await loader.getAllHarnesses(MatChipOptionHarness);
+    expect(chips).toHaveLength(6);
     expect(fixture.componentInstance.selectedStores()).toEqual([]);
 
-    fixture.componentInstance.toggleStore('walmart');
-    expect(fixture.componentInstance.selectedStores()).toEqual(['walmart']);
-    expect(fixture.componentInstance.isStoreSelected('walmart')).toBe(true);
+    const walmartChip = await loader.getHarness(MatChipOptionHarness.with({ text: /Walmart/ }));
+    const costcoChip = await loader.getHarness(MatChipOptionHarness.with({ text: /Costco/ }));
 
-    fixture.componentInstance.toggleStore('costco');
+    await walmartChip.select();
+    expect(await walmartChip.isSelected()).toBe(true);
+    expect(fixture.componentInstance.selectedStores()).toEqual(['walmart']);
+
+    await costcoChip.select();
     expect(fixture.componentInstance.selectedStores()).toEqual(['walmart', 'costco']);
 
-    // Toggling again removes
-    fixture.componentInstance.toggleStore('walmart');
+    await walmartChip.deselect();
+    expect(await walmartChip.isSelected()).toBe(false);
     expect(fixture.componentInstance.selectedStores()).toEqual(['costco']);
-    expect(fixture.componentInstance.isStoreSelected('walmart')).toBe(false);
   });
 
-  it('Step 2 search filter narrows visible store chips and displays empty state on zero matches (UI-SPEC empty)', () => {
+  it('Step 2 search filter narrows visible store chips and displays empty state on zero matches (UI-SPEC empty)', async () => {
     const fixture = TestBed.createComponent(OnboardingComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    fixture.componentInstance.storeFilterQuery.set('cost');
-    expect(fixture.componentInstance.filteredBanners()).toEqual([{ id: 'costco', name: 'Costco' }]);
+    const searchField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Search stores' }),
+    );
+    const searchInput = await searchField.getControl(MatInputHarness);
 
-    fixture.componentInstance.storeFilterQuery.set('xyz-nonexistent');
-    expect(fixture.componentInstance.filteredBanners().length).toBe(0);
-    fixture.detectChanges();
+    await searchInput?.setValue('cost');
+    const filteredChips = await loader.getAllHarnesses(MatChipOptionHarness);
+    expect(filteredChips).toHaveLength(1);
+    expect(await filteredChips[0]!.getText()).toContain('Costco');
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const emptyState = compiled.querySelector('.empty-stores-state');
+    await searchInput?.setValue('xyz-nonexistent');
+    expect(await loader.getAllHarnesses(MatChipOptionHarness)).toHaveLength(0);
+
+    const emptyState = (fixture.nativeElement as HTMLElement).querySelector('.empty-stores-state');
     expect(emptyState).not.toBeNull();
     expect(emptyState?.textContent).toContain('No matching stores found');
     expect(emptyState?.textContent).toContain(
@@ -316,26 +413,31 @@ describe('OnboardingComponent', () => {
     );
   });
 
-  it('Step 2 skip button advances to Step 3 without stores (D-07, UI-SPEC copywriting)', () => {
+  it('Step 2 skip button advances to Step 3 without stores (D-07, UI-SPEC copywriting)', async () => {
     const fixture = TestBed.createComponent(OnboardingComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    const stepper = fixture.componentInstance.stepper!;
-    // Advance to step 2 with valid step 1
     fixture.componentInstance.householdName.set('Our Home');
     fixture.componentInstance.postalCode.set('12345');
-    fixture.componentInstance.completeStep1(stepper);
+    fixture.componentInstance.completeStep1(fixture.componentInstance.stepper!);
     fixture.detectChanges();
 
-    expect(stepper.selectedIndex).toBe(1);
+    const walmartChip = await loader.getHarness(MatChipOptionHarness.with({ text: /Walmart/ }));
+    await walmartChip.select();
+    expect(fixture.componentInstance.selectedStores()).toEqual(['walmart']);
 
-    fixture.componentInstance.selectedStores.set(['walmart']);
-    fixture.componentInstance.skipStores(stepper);
-    fixture.detectChanges();
+    const skipBtn = await loader.getHarness(
+      MatButtonHarness.with({ text: 'Skip store selection for now' }),
+    );
+    await skipBtn.click();
 
     expect(fixture.componentInstance.selectedStores()).toEqual([]);
     expect(fixture.componentInstance.isStep2Completed()).toBe(true);
-    expect(stepper.selectedIndex).toBe(2);
+
+    const stepper = await loader.getHarness(MatStepperHarness);
+    const steps = await stepper.getSteps();
+    expect(await steps[2]!.isSelected()).toBe(true);
   });
 
   it('Step 2 continue button posts favorite stores and transitions to Step 3 (D-07)', async () => {
@@ -343,20 +445,24 @@ describe('OnboardingComponent', () => {
 
     const fixture = TestBed.createComponent(OnboardingComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    const stepper = fixture.componentInstance.stepper!;
     fixture.componentInstance.createdHousehold.set({ id: 'hh-1234', name: 'Our Home' });
     fixture.componentInstance.householdName.set('Our Home');
     fixture.componentInstance.postalCode.set('12345');
-    fixture.componentInstance.completeStep1(stepper);
+    fixture.componentInstance.completeStep1(fixture.componentInstance.stepper!);
     fixture.detectChanges();
 
-    expect(stepper.selectedIndex).toBe(1);
+    const metroChip = await loader.getHarness(MatChipOptionHarness.with({ text: /Metro/ }));
+    const costcoChip = await loader.getHarness(MatChipOptionHarness.with({ text: /Costco/ }));
+    await metroChip.select();
+    await costcoChip.select();
 
-    fixture.componentInstance.selectedStores.set(['metro', 'costco']);
-    fixture.detectChanges();
-
-    await fixture.componentInstance.submitStep2(stepper);
+    const continueBtn = await loader.getHarness(
+      MatButtonHarness.with({ text: 'Continue to Summary' }),
+    );
+    await continueBtn.click();
+    await flushPromises();
     fixture.detectChanges();
 
     expect(mockApi.post).toHaveBeenCalledWith('/api/households/hh-1234/favorite-stores', {
@@ -369,12 +475,15 @@ describe('OnboardingComponent', () => {
     });
 
     expect(fixture.componentInstance.isStep2Completed()).toBe(true);
-    expect(stepper.selectedIndex).toBe(2);
+    const stepper = await loader.getHarness(MatStepperHarness);
+    const steps = await stepper.getSteps();
+    expect(await steps[2]!.isSelected()).toBe(true);
   });
 
   it('Step 3 displays household summary and clicking Enter Dashboard calls ActiveHouseholdService and routes to /dashboard (D-08, UI-SPEC long-text)', async () => {
     const fixture = TestBed.createComponent(OnboardingComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
     const longHouseholdName = 'The Extremely Long Named Household Estate of Aberrance and Friends';
     fixture.componentInstance.createdHousehold.set({
@@ -387,13 +496,14 @@ describe('OnboardingComponent', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const nameEl = compiled.querySelector('.household-name-truncated');
-    expect(nameEl?.textContent).toContain(longHouseholdName);
+    expect(compiled.querySelector('.household-name-truncated')?.textContent).toContain(
+      longHouseholdName,
+    );
+    expect(compiled.querySelector('.summary-details')?.textContent).toContain('3 stores selected');
 
-    const storesEl = compiled.querySelector('.summary-details');
-    expect(storesEl?.textContent).toContain('3 stores selected');
-
-    await fixture.componentInstance.finishOnboarding();
+    const enterBtn = await loader.getHarness(MatButtonHarness.with({ text: 'Enter Dashboard' }));
+    await enterBtn.click();
+    await fixture.whenStable();
 
     expect(mockHousehold.switchHousehold).toHaveBeenCalledWith('hh-5555', longHouseholdName);
     expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
