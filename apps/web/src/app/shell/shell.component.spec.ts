@@ -1,15 +1,24 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { expect, vi } from 'vitest';
 import { provideAppInitializer, inject, signal, Component } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatIconRegistry } from '@angular/material/icon';
+import { MatIconHarness } from '@angular/material/icon/testing';
+import { MatDividerHarness } from '@angular/material/divider/testing';
+import { MatBadgeHarness } from '@angular/material/badge/testing';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ShellComponent } from './shell.component';
 import { registerMaterialSymbols } from '../core/icons/icon-registry';
 import { ActiveHouseholdService } from '../core/household/active-household.service';
 import { OfflineQueueService, type SyncStatus } from '../core/offline/offline-queue.service';
+import {
+  createMockBreakpointObserver,
+  type MockBreakpointController,
+} from '../testing/breakpoint.mock';
 
 @Component({
   standalone: true,
@@ -20,33 +29,16 @@ class TestRouteComponent {
 }
 
 describe('ShellComponent', () => {
-  let isMobileMatches: boolean;
-  let breakpointListeners: ((result: { matches: boolean }) => void)[];
+  let mockBreakpointObserver: MockBreakpointController;
   let router: Router;
 
   beforeEach(() => {
-    isMobileMatches = false;
-    breakpointListeners = [];
-
-    const mockBreakpointObserver = {
-      observe: vi.fn().mockImplementation(() => ({
-        subscribe: (fn: (result: { matches: boolean }) => void) => {
-          breakpointListeners.push(fn);
-          fn({ matches: isMobileMatches });
-          return {
-            unsubscribe: () => {
-              const idx = breakpointListeners.indexOf(fn);
-              if (idx >= 0) breakpointListeners.splice(idx, 1);
-            },
-          };
-        },
-      })),
-      isMatched: vi.fn().mockImplementation(() => isMobileMatches),
-    };
+    mockBreakpointObserver = createMockBreakpointObserver('desktop');
 
     TestBed.configureTestingModule({
       imports: [ShellComponent],
       providers: [
+        provideNoopAnimations(),
         provideRouter([
           {
             path: '',
@@ -94,17 +86,11 @@ describe('ShellComponent', () => {
     router = TestBed.inject(Router);
   });
 
-  const setMobile = (matches: boolean) => {
-    isMobileMatches = matches;
-    for (const listener of breakpointListeners) {
-      listener({ matches });
-    }
-  };
-
-  it('renders desktop navigation rail (80px) and hides mobile bottom bar when on desktop viewport (NAV-01, D-17)', () => {
-    setMobile(false);
+  it('renders desktop navigation rail (80px) and hides mobile bottom bar when on desktop viewport (NAV-01, D-17)', async () => {
+    mockBreakpointObserver.setMatches('desktop');
     const fixture = TestBed.createComponent(ShellComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
     const compiled = fixture.nativeElement as HTMLElement;
     const desktopRail = compiled.querySelector('nav.nav-rail');
@@ -120,15 +106,20 @@ describe('ShellComponent', () => {
     const settingsItem = railFooter!.querySelector('a[aria-label="Settings"]');
     expect(settingsItem).not.toBeNull();
 
-    // Verify crisp 1px mat-divider separates rail from canvas (D-19)
-    const divider = compiled.querySelector('mat-divider.rail-divider');
-    expect(divider).not.toBeNull();
+    // Verify crisp 1px vertical mat-divider separates rail from canvas via Material harness (D-19)
+    const divider = await loader.getHarness(MatDividerHarness);
+    expect(await divider.getOrientation()).toBe('vertical');
+
+    // Verify 6 rail icons (5 destinations + Settings) + top bar icons render via MatIconHarness
+    const icons = await loader.getAllHarnesses(MatIconHarness);
+    expect(icons.length).toBeGreaterThanOrEqual(6);
   });
 
-  it('renders mobile 5-destination bottom navigation bar and hides rail when on mobile viewport (NAV-01, D-01)', () => {
-    setMobile(true);
+  it('renders mobile 5-destination bottom navigation bar and hides rail when on mobile viewport (NAV-01, D-01)', async () => {
+    mockBreakpointObserver.setMatches('mobile');
     const fixture = TestBed.createComponent(ShellComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
     const compiled = fixture.nativeElement as HTMLElement;
     const desktopRail = compiled.querySelector('nav.nav-rail');
@@ -137,6 +128,10 @@ describe('ShellComponent', () => {
     expect(desktopRail).toBeNull();
     expect(mobileBottomBar).not.toBeNull();
     expect(mobileBottomBar!.getAttribute('aria-label')).toBe('Mobile Navigation');
+
+    // Verify no rail divider is rendered in mobile mode
+    const dividers = await loader.getAllHarnesses(MatDividerHarness);
+    expect(dividers).toHaveLength(0);
 
     // Verify all 5 destinations are present (Dashboard, Lists, Deals, Meals, Hub) per D-01
     const items = mobileBottomBar!.querySelectorAll('a.bottom-nav-item');
@@ -148,8 +143,28 @@ describe('ShellComponent', () => {
     expect(labels).toEqual(['Dashboard', 'Lists', 'Deals', 'Meals', 'Hub']);
   });
 
+  it('switches reactively between desktop rail and mobile bottom bar on breakpoint change', async () => {
+    const fixture = TestBed.createComponent(ShellComponent);
+    fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+
+    expect(await loader.getAllHarnesses(MatDividerHarness)).toHaveLength(1);
+
+    mockBreakpointObserver.setMatches('mobile');
+    fixture.detectChanges();
+    expect(await loader.getAllHarnesses(MatDividerHarness)).toHaveLength(0);
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('nav.bottom-nav-bar'),
+    ).not.toBeNull();
+
+    mockBreakpointObserver.setMatches('desktop');
+    fixture.detectChanges();
+    expect(await loader.getAllHarnesses(MatDividerHarness)).toHaveLength(1);
+    expect((fixture.nativeElement as HTMLElement).querySelector('nav.bottom-nav-bar')).toBeNull();
+  });
+
   it('includes active indicator pills on navigation items (D-04)', () => {
-    setMobile(false);
+    mockBreakpointObserver.setMatches('desktop');
     const fixture = TestBed.createComponent(ShellComponent);
     fixture.detectChanges();
 
@@ -180,18 +195,33 @@ describe('ShellComponent', () => {
     expect(contentContainer!.tagName.toLowerCase()).toBe('main');
   });
 
-  it('shows badge when pending count is greater than zero and hides when zero (D-07)', () => {
+  it('shows MatBadge when pending count is greater than zero and hides when zero (D-07)', async () => {
     const fixture = TestBed.createComponent(ShellComponent);
     fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
     const component = fixture.componentInstance;
-    // Initially count is 0
     expect(component.getBadgeCount('lists')).toBeNull();
     expect(component.getBadgeCount('hub')).toBeNull();
 
-    // Set lists badge count to 3
+    const initialBadges = await loader.getAllHarnesses(MatBadgeHarness);
+    for (const badge of initialBadges) {
+      expect(await badge.isHidden()).toBe(true);
+    }
+
     component.badgeCounts.set({ lists: 3, hub: 0 });
+    fixture.detectChanges();
+
     expect(component.getBadgeCount('lists')).toBe(3);
     expect(component.getBadgeCount('hub')).toBeNull();
+
+    const updatedBadges = await loader.getAllHarnesses(MatBadgeHarness);
+    const visibleTexts: string[] = [];
+    for (const badge of updatedBadges) {
+      if (!(await badge.isHidden())) {
+        visibleTexts.push(await badge.getText());
+      }
+    }
+    expect(visibleTexts).toEqual(['3']);
   });
 });

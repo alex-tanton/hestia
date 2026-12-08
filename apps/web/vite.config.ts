@@ -31,9 +31,9 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.spec.ts', 'src/main.ts', 'src/test-setup.ts'],
+      exclude: ['src/**/*.spec.ts', 'src/main.ts', 'src/test-setup.ts', 'src/app/testing/**'],
       reporter: ['text', 'html', 'json-summary'],
-      thresholds: { statements: 82, branches: 77, functions: 75, lines: 83 },
+      thresholds: { statements: 85, branches: 80, functions: 80, lines: 85 },
     },
   },
 });
