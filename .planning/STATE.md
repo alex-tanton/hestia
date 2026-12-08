@@ -5,16 +5,16 @@ milestone_name: Strict Angular Material 3 UI (Phases 22-28)
 current_phase: 28
 current_phase_name: Verification, Test Hardening & CI Ratchets
 status: executing
-stopped_at: Completed 28-01-PLAN.md
-last_updated: "2026-12-08T15:59:10.021Z"
+stopped_at: Completed 28-02-PLAN.md
+last_updated: "2026-12-08T16:07:27.039Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 28 execution started
-state_head: 2dbf7e9013411765f72b84608ceedf8ac867371f
+state_head: bce02761ec95248111d9da41820a405a682935ca
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 29
-  completed_plans: 22
+  completed_plans: 23
   percent: 71
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 28 (Verification, Test Hardening & CI Ratchets) — EXECUTING
-Plan: 2 of 8
+Plan: 3 of 8
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 28 execution started
 
@@ -105,6 +105,7 @@ Last activity: 2026-12-08 — Phase 28 execution started
 | Phase 27 P27-04 | 12 min | 2 tasks | 11 files |
 | Phase 27 P27-05 | 10 min | 1 tasks | 4 files |
 | Phase 28 P01 | 9 min | 2 tasks | 9 files |
+| Phase 28 P02 | 7 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -214,6 +215,8 @@ Last activity: 2026-12-08 — Phase 28 execution started
 - [Phase 27]: SettingsComponent renders 5 categorized MD3 surface cards on /settings with responsive MemberInviteDialogComponent and DangerZoneDialogComponent.
 - [Phase 27]: HubComponent renders a 2x2 MD3 launcher card grid linking to /meals, /bills, /chores, and /settings per D-13
 - [Phase 27]: Visual Confirmation Gate (D-00) verified and approved by user across /hub, /meals, /bills, /chores, and /settings
+- [Phase 28]: Use real MatBottomSheet with documentRootLoader(fixture) in dashboard.component.spec.ts instead of mocking MatBottomSheet.
+- [Phase 28]: Use mockReturnValueOnce with deferred Promise and setTimeout(0) flush in harness specs for ESLint no-misused-promises and async button settle.
 
 ### Pending Todos
 
@@ -237,8 +240,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T15:59:09.542Z
-Stopped at: Completed 28-01-PLAN.md
+Last session: 2026-12-08T16:07:26.502Z
+Stopped at: Completed 28-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
