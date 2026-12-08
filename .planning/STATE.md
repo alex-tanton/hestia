@@ -5,16 +5,16 @@ milestone_name: Strict Angular Material 3 UI (Phases 22-28)
 current_phase: 28
 current_phase_name: Verification, Test Hardening & CI Ratchets
 status: executing
-stopped_at: Completed 28-03-PLAN.md
-last_updated: "2026-12-08T16:20:01.397Z"
+stopped_at: Completed 28-04-PLAN.md
+last_updated: "2026-12-08T16:27:51.870Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 28 execution started
-state_head: 59ea1d04400500da45344be9bbbccec8217569a0
+state_head: 75bbf257bb26be85ad25dea7485d4dff4508f361
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 29
-  completed_plans: 24
+  completed_plans: 25
   percent: 71
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 28 (Verification, Test Hardening & CI Ratchets) — EXECUTING
-Plan: 4 of 8
+Plan: 5 of 8
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 28 execution started
 
@@ -107,6 +107,7 @@ Last activity: 2026-12-08 — Phase 28 execution started
 | Phase 28 P01 | 9 min | 2 tasks | 9 files |
 | Phase 28 P02 | 7 min | 2 tasks | 5 files |
 | Phase 28 P03 | 11 min | 2 tasks | 8 files |
+| Phase 28 P28-04 | 6 min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -219,6 +220,7 @@ Last activity: 2026-12-08 — Phase 28 execution started
 - [Phase 28]: Use real MatBottomSheet with documentRootLoader(fixture) in dashboard.component.spec.ts instead of mocking MatBottomSheet.
 - [Phase 28]: Use mockReturnValueOnce with deferred Promise and setTimeout(0) flush in harness specs for ESLint no-misused-promises and async button settle.
 - [Phase 28]: Use MatFormFieldHarness floatingLabelText + getControl(MatInputHarness) and explicit TestHostComponent selectors to avoid dom-selector errors and NG0912 collisions.
+- [Phase 28]: Test DealModalService against real MatBottomSheet and MatDialog overlays using documentRootLoader(fixture) and createMockBreakpointObserver().
 
 ### Pending Todos
 
@@ -242,8 +244,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T16:20:00.975Z
-Stopped at: Completed 28-03-PLAN.md
+Last session: 2026-12-08T16:27:51.326Z
+Stopped at: Completed 28-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
