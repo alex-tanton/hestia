@@ -1,6 +1,12 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import type { HarnessLoader } from '@angular/cdk/testing';
+import { MatChipOptionHarness } from '@angular/material/chips/testing';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
+import { MatInputHarness } from '@angular/material/input/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatBottomSheetRef, MAT_BOTTOM_SHEET_DATA } from '@angular/material/bottom-sheet';
 import { provideAppInitializer, inject } from '@angular/core';
@@ -20,6 +26,7 @@ function textOf(el: Element | null | undefined): string {
 describe('DealFilterDialogComponent', () => {
   let fixture: ComponentFixture<DealFilterDialogComponent>;
   let component: DealFilterDialogComponent;
+  let loader: HarnessLoader;
   let mockDialogRef: { close: ReturnType<typeof vi.fn> };
 
   const initialFilterData: DealFilterData = {
@@ -29,10 +36,10 @@ describe('DealFilterDialogComponent', () => {
     maxPrice: 10,
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     mockDialogRef = { close: vi.fn() };
 
-    TestBed.configureTestingModule({
+    await TestBed.configureTestingModule({
       imports: [DealFilterDialogComponent],
       providers: [
         provideNoopAnimations(),
@@ -44,23 +51,38 @@ describe('DealFilterDialogComponent', () => {
         { provide: MatBottomSheetRef, useValue: null },
         { provide: MAT_BOTTOM_SHEET_DATA, useValue: null },
       ],
-    });
+    }).compileComponents();
 
     fixture = TestBed.createComponent(DealFilterDialogComponent);
     component = fixture.componentInstance;
+    loader = TestbedHarnessEnvironment.loader(fixture);
     fixture.detectChanges();
   });
 
-  it('hydrates filter inputs from injected data (D-04)', () => {
+  it('hydrates filter inputs from injected data (D-04)', async () => {
     expect(component.selectedSort()).toBe('price');
     expect(component.selectedScope()).toBe('all');
     expect(component.minPrice()).toBe(2.5);
     expect(component.maxPrice()).toBe(10);
+
+    const chips = await loader.getAllHarnesses(MatChipOptionHarness);
+    expect(chips.length).toBe(4);
+    expect(await chips[1]!.isSelected()).toBe(true); // Price: Low to High
+    expect(await chips[3]!.isSelected()).toBe(true); // All Stores
   });
 
-  it('validates price bounds and shows error when min > max (D-04)', () => {
-    component.minPrice.set(15);
-    component.maxPrice.set(10);
+  it('validates price bounds and shows error when min > max (D-04)', async () => {
+    const minField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Min Price' }),
+    );
+    const maxField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Max Price' }),
+    );
+    const minInput = await minField.getControl(MatInputHarness);
+    const maxInput = await maxField.getControl(MatInputHarness);
+
+    await minInput!.setValue('15');
+    await maxInput!.setValue('10');
     fixture.detectChanges();
 
     expect(component.isPriceRangeInvalid()).toBe(true);
@@ -69,14 +91,13 @@ describe('DealFilterDialogComponent', () => {
       'Lowest price must not exceed highest price.',
     );
 
-    const applyBtn = compiled.querySelector<HTMLButtonElement>('.apply-btn')!;
-    expect(applyBtn.disabled).toBe(true);
+    const applyBtn = await loader.getHarness(MatButtonHarness.with({ selector: '.apply-btn' }));
+    expect(await applyBtn.isDisabled()).toBe(true);
   });
 
-  it('resets filters when Reset Filters button is clicked (UI-SPEC)', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const resetBtn = compiled.querySelector<HTMLButtonElement>('.reset-btn')!;
-    resetBtn.click();
+  it('resets filters when Reset Filters button is clicked (UI-SPEC)', async () => {
+    const resetBtn = await loader.getHarness(MatButtonHarness.with({ selector: '.reset-btn' }));
+    await resetBtn.click();
 
     expect(mockDialogRef.close).toHaveBeenCalledWith({
       action: 'reset',
@@ -87,16 +108,25 @@ describe('DealFilterDialogComponent', () => {
     } satisfies DealFilterResult);
   });
 
-  it('applies updated filters when Apply Filters button is clicked (D-04)', () => {
-    component.minPrice.set(1.5);
-    component.maxPrice.set(8.0);
-    component.selectedSort.set('price');
-    component.selectedScope.set('favorites');
+  it('applies updated filters when Apply Filters button is clicked (D-04)', async () => {
+    const minField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Min Price' }),
+    );
+    const maxField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Max Price' }),
+    );
+    const minInput = await minField.getControl(MatInputHarness);
+    const maxInput = await maxField.getControl(MatInputHarness);
+
+    await minInput!.setValue('1.5');
+    await maxInput!.setValue('8');
+
+    const favChip = await loader.getHarness(MatChipOptionHarness.with({ text: 'Favorite Stores' }));
+    await favChip.select();
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const applyBtn = compiled.querySelector<HTMLButtonElement>('.apply-btn')!;
-    applyBtn.click();
+    const applyBtn = await loader.getHarness(MatButtonHarness.with({ selector: '.apply-btn' }));
+    await applyBtn.click();
 
     expect(mockDialogRef.close).toHaveBeenCalledWith({
       action: 'apply',

@@ -1,6 +1,9 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import type { HarnessLoader } from '@angular/cdk/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatBottomSheetRef, MAT_BOTTOM_SHEET_DATA } from '@angular/material/bottom-sheet';
 import { provideAppInitializer, inject } from '@angular/core';
@@ -21,6 +24,7 @@ function textOf(el: Element | null | undefined): string {
 describe('DealDetailModalComponent', () => {
   let fixture: ComponentFixture<DealDetailModalComponent>;
   let component: DealDetailModalComponent;
+  let loader: HarnessLoader;
   let mockDialogRef: { close: ReturnType<typeof vi.fn> };
 
   const mockDeal: Deal = {
@@ -51,10 +55,10 @@ describe('DealDetailModalComponent', () => {
     isAdded: false,
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     mockDialogRef = { close: vi.fn() };
 
-    TestBed.configureTestingModule({
+    await TestBed.configureTestingModule({
       imports: [DealDetailModalComponent],
       providers: [
         provideNoopAnimations(),
@@ -66,10 +70,11 @@ describe('DealDetailModalComponent', () => {
         { provide: MatBottomSheetRef, useValue: null },
         { provide: MAT_BOTTOM_SHEET_DATA, useValue: null },
       ],
-    });
+    }).compileComponents();
 
     fixture = TestBed.createComponent(DealDetailModalComponent);
     component = fixture.componentInstance;
+    loader = TestbedHarnessEnvironment.loader(fixture);
     fixture.detectChanges();
   });
 
@@ -91,19 +96,21 @@ describe('DealDetailModalComponent', () => {
     );
   });
 
-  it('renders external link to Flipp with secure target and rel attributes (A1, T-26-05)', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const link = compiled.querySelector<HTMLAnchorElement>('.flipp-link-btn')!;
-    expect(link).toBeTruthy();
-    expect(link.href).toBe('https://flipp.com/deals/101');
-    expect(link.target).toBe('_blank');
-    expect(link.rel).toBe('noopener noreferrer');
+  it('renders external link to Flipp with secure target and rel attributes (A1, T-26-05)', async () => {
+    const flippBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.flipp-link-btn' }),
+    );
+    const host = await flippBtn.host();
+    expect(await host.getAttribute('href')).toBe('https://flipp.com/deals/101');
+    expect(await host.getAttribute('target')).toBe('_blank');
+    expect(await host.getAttribute('rel')).toBe('noopener noreferrer');
   });
 
-  it('emits add action when Add to Shopping List button is clicked (D-09)', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const toggleBtn = compiled.querySelector<HTMLButtonElement>('.toggle-list-btn')!;
-    toggleBtn.click();
+  it('emits add action when Add to Shopping List button is clicked (D-09)', async () => {
+    const toggleBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.toggle-list-btn' }),
+    );
+    await toggleBtn.click();
 
     expect(mockDialogRef.close).toHaveBeenCalledWith({
       action: 'add',
@@ -111,14 +118,15 @@ describe('DealDetailModalComponent', () => {
     } satisfies DealDetailResult);
   });
 
-  it('emits remove action when Remove from List button is clicked (D-12)', () => {
+  it('emits remove action when Remove from List button is clicked (D-12)', async () => {
     component.isAdded.set(true);
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const toggleBtn = compiled.querySelector<HTMLButtonElement>('.toggle-list-btn')!;
-    expect(textOf(toggleBtn)).toContain('Remove from List');
-    toggleBtn.click();
+    const toggleBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.toggle-list-btn' }),
+    );
+    expect(await toggleBtn.getText()).toContain('Remove from List');
+    await toggleBtn.click();
 
     expect(mockDialogRef.close).toHaveBeenCalledWith({
       action: 'remove',

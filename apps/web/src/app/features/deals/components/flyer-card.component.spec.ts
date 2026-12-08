@@ -1,5 +1,10 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import type { HarnessLoader } from '@angular/cdk/testing';
+import { MatCardHarness } from '@angular/material/card/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
 import { FlyerCardComponent, formatDateSafe, formatFlyerDateRange } from './flyer-card.component';
 import type { Flyer } from '@hestia/shared';
 
@@ -10,6 +15,7 @@ function textOf(el: Element | null): string {
 describe('FlyerCardComponent', () => {
   let fixture: ComponentFixture<FlyerCardComponent>;
   let component: FlyerCardComponent;
+  let loader: HarnessLoader;
 
   const mockFlyer: Flyer = {
     flyerId: 'flyer-101',
@@ -23,13 +29,15 @@ describe('FlyerCardComponent', () => {
     itemCount: 48,
   };
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       imports: [FlyerCardComponent],
-    });
+      providers: [provideNoopAnimations()],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(FlyerCardComponent);
     component = fixture.componentInstance;
+    loader = TestbedHarnessEnvironment.loader(fixture);
   });
 
   describe('date formatting utility', () => {
@@ -44,14 +52,15 @@ describe('FlyerCardComponent', () => {
     });
   });
 
-  it('renders store details and date range in card (D-14)', () => {
+  it('renders store details and date range in card (D-14)', async () => {
     component.flyer = mockFlyer;
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(textOf(compiled.querySelector('.store-name'))).toBe('Metro');
-    expect(textOf(compiled.querySelector('.date-range'))).toBe('Nov 24 – Nov 30');
-    expect(textOf(compiled.querySelector('.deal-count-badge'))).toBe('48 deals');
+    const card = await loader.getHarness(MatCardHarness.with({ selector: '.flyer-card' }));
+    const cardText = await card.getText();
+    expect(cardText).toContain('Metro');
+    expect(cardText).toContain('Nov 24 – Nov 30');
+    expect(cardText).toContain('48 deals');
   });
 
   it('renders store logo image when logoUrl is available and valid', () => {
@@ -77,16 +86,15 @@ describe('FlyerCardComponent', () => {
     expect(textOf(compiled.querySelector('.avatar-initial'))).toBe('M');
   });
 
-  it('emits browse event when Browse Flyer button is clicked (D-14)', () => {
+  it('emits browse event when Browse Flyer button is clicked (D-14)', async () => {
     component.flyer = mockFlyer;
     fixture.detectChanges();
 
     const browseSpy = vi.fn();
     component.browse.subscribe(browseSpy);
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const btn = compiled.querySelector<HTMLButtonElement>('.browse-btn')!;
-    btn.click();
+    const btn = await loader.getHarness(MatButtonHarness.with({ selector: '.browse-btn' }));
+    await btn.click();
 
     expect(browseSpy).toHaveBeenCalledWith(mockFlyer);
   });

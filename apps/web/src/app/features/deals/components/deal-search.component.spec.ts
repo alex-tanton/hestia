@@ -1,6 +1,13 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import type { HarnessLoader } from '@angular/cdk/testing';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
+import { MatInputHarness } from '@angular/material/input/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatCardHarness } from '@angular/material/card/testing';
+import { MatChipOptionHarness } from '@angular/material/chips/testing';
 import { signal, provideAppInitializer, inject } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -10,13 +17,10 @@ import { DealModalService } from '../services/deal-modal.service';
 import { registerMaterialSymbols } from '../../../core/icons/icon-registry';
 import type { Deal, DealSearchResponse, ShoppingListDetail } from '@hestia/shared';
 
-function textOf(el: Element | null | undefined): string {
-  return (el?.textContent ?? '').trim();
-}
-
 describe('DealSearchComponent', () => {
   let fixture: ComponentFixture<DealSearchComponent>;
   let component: DealSearchComponent;
+  let loader: HarnessLoader;
 
   const mockDeal: Deal = {
     id: 'deal-101',
@@ -142,7 +146,7 @@ describe('DealSearchComponent', () => {
     })),
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.useFakeTimers();
 
     mockIsLoading.set(false);
@@ -159,7 +163,7 @@ describe('DealSearchComponent', () => {
       asOf: '2026-11-27T10:00:00Z',
     });
 
-    TestBed.configureTestingModule({
+    await TestBed.configureTestingModule({
       imports: [DealSearchComponent],
       providers: [
         provideNoopAnimations(),
@@ -169,25 +173,34 @@ describe('DealSearchComponent', () => {
         { provide: DealsService, useValue: mockDealsService },
         { provide: DealModalService, useValue: mockDealModalService },
       ],
-    });
+    }).compileComponents();
 
     fixture = TestBed.createComponent(DealSearchComponent);
     component = fixture.componentInstance;
+    loader = TestbedHarnessEnvironment.loader(fixture);
     fixture.detectChanges();
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.clearAllMocks();
   });
 
-  it('renders initial search guidance card when input is empty (UI-SPEC)', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.search-guidance-card')).toBeTruthy();
-    expect(textOf(compiled.querySelector('mat-card-title'))).toBe('Search Grocery Sales');
+  it('renders initial search guidance card when input is empty (UI-SPEC)', async () => {
+    const guidanceCard = await loader.getHarness(
+      MatCardHarness.with({ selector: '.search-guidance-card' }),
+    );
+    expect(await guidanceCard.getTitleText()).toBe('Search Grocery Sales');
   });
 
-  it('debounces user typing by 300ms before updating search query (T-26-06)', () => {
-    component.onInputChange('apples');
+  it('debounces user typing by 300ms before updating search query (T-26-06)', async () => {
+    const formField = await loader.getHarness(
+      MatFormFieldHarness.with({ selector: '.search-input-field' }),
+    );
+    const input = await formField.getControl(MatInputHarness);
+    expect(input).toBeTruthy();
+
+    await input!.setValue('apples');
     expect(component.rawInputValue()).toBe('apples');
     expect(component.debouncedQuery()).toBe('');
 
@@ -198,30 +211,40 @@ describe('DealSearchComponent', () => {
     expect(component.debouncedQuery()).toBe('apples');
   });
 
-  it('clears search input immediately when clear button is clicked (D-03)', () => {
-    component.onInputChange('bananas');
+  it('clears search input immediately when clear button is clicked (D-03)', async () => {
+    const formField = await loader.getHarness(
+      MatFormFieldHarness.with({ selector: '.search-input-field' }),
+    );
+    const input = await formField.getControl(MatInputHarness);
+    await input!.setValue('bananas');
     vi.advanceTimersByTime(300);
     fixture.detectChanges();
 
     expect(component.debouncedQuery()).toBe('bananas');
 
-    component.onClearSearch();
+    const clearBtn = await loader.getHarness(MatButtonHarness.with({ selector: '.clear-button' }));
+    await clearBtn.click();
     expect(component.rawInputValue()).toBe('');
     expect(component.debouncedQuery()).toBe('');
   });
 
-  it('opens filter modal on tune button click and updates activeFilterCount (D-04)', () => {
-    component.openFilterModal();
+  it('opens filter modal on tune button click and updates activeFilterCount (D-04)', async () => {
+    const tuneBtn = await loader.getHarness(MatButtonHarness.with({ selector: '.tune-button' }));
+    await tuneBtn.click();
 
     expect(mockDealModalService.openFilterDialog).toHaveBeenCalled();
     expect(component.sort()).toBe('price');
     expect(component.scope()).toBe('all');
     expect(component.minPrice()).toBe(1.0);
     expect(component.maxPrice()).toBe(5.0);
-    expect(component.activeFilterCount()).toBe(3); // sort, minPrice, maxPrice
+    expect(component.activeFilterCount()).toBe(3);
   });
 
-  it('renders deal cards when query returns results (DEAL-03)', () => {
+  it('renders filter chips and deal cards when query returns results (DEAL-03)', async () => {
+    const chips = await loader.getAllHarnesses(MatChipOptionHarness);
+    expect(chips.length).toBeGreaterThanOrEqual(2);
+    expect(await chips[0]!.getText()).toBe('Favorites');
+
     component.onInputChange('apples');
     vi.advanceTimersByTime(300);
     fixture.detectChanges();
@@ -231,7 +254,7 @@ describe('DealSearchComponent', () => {
     expect(cards.length).toBe(1);
   });
 
-  it('renders empty surface card when query has no matching deals (UI-SPEC)', () => {
+  it('renders empty surface card when query has no matching deals (UI-SPEC)', async () => {
     mockSearchResults.set({
       deals: [],
       page: 1,
@@ -246,9 +269,10 @@ describe('DealSearchComponent', () => {
     vi.advanceTimersByTime(300);
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.empty-surface-card')).toBeTruthy();
-    expect(textOf(compiled.querySelector('.empty-headline'))).toBe('No grocery deals found');
+    const emptyCard = await loader.getHarness(
+      MatCardHarness.with({ selector: '.empty-surface-card' }),
+    );
+    expect(await emptyCard.getText()).toContain('No grocery deals found');
   });
 
   it('renders skeleton cards while query is loading (UI-SPEC)', () => {
@@ -262,18 +286,19 @@ describe('DealSearchComponent', () => {
     expect(skeletons.length).toBe(4);
   });
 
-  it('renders error surface card when search fails (UI-SPEC)', () => {
+  it('renders error surface card when search fails (UI-SPEC)', async () => {
     component.onInputChange('apples');
     vi.advanceTimersByTime(300);
     mockIsError.set(true);
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.error-surface-card')).toBeTruthy();
-    expect(textOf(compiled.querySelector('mat-card-title'))).toBe('Unable to find deals');
+    const errorCard = await loader.getHarness(
+      MatCardHarness.with({ selector: '.error-surface-card' }),
+    );
+    expect(await errorCard.getTitleText()).toBe('Unable to find deals');
 
-    const retryBtn = compiled.querySelector<HTMLButtonElement>('.error-surface-card button')!;
-    retryBtn.click();
+    const retryBtn = await errorCard.getHarness(MatButtonHarness);
+    await retryBtn.click();
     expect(mockRefetch).toHaveBeenCalled();
   });
 });

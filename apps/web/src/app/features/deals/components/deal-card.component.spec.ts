@@ -1,6 +1,9 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import type { HarnessLoader } from '@angular/cdk/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
 import { provideAppInitializer, inject } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -15,6 +18,7 @@ function textOf(el: Element | null | undefined): string {
 describe('DealCardComponent', () => {
   let fixture: ComponentFixture<DealCardComponent>;
   let component: DealCardComponent;
+  let loader: HarnessLoader;
 
   const mockDeal: Deal = {
     id: 'deal-101',
@@ -39,8 +43,8 @@ describe('DealCardComponent', () => {
     fetchedAt: '2026-11-27T10:00:00Z',
   };
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       imports: [DealCardComponent],
       providers: [
         provideNoopAnimations(),
@@ -48,10 +52,11 @@ describe('DealCardComponent', () => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),
       ],
-    });
+    }).compileComponents();
 
     fixture = TestBed.createComponent(DealCardComponent);
     component = fixture.componentInstance;
+    loader = TestbedHarnessEnvironment.loader(fixture);
   });
 
   it('renders deal title, merchant tag, and price with unit (D-05, D-06)', () => {
@@ -76,7 +81,6 @@ describe('DealCardComponent', () => {
     expect(img).toBeTruthy();
     expect(img.src).toContain('apples.png');
 
-    // Trigger image error
     img.dispatchEvent(new Event('error'));
     fixture.detectChanges();
 
@@ -84,7 +88,7 @@ describe('DealCardComponent', () => {
     expect(compiled.querySelector('.deal-thumbnail-placeholder')).toBeTruthy();
   });
 
-  it('displays Add button when not added and emits toggleAdd on click (D-09)', () => {
+  it('displays Add button when not added and emits toggleAdd on click (D-09)', async () => {
     component.deal = mockDeal;
     component.added = false;
     fixture.detectChanges();
@@ -92,16 +96,15 @@ describe('DealCardComponent', () => {
     const toggleSpy = vi.fn();
     component.toggleAdd.subscribe(toggleSpy);
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const btn = compiled.querySelector<HTMLButtonElement>('.deal-toggle-btn')!;
-    expect(textOf(btn)).toContain('Add');
-    expect(btn.classList.contains('is-added')).toBe(false);
+    const btn = await loader.getHarness(MatButtonHarness.with({ selector: '.deal-toggle-btn' }));
+    expect(await btn.getText()).toContain('Add');
+    expect(await (await btn.host()).hasClass('is-added')).toBe(false);
 
-    btn.click();
+    await btn.click();
     expect(toggleSpy).toHaveBeenCalledWith(mockDeal);
   });
 
-  it('displays filled Added state when added and emits toggleAdd to remove (D-12)', () => {
+  it('displays filled Added state when added and emits toggleAdd to remove (D-12)', async () => {
     component.deal = mockDeal;
     component.added = true;
     fixture.detectChanges();
@@ -109,12 +112,11 @@ describe('DealCardComponent', () => {
     const toggleSpy = vi.fn();
     component.toggleAdd.subscribe(toggleSpy);
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const btn = compiled.querySelector<HTMLButtonElement>('.deal-toggle-btn')!;
-    expect(textOf(btn)).toContain('Added');
-    expect(btn.classList.contains('is-added')).toBe(true);
+    const btn = await loader.getHarness(MatButtonHarness.with({ selector: '.deal-toggle-btn' }));
+    expect(await btn.getText()).toContain('Added');
+    expect(await (await btn.host()).hasClass('is-added')).toBe(true);
 
-    btn.click();
+    await btn.click();
     expect(toggleSpy).toHaveBeenCalledWith(mockDeal);
   });
 
