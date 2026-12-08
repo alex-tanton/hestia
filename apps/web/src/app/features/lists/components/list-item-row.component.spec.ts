@@ -1,7 +1,12 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { expect, vi } from 'vitest';
 import { provideAppInitializer, inject } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatIconRegistry } from '@angular/material/icon';
+import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatIconHarness } from '@angular/material/icon/testing';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ListItemRowComponent } from './list-item-row.component';
 import { registerMaterialSymbols } from '../../../core/icons/icon-registry';
@@ -42,6 +47,7 @@ describe('ListItemRowComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ListItemRowComponent],
       providers: [
+        provideNoopAnimations(),
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),
@@ -52,80 +58,87 @@ describe('ListItemRowComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('renders item row with name, quantity note, and price chip', () => {
+  it('renders item row with name, quantity note, unchecked checkbox, and price chip', async () => {
     component.item = mockItem;
     fixture.detectChanges();
     compiled = fixture.nativeElement as HTMLElement;
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
+    const checkbox = await loader.getHarness(MatCheckboxHarness);
+    expect(await checkbox.isChecked()).toBe(false);
     expect(compiled.querySelector('.item-name-text')?.textContent).toContain('Avocados Hass');
     expect(compiled.querySelector('.quantity-note')?.textContent).toContain('3 count');
     expect(compiled.querySelector('.price-chip')?.textContent).toContain('$3.99');
     expect(compiled.querySelector('.list-item-row')?.classList.contains('item-bought')).toBe(false);
   });
 
-  it('renders 50% opacity and strikethrough in-place when item is bought (LIST-02, D-09)', () => {
+  it('renders 50% opacity, checked checkbox, and strikethrough in-place when item is bought (LIST-02, D-09)', async () => {
     component.item = { ...mockItem, status: 'bought' };
     fixture.detectChanges();
     compiled = fixture.nativeElement as HTMLElement;
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+
+    const checkbox = await loader.getHarness(MatCheckboxHarness);
+    expect(await checkbox.isChecked()).toBe(true);
 
     const row = compiled.querySelector('.list-item-row');
     const nameText = compiled.querySelector('.item-name-text');
-
     expect(row?.classList.contains('item-bought')).toBe(true);
     expect(nameText?.classList.contains('text-strikethrough')).toBe(true);
   });
 
-  it('emits toggleBought when checkbox is clicked', () => {
+  it('emits toggleBought when MatCheckboxHarness is toggled', async () => {
     component.item = mockItem;
     fixture.detectChanges();
-    compiled = fixture.nativeElement as HTMLElement;
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
     const toggleSpy = vi.fn();
     component.toggleBought.subscribe(toggleSpy);
 
-    const checkboxInput = compiled.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-    checkboxInput.click();
-    fixture.detectChanges();
+    const checkbox = await loader.getHarness(MatCheckboxHarness);
+    await checkbox.toggle();
 
     expect(toggleSpy).toHaveBeenCalledWith(mockItem);
   });
 
-  it('renders recipe source badge when contributingRecipeIds is present (D-06)', () => {
+  it('renders recipe source badge via MatIconHarness when contributingRecipeIds is present (D-06)', async () => {
     component.item = {
       ...mockItem,
       source: 'from_recipe',
       contributingRecipeIds: ['recipe-1'],
     };
     fixture.detectChanges();
-    compiled = fixture.nativeElement as HTMLElement;
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    const recipeBadge = compiled.querySelector('mat-icon[svgIcon="restaurant"]');
-    expect(recipeBadge).toBeTruthy();
+    const recipeBadge = await loader.getHarness(MatIconHarness.with({ name: 'restaurant' }));
+    expect(await recipeBadge.getName()).toBe('restaurant');
   });
 
-  it('renders deal source badge when dealExternalId is present (D-06)', () => {
+  it('renders deal source badge via MatIconHarness when dealExternalId is present (D-06)', async () => {
     component.item = {
       ...mockItem,
       source: 'from_deal',
       dealExternalId: 'flipp-deal-999',
     };
     fixture.detectChanges();
-    compiled = fixture.nativeElement as HTMLElement;
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
-    const dealBadge = compiled.querySelector('mat-icon[svgIcon="sell"]');
-    expect(dealBadge).toBeTruthy();
+    const dealBadge = await loader.getHarness(MatIconHarness.with({ name: 'sell' }));
+    expect(await dealBadge.getName()).toBe('sell');
   });
 
-  it('emits editItem when edit button is clicked', () => {
+  it('emits editItem when edit MatButtonHarness is clicked', async () => {
     component.item = mockItem;
     fixture.detectChanges();
-    compiled = fixture.nativeElement as HTMLElement;
+    const loader = TestbedHarnessEnvironment.loader(fixture);
 
     const editSpy = vi.fn();
     component.editItem.subscribe(editSpy);
 
-    const editBtn = compiled.querySelector<HTMLButtonElement>('button[aria-label="Edit item"]')!;
-    editBtn.click();
+    const editBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: 'button[aria-label="Edit item"]' }),
+    );
+    await editBtn.click();
 
     expect(editSpy).toHaveBeenCalledWith(mockItem);
   });

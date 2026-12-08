@@ -1,9 +1,16 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { type HarnessLoader } from '@angular/cdk/testing';
+import { expect, vi } from 'vitest';
 import { signal } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatBottomSheetRef, MAT_BOTTOM_SHEET_DATA } from '@angular/material/bottom-sheet';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
+import { MatInputHarness } from '@angular/material/input/testing';
+import { MatChipOptionHarness } from '@angular/material/chips/testing';
+import { MatExpansionPanelHarness } from '@angular/material/expansion/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
 import { ItemFormComponent, type ItemFormData } from './item-form.component';
 import { ApiClientService } from '../../../core/api/api-client.service';
 import { ActiveHouseholdService } from '../../../core/household/active-household.service';
@@ -13,6 +20,7 @@ describe('ItemFormComponent', () => {
   let fixture: ComponentFixture<ItemFormComponent>;
   let component: ItemFormComponent;
   let compiled: HTMLElement;
+  let loader: HarnessLoader;
 
   let mockDialogRef: {
     close: ReturnType<typeof vi.fn>;
@@ -30,6 +38,18 @@ describe('ItemFormComponent', () => {
     activeHouseholdId: ReturnType<typeof signal<string | null>>;
   };
 
+  const getFieldInput = async (
+    label: string,
+    scope: HarnessLoader = loader,
+  ): Promise<MatInputHarness> => {
+    const field = await scope.getHarness(MatFormFieldHarness.with({ floatingLabelText: label }));
+    const control = await field.getControl(MatInputHarness);
+    if (!control) {
+      throw new Error(`Missing MatInputHarness for field "${label}"`);
+    }
+    return control;
+  };
+
   const createComponent = async (
     dialogData?: ItemFormData | null,
     sheetData?: ItemFormData | null,
@@ -41,6 +61,7 @@ describe('ItemFormComponent', () => {
     mockHouseholdService = { activeHouseholdId: signal<string | null>('hh-1') };
 
     const providers: unknown[] = [
+      provideNoopAnimations(),
       { provide: ApiClientService, useValue: mockApiClient },
       { provide: ActiveHouseholdService, useValue: mockHouseholdService },
     ];
@@ -58,7 +79,7 @@ describe('ItemFormComponent', () => {
     }
 
     await TestBed.configureTestingModule({
-      imports: [ItemFormComponent, BrowserAnimationsModule],
+      imports: [ItemFormComponent],
       providers: providers as never,
     }).compileComponents();
 
@@ -66,10 +87,10 @@ describe('ItemFormComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     compiled = fixture.nativeElement as HTMLElement;
+    loader = TestbedHarnessEnvironment.loader(fixture);
   };
 
   afterEach(() => {
-    TestBed.resetTestingModule();
     vi.clearAllMocks();
   });
 
@@ -84,78 +105,83 @@ describe('ItemFormComponent', () => {
       expect((heading?.textContent ?? '').trim()).toBe('Add Grocery Item');
     });
 
-    it('auto-focuses Item Name input via cdkFocusInitial attribute (D-13)', () => {
-      const nameInput = compiled.querySelector<HTMLInputElement>(
+    it('renders Item Name form field with cdkFocusInitial attribute (D-13)', async () => {
+      const nameInput = await getFieldInput('Item Name');
+      expect(nameInput).toBeTruthy();
+
+      const rawInput = compiled.querySelector<HTMLInputElement>(
         'input[formControlName="itemName"]',
       );
-      expect(nameInput).toBeTruthy();
-      expect(nameInput?.hasAttribute('cdkfocusinitial')).toBe(true);
+      expect(rawInput?.hasAttribute('cdkfocusinitial')).toBe(true);
     });
 
-    it('disables primary button when item name is empty, enables when filled (D-13)', () => {
-      const submitBtn = compiled.querySelector<HTMLButtonElement>('button[type="submit"]');
-      expect(submitBtn).toBeTruthy();
-      expect(submitBtn?.disabled).toBe(true);
+    it('disables primary button when item name is empty, enables when filled via MatInputHarness (D-13)', async () => {
+      const submitBtn = await loader.getHarness(
+        MatButtonHarness.with({ text: 'Add Grocery Item' }),
+      );
+      expect(await submitBtn.isDisabled()).toBe(true);
 
-      component.form.controls.itemName.setValue('Honeycrisp Apples');
-      fixture.detectChanges();
+      const nameInput = await getFieldInput('Item Name');
+      await nameInput.setValue('Honeycrisp Apples');
 
-      expect(submitBtn?.disabled).toBe(false);
-      expect((submitBtn?.textContent ?? '').trim()).toBe('Add Grocery Item');
+      expect(await submitBtn.isDisabled()).toBe(false);
     });
 
-    it('renders Anywhere and favorite store chips with Anywhere selected by default (D-14)', () => {
-      const chips = compiled.querySelectorAll('mat-chip-option');
+    it('renders Anywhere and + Other store chips with Anywhere selected by default via MatChipOptionHarness (D-14)', async () => {
+      const chips = await loader.getAllHarnesses(MatChipOptionHarness);
       expect(chips.length).toBeGreaterThanOrEqual(2);
-      const firstChip = chips[0];
-      expect(firstChip).toBeTruthy();
-      expect((firstChip?.textContent ?? '').trim()).toContain('Anywhere');
+      const firstChip = chips[0]!;
+      expect(await firstChip.getText()).toContain('Anywhere');
+      expect(await firstChip.isSelected()).toBe(true);
       expect(component.selectedStoreId()).toBeNull();
     });
 
-    it('updates selectedStoreId when a store choice chip is clicked (D-14)', () => {
-      component.onSelectStore('walmart', 'Walmart', {
-        source: {} as never,
-        isUserInput: true,
-        selected: true,
-      });
-      fixture.detectChanges();
+    it('updates selectedStoreId when a store choice chip is selected via MatChipOptionHarness (D-14)', async () => {
+      const walmartChip = await loader.getHarness(MatChipOptionHarness.with({ text: 'Walmart' }));
+      await walmartChip.select();
 
       expect(component.selectedStoreId()).toBe('walmart');
       expect(component.selectedStoreName()).toBe('Walmart');
       expect(component.isOtherStoreSelected()).toBe(false);
     });
 
-    it('reveals other store input field when + Other store is selected (D-14)', () => {
-      component.onSelectOtherStore({
-        source: {} as never,
-        isUserInput: true,
-        selected: true,
-      });
-      fixture.detectChanges();
+    it('reveals other store input field when + Other store chip is selected (D-14)', async () => {
+      const otherChip = await loader.getHarness(
+        MatChipOptionHarness.with({ text: '+ Other store' }),
+      );
+      await otherChip.select();
 
       expect(component.isOtherStoreSelected()).toBe(true);
-      const otherField = compiled.querySelector('input[formControlName="otherStoreName"]');
-      expect(otherField).toBeTruthy();
+      const otherInput = await getFieldInput('Other Store Name');
+      expect(otherInput).toBeTruthy();
     });
 
-    it('renders collapsible More options panel with Quantity, Price, and Notes inputs (D-13)', () => {
-      const moreOptionsPanel = compiled.querySelector('.more-options-panel');
-      expect(moreOptionsPanel).toBeTruthy();
+    it('renders collapsible More options panel with Quantity, Price, and Notes inputs via MatExpansionPanelHarness (D-13)', async () => {
+      const panel = await loader.getHarness(MatExpansionPanelHarness);
+      expect(await panel.getTitle()).toBe('More options');
+      expect(await panel.isExpanded()).toBe(false);
 
-      const quantityInput = compiled.querySelector('input[formControlName="quantityNote"]');
-      const priceInput = compiled.querySelector('input[formControlName="price"]');
-      const notesTextarea = compiled.querySelector('textarea[formControlName="notes"]');
+      await panel.expand();
+      expect(await panel.isExpanded()).toBe(true);
 
-      expect(quantityInput).toBeTruthy();
-      expect(priceInput).toBeTruthy();
-      expect(notesTextarea).toBeTruthy();
+      expect(await getFieldInput('Quantity / Unit', panel)).toBeTruthy();
+      expect(await getFieldInput('Estimated Price ($)', panel)).toBeTruthy();
+      expect(await getFieldInput('Notes', panel)).toBeTruthy();
     });
 
-    it('submits form, immediately closes modal and emits CreateListItemRequest payload (D-15)', () => {
-      component.form.controls.itemName.setValue('Almond Milk');
-      component.form.controls.quantityNote.setValue('Half gallon');
-      component.form.controls.price.setValue(3.49);
+    it('submits form via harnesses, immediately closes modal and emits CreateListItemRequest payload (D-15)', async () => {
+      const nameInput = await getFieldInput('Item Name');
+      await nameInput.setValue('Almond Milk');
+
+      const panel = await loader.getHarness(MatExpansionPanelHarness);
+      await panel.expand();
+
+      const quantityInput = await getFieldInput('Quantity / Unit', panel);
+      await quantityInput.setValue('Half gallon');
+
+      const priceInput = await getFieldInput('Estimated Price ($)', panel);
+      await priceInput.setValue('3.49');
+
       component.onSelectStore('metro', 'Metro', {
         source: {} as never,
         isUserInput: true,
@@ -163,7 +189,10 @@ describe('ItemFormComponent', () => {
       });
       fixture.detectChanges();
 
-      component.onSubmit();
+      const submitBtn = await loader.getHarness(
+        MatButtonHarness.with({ text: 'Add Grocery Item' }),
+      );
+      await submitBtn.click();
 
       expect(mockDialogRef.close).toHaveBeenCalledWith({
         action: 'create',
@@ -180,9 +209,11 @@ describe('ItemFormComponent', () => {
       });
     });
 
-    it('dismisses modal with no payload when dismiss button is tapped', () => {
-      const dismissBtn = compiled.querySelector<HTMLButtonElement>('.form-actions button');
-      dismissBtn?.click();
+    it('dismisses modal with no payload when Dismiss Item Form button is clicked', async () => {
+      const dismissBtn = await loader.getHarness(
+        MatButtonHarness.with({ text: 'Dismiss Item Form' }),
+      );
+      await dismissBtn.click();
 
       expect(mockDialogRef.close).toHaveBeenCalledWith(undefined);
     });
@@ -223,29 +254,39 @@ describe('ItemFormComponent', () => {
       });
     });
 
-    it('displays 20px Heading "Edit Item" and primary button "Save Changes"', () => {
+    it('displays 20px Heading "Edit Item" and primary button "Save Changes"', async () => {
       const heading = compiled.querySelector('.form-title');
       expect(heading).toBeTruthy();
       expect((heading?.textContent ?? '').trim()).toBe('Edit Item');
 
-      const submitBtn = compiled.querySelector<HTMLButtonElement>('button[type="submit"]');
-      expect(submitBtn).toBeTruthy();
-      expect((submitBtn?.textContent ?? '').trim()).toBe('Save Changes');
+      const submitBtn = await loader.getHarness(MatButtonHarness.with({ text: 'Save Changes' }));
+      expect(await submitBtn.isDisabled()).toBe(false);
     });
 
-    it('pre-populates existing item values into the form', () => {
-      expect(component.form.controls.itemName.value).toBe('Greek Yogurt');
-      expect(component.form.controls.quantityNote.value).toBe('32 oz tub');
-      expect(component.form.controls.price.value).toBe(4.98);
+    it('pre-populates existing item values into the form inputs', async () => {
+      const nameInput = await getFieldInput('Item Name');
+      const panel = await loader.getHarness(MatExpansionPanelHarness);
+      await panel.expand();
+      const quantityInput = await getFieldInput('Quantity / Unit', panel);
+      const priceInput = await getFieldInput('Estimated Price ($)', panel);
+
+      expect(await nameInput.getValue()).toBe('Greek Yogurt');
+      expect(await quantityInput.getValue()).toBe('32 oz tub');
+      expect(await priceInput.getValue()).toBe('4.98');
       expect(component.selectedStoreId()).toBe('walmart');
     });
 
-    it('submits edit payload with updated values and emits UpdateListItemRequest', () => {
-      component.form.controls.itemName.setValue('Vanilla Greek Yogurt');
-      component.form.controls.price.setValue(5.25);
-      fixture.detectChanges();
+    it('submits edit payload with updated values via MatInputHarness and MatButtonHarness', async () => {
+      const nameInput = await getFieldInput('Item Name');
+      await nameInput.setValue('Vanilla Greek Yogurt');
 
-      component.onSubmit();
+      const panel = await loader.getHarness(MatExpansionPanelHarness);
+      await panel.expand();
+      const priceInput = await getFieldInput('Estimated Price ($)', panel);
+      await priceInput.setValue('5.25');
+
+      const submitBtn = await loader.getHarness(MatButtonHarness.with({ text: 'Save Changes' }));
+      await submitBtn.click();
 
       expect(mockDialogRef.close).toHaveBeenCalledWith({
         action: 'edit',
@@ -266,11 +307,14 @@ describe('ItemFormComponent', () => {
       await createComponent(null, { listId: 'list-mobile-1' }, true);
     });
 
-    it('uses MatBottomSheetRef to dismiss on mobile when submitted', () => {
-      component.form.controls.itemName.setValue('Orange Juice');
-      fixture.detectChanges();
+    it('uses MatBottomSheetRef to dismiss on mobile when submitted via harnesses', async () => {
+      const nameInput = await getFieldInput('Item Name');
+      await nameInput.setValue('Orange Juice');
 
-      component.onSubmit();
+      const submitBtn = await loader.getHarness(
+        MatButtonHarness.with({ text: 'Add Grocery Item' }),
+      );
+      await submitBtn.click();
 
       expect(mockBottomSheetRef.dismiss).toHaveBeenCalledWith({
         action: 'create',

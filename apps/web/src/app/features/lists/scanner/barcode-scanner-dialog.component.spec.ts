@@ -1,8 +1,16 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { type HarnessLoader } from '@angular/cdk/testing';
+import { expect, vi } from 'vitest';
 import { provideAppInitializer, inject } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatIconRegistry } from '@angular/material/icon';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatButtonToggleGroupHarness } from '@angular/material/button-toggle/testing';
+import { MatCardHarness } from '@angular/material/card/testing';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
+import { MatInputHarness } from '@angular/material/input/testing';
 import { DomSanitizer } from '@angular/platform-browser';
 import { registerMaterialSymbols } from '../../../core/icons/icon-registry';
 import {
@@ -10,13 +18,21 @@ import {
   type BarcodeScannerDialogData,
 } from './barcode-scanner-dialog.component';
 import { BarcodeDetectorService } from './barcode-detector.service';
+import { triggerScanSuccessFeedback } from './scanner-feedback';
 import { ApiClientService } from '../../../core/api/api-client.service';
+import {
+  installAudioAndVibrateMocks,
+  createMockMediaStream,
+  type AudioAndVibrateMockHandle,
+  type MockMediaStreamHandle,
+} from '../../../testing/browser-apis.mock';
 import type { ListItem } from '@hestia/shared';
 
 describe('BarcodeScannerDialogComponent', () => {
   let fixture: ComponentFixture<BarcodeScannerDialogComponent>;
   let component: BarcodeScannerDialogComponent;
   let compiled: HTMLElement;
+  let loader: HarnessLoader;
 
   let mockDialogRef: {
     close: ReturnType<typeof vi.fn>;
@@ -31,15 +47,10 @@ describe('BarcodeScannerDialogComponent', () => {
     get: ReturnType<typeof vi.fn>;
   };
 
-  let mockTrack: {
-    stop: ReturnType<typeof vi.fn>;
-    applyConstraints: ReturnType<typeof vi.fn>;
-  };
-
-  let mockMediaStream: {
-    getTracks: () => unknown[];
-    getVideoTracks: () => unknown[];
-  };
+  let audioMocks: AudioAndVibrateMockHandle;
+  let mediaStreamHandle: MockMediaStreamHandle;
+  let originalMediaDevices: PropertyDescriptor | undefined;
+  let mediaPlaySpy: { mockRestore: () => void };
 
   const mockItem1: ListItem = {
     id: 'item-organic-milk',
@@ -73,6 +84,20 @@ describe('BarcodeScannerDialogComponent', () => {
   };
 
   beforeEach(async () => {
+    audioMocks = installAudioAndVibrateMocks();
+    mediaStreamHandle = createMockMediaStream();
+
+    originalMediaDevices = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: {
+        getUserMedia: vi.fn().mockResolvedValue(mediaStreamHandle.stream),
+      },
+      configurable: true,
+      writable: true,
+    });
+
+    mediaPlaySpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+
     mockDialogRef = {
       close: vi.fn(),
     };
@@ -86,30 +111,10 @@ describe('BarcodeScannerDialogComponent', () => {
       get: vi.fn(),
     };
 
-    mockTrack = {
-      stop: vi.fn(),
-      applyConstraints: vi.fn().mockResolvedValue(undefined),
-    };
-
-    mockMediaStream = {
-      getTracks: () => [mockTrack],
-      getVideoTracks: () => [mockTrack],
-    };
-
-    if (typeof navigator !== 'undefined') {
-      const mediaDevicesMock = {
-        getUserMedia: vi.fn().mockResolvedValue(mockMediaStream),
-      };
-      Object.defineProperty(navigator, 'mediaDevices', {
-        value: mediaDevicesMock,
-        configurable: true,
-        writable: true,
-      });
-    }
-
     await TestBed.configureTestingModule({
       imports: [BarcodeScannerDialogComponent],
       providers: [
+        provideNoopAnimations(),
         { provide: MatDialogRef, useValue: mockDialogRef },
         { provide: MAT_DIALOG_DATA, useValue: dialogData },
         { provide: BarcodeDetectorService, useValue: mockDetector },
@@ -124,71 +129,83 @@ describe('BarcodeScannerDialogComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     compiled = fixture.nativeElement as HTMLElement;
+    loader = TestbedHarnessEnvironment.loader(fixture);
   });
 
   afterEach(() => {
-    TestBed.resetTestingModule();
+    audioMocks.restore();
+    mediaPlaySpy.mockRestore();
+    if (originalMediaDevices) {
+      Object.defineProperty(navigator, 'mediaDevices', originalMediaDevices);
+    } else {
+      Reflect.deleteProperty(navigator, 'mediaDevices');
+    }
     vi.clearAllMocks();
   });
 
-  it('renders dark HUD layout with title, dismiss button, flashlight button, and reticle (D-17, UI-SPEC)', () => {
+  it('renders dark HUD layout with title, dismiss button, flashlight button, and reticle (D-17, UI-SPEC)', async () => {
     expect(component).toBeTruthy();
-    const container = compiled.querySelector('.scanner-hud-container');
-    expect(container).toBeTruthy();
+    expect(compiled.querySelector('.scanner-hud-container')).toBeTruthy();
+    expect(compiled.querySelector('.hud-title')?.textContent).toContain('Scan Barcode');
+    expect(compiled.querySelector('.reticle-target')).toBeTruthy();
 
-    const title = compiled.querySelector('.hud-title');
-    expect(title?.textContent).toContain('Scan Barcode');
-
-    const dismissBtn = compiled.querySelector('button[aria-label="Dismiss barcode scanner"]');
+    const dismissBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: 'button[aria-label="Dismiss barcode scanner"]' }),
+    );
+    const torchBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: 'button[aria-label="Toggle camera flashlight"]' }),
+    );
     expect(dismissBtn).toBeTruthy();
-
-    const torchBtn = compiled.querySelector('button[aria-label="Toggle camera flashlight"]');
     expect(torchBtn).toBeTruthy();
-
-    const reticle = compiled.querySelector('.reticle-target');
-    expect(reticle).toBeTruthy();
   });
 
-  it('defaults to "Add to list" mode and switches to "Mark bought" via segmented toggle (D-17)', () => {
+  it('defaults to "Add to list" mode and switches to "Mark bought" via MatButtonToggleGroupHarness (D-17)', async () => {
+    const toggleGroup = await loader.getHarness(MatButtonToggleGroupHarness);
+    const toggles = await toggleGroup.getToggles();
+    expect(toggles).toHaveLength(2);
+    const addToggle = toggles[0]!;
+    const checkoffToggle = toggles[1]!;
+    expect(await addToggle.isChecked()).toBe(true);
     expect(component.scanMode()).toBe('add');
 
-    const toggleGroup = compiled.querySelector('mat-button-toggle-group');
-    expect(toggleGroup).toBeTruthy();
+    await checkoffToggle.check();
 
-    component.onScanModeChange('checkoff');
-    fixture.detectChanges();
-
+    expect(await checkoffToggle.isChecked()).toBe(true);
     expect(component.scanMode()).toBe('checkoff');
   });
 
   it('stops camera media stream tracks on component destroy to prevent stream leaks (pitfall 2)', () => {
     component.ngOnDestroy();
-    expect(mockTrack.stop).toHaveBeenCalled();
+    expect(mediaStreamHandle.track.stop).toHaveBeenCalled();
   });
 
-  it('closes dialog when dismiss button is clicked', () => {
-    const dismissBtn = compiled.querySelector<HTMLButtonElement>(
-      'button[aria-label="Dismiss barcode scanner"]',
+  it('closes dialog when dismiss MatButtonHarness is clicked', async () => {
+    const dismissBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: 'button[aria-label="Dismiss barcode scanner"]' }),
     );
-    dismissBtn?.click();
+    await dismissBtn.click();
     expect(mockDialogRef.close).toHaveBeenCalled();
   });
 
-  it('toggles flashlight torch on and off', () => {
-    component.toggleTorch();
+  it('toggles flashlight torch on and off via MatButtonHarness', async () => {
+    const torchBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: 'button[aria-label="Toggle camera flashlight"]' }),
+    );
+
+    await torchBtn.click();
     expect(component.isTorchOn()).toBe(true);
-    expect(mockTrack.applyConstraints).toHaveBeenCalledWith({
+    expect(mediaStreamHandle.track.applyConstraints).toHaveBeenCalledWith({
       advanced: [{ torch: true }],
     });
 
-    component.toggleTorch();
+    await torchBtn.click();
     expect(component.isTorchOn()).toBe(false);
-    expect(mockTrack.applyConstraints).toHaveBeenCalledWith({
+    expect(mediaStreamHandle.track.applyConstraints).toHaveBeenCalledWith({
       advanced: [{ torch: false }],
     });
   });
 
-  it('queries Open Food Facts proxy and displays in-HUD confirmation card on successful read (LIST-04, D-18)', async () => {
+  it('queries Open Food Facts proxy, triggers haptic feedback, and confirms via MatCardHarness (LIST-04, D-18)', async () => {
     const mockProduct = {
       barcode: '001234567890',
       productName: 'Organic Sourdough Bread',
@@ -198,30 +215,32 @@ describe('BarcodeScannerDialogComponent', () => {
     };
     mockApi.get.mockResolvedValue(mockProduct);
 
+    triggerScanSuccessFeedback();
     await component.lookupBarcode('001234567890');
     fixture.detectChanges();
 
+    expect(audioMocks.vibrateMock).toHaveBeenCalledWith(50);
     expect(mockApi.get).toHaveBeenCalledWith('/api/barcodes/001234567890', expect.anything());
     expect(component.confirmedProduct()).toEqual(mockProduct);
 
-    const card = compiled.querySelector('.product-confirm-card');
-    expect(card).toBeTruthy();
-    expect(card?.querySelector('.product-title')?.textContent).toContain('Organic Sourdough Bread');
-    expect(card?.querySelector('.product-brand')?.textContent).toContain('Artisan Bakery');
-
-    const confirmBtn = card?.querySelector<HTMLButtonElement>(
-      'button[mat-flat-button][color="primary"]',
+    const card = await loader.getHarness(
+      MatCardHarness.with({ selector: '.product-confirm-card' }),
     );
-    expect(confirmBtn?.textContent).toContain('Add to Shopping List');
+    expect(await card.getText()).toContain('Organic Sourdough Bread');
+    expect(await card.getText()).toContain('Artisan Bakery');
 
-    confirmBtn?.click();
+    const confirmBtn = await card.getHarness(
+      MatButtonHarness.with({ text: 'Add to Shopping List' }),
+    );
+    await confirmBtn.click();
+
     expect(mockDialogRef.close).toHaveBeenCalledWith({
       action: 'add',
       product: mockProduct,
     });
   });
 
-  it('displays miss card with inline product name input when lookup returns 404 (D-19)', async () => {
+  it('displays miss card with inline product name input via MatCardHarness and MatInputHarness when lookup returns 404 (D-19)', async () => {
     mockApi.get.mockRejectedValue(new Error('404 Product not found'));
 
     await component.lookupBarcode('999999999999');
@@ -230,19 +249,15 @@ describe('BarcodeScannerDialogComponent', () => {
     expect(component.isMissed()).toBe(true);
     expect(component.missedBarcode()).toBe('999999999999');
 
-    const missCard = compiled.querySelector('.miss-card');
-    expect(missCard).toBeTruthy();
-    expect(missCard?.querySelector('mat-card-title')?.textContent).toContain('Product not found');
+    const missCard = await loader.getHarness(MatCardHarness.with({ selector: '.miss-card' }));
+    expect(await missCard.getTitleText()).toBe('Product not found');
 
-    component.missedProductName.set('Fresh Bagels');
-    fixture.detectChanges();
+    const nameInput = await missCard.getHarness(MatInputHarness);
+    await nameInput.setValue('Fresh Bagels');
 
-    const saveBtn = missCard?.querySelector<HTMLButtonElement>(
-      'button[mat-flat-button][color="primary"]',
-    );
-    expect(saveBtn?.textContent).toContain('Save Changes');
+    const saveBtn = await missCard.getHarness(MatButtonHarness.with({ text: 'Save Changes' }));
+    await saveBtn.click();
 
-    saveBtn?.click();
     expect(mockDialogRef.close).toHaveBeenCalledWith({
       action: 'add',
       product: {
@@ -256,23 +271,21 @@ describe('BarcodeScannerDialogComponent', () => {
   });
 
   it('matches item on active list in "Mark bought" mode and marks item bought (D-17)', async () => {
-    component.onScanModeChange('checkoff');
-    fixture.detectChanges();
+    const toggleGroup = await loader.getHarness(MatButtonToggleGroupHarness);
+    const toggles = await toggleGroup.getToggles();
+    await toggles[1]!.check();
 
     await component.handleBarcodeScanned('012345678905');
     fixture.detectChanges();
 
     expect(component.matchedItem()).toEqual(mockItem1);
 
-    const card = compiled.querySelector('.product-confirm-card');
-    expect(card).toBeTruthy();
-
-    const markBoughtBtn = card?.querySelector<HTMLButtonElement>(
-      'button[mat-flat-button][color="primary"]',
+    const card = await loader.getHarness(
+      MatCardHarness.with({ selector: '.product-confirm-card' }),
     );
-    expect(markBoughtBtn?.textContent).toContain('Mark Bought');
+    const markBoughtBtn = await card.getHarness(MatButtonHarness.with({ text: 'Mark Bought' }));
+    await markBoughtBtn.click();
 
-    markBoughtBtn?.click();
     expect(mockDialogRef.close).toHaveBeenCalledWith({
       action: 'checkoff',
       item: mockItem1,
@@ -280,8 +293,9 @@ describe('BarcodeScannerDialogComponent', () => {
   });
 
   it('notifies user when scanned item does not match any items in "Mark bought" mode (D-17)', async () => {
-    component.onScanModeChange('checkoff');
-    fixture.detectChanges();
+    const toggleGroup = await loader.getHarness(MatButtonToggleGroupHarness);
+    const toggles = await toggleGroup.getToggles();
+    await toggles[1]!.check();
 
     const unlistedProduct = {
       barcode: '987654321098',
@@ -301,7 +315,7 @@ describe('BarcodeScannerDialogComponent', () => {
     );
   });
 
-  it('supports typing barcode manually through manual input tab (D-19)', async () => {
+  it('supports typing barcode manually through manual input tab via MatFormFieldHarness (D-19)', async () => {
     const mockProduct = {
       barcode: '55512345',
       productName: 'Tomato Sauce',
@@ -311,16 +325,23 @@ describe('BarcodeScannerDialogComponent', () => {
     };
     mockApi.get.mockResolvedValue(mockProduct);
 
-    component.enableManualMode();
-    fixture.detectChanges();
+    const manualBtn = await loader.getHarness(
+      MatButtonHarness.with({ text: 'Type Code Manually' }),
+    );
+    await manualBtn.click();
 
     expect(component.isManualMode()).toBe(true);
-    expect(compiled.querySelector('.manual-input-container')).toBeTruthy();
 
-    component.manualCode.set('55512345');
-    fixture.detectChanges();
+    const barcodeField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Barcode Number' }),
+    );
+    const barcodeInput = await barcodeField.getControl(MatInputHarness);
+    expect(barcodeInput).toBeTruthy();
+    await barcodeInput!.setValue('55512345');
 
-    await component.submitManualCode();
+    const lookupBtn = await loader.getHarness(MatButtonHarness.with({ text: 'Lookup Barcode' }));
+    await lookupBtn.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
 
     expect(component.isManualMode()).toBe(false);

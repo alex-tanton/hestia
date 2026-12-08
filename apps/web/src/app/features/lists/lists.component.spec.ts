@@ -1,9 +1,17 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { type HarnessLoader } from '@angular/cdk/testing';
+import { expect, vi } from 'vitest';
 import { provideAppInitializer, inject, signal } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatIconRegistry } from '@angular/material/icon';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatProgressSpinnerHarness } from '@angular/material/progress-spinner/testing';
+import { MatExpansionPanelHarness } from '@angular/material/expansion/testing';
+import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
+import { MatMenuHarness } from '@angular/material/menu/testing';
 import { DomSanitizer } from '@angular/platform-browser';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
@@ -16,14 +24,19 @@ import { ConfirmActionDialogComponent } from './dialogs/confirm-action-dialog.co
 import { ItemFormComponent } from './item-form/item-form.component';
 import { BarcodeScannerDialogComponent } from './scanner/barcode-scanner-dialog.component';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
+import {
+  createMockBreakpointObserver,
+  type MockBreakpointController,
+} from '../../testing/breakpoint.mock';
 import type { ShoppingListDetail } from '@hestia/shared';
 
 describe('ListsComponent', () => {
   let fixture: ComponentFixture<ListsComponent>;
   let component: ListsComponent;
   let compiled: HTMLElement;
-  let isMobileMatches: boolean;
-  let breakpointListeners: ((result: { matches: boolean }) => void)[];
+  let loader: HarnessLoader;
+  let rootLoader: HarnessLoader;
+  let mockBreakpointObserver: MockBreakpointController;
 
   let mockBottomSheet: {
     open: ReturnType<typeof vi.fn>;
@@ -74,10 +87,9 @@ describe('ListsComponent', () => {
   let currentParams: Map<string, string>;
 
   beforeEach(async () => {
-    isMobileMatches = false;
-    breakpointListeners = [];
     paramMapListeners = [];
     currentParams = new Map();
+    mockBreakpointObserver = createMockBreakpointObserver('desktop');
 
     mockBottomSheet = {
       open: vi.fn().mockReturnValue({
@@ -132,22 +144,6 @@ describe('ListsComponent', () => {
       activeHouseholdName: signal('Sunny Villa'),
     };
 
-    const mockBreakpointObserver = {
-      observe: vi.fn().mockImplementation(() => ({
-        subscribe: (fn: (result: { matches: boolean }) => void) => {
-          breakpointListeners.push(fn);
-          fn({ matches: isMobileMatches });
-          return {
-            unsubscribe: () => {
-              const idx = breakpointListeners.indexOf(fn);
-              if (idx >= 0) breakpointListeners.splice(idx, 1);
-            },
-          };
-        },
-      })),
-      isMatched: vi.fn().mockImplementation(() => isMobileMatches),
-    };
-
     const mockActivatedRoute = {
       paramMap: {
         subscribe: (fn: (params: { get: (key: string) => string | null }) => void) => {
@@ -167,6 +163,7 @@ describe('ListsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ListsComponent],
       providers: [
+        provideNoopAnimations(),
         provideRouter([{ path: 'lists', component: ListsComponent }]),
         { provide: ActivatedRoute, useValue: mockActivatedRoute },
         { provide: BreakpointObserver, useValue: mockBreakpointObserver },
@@ -185,20 +182,13 @@ describe('ListsComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     compiled = fixture.nativeElement as HTMLElement;
+    loader = TestbedHarnessEnvironment.loader(fixture);
+    rootLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
   });
 
   afterEach(() => {
-    TestBed.resetTestingModule();
     vi.clearAllMocks();
   });
-
-  const setMobile = (matches: boolean) => {
-    isMobileMatches = matches;
-    for (const listener of breakpointListeners) {
-      listener({ matches });
-    }
-    fixture.detectChanges();
-  };
 
   const emitRouteParams = (params: Map<string, string>) => {
     currentParams = params;
@@ -208,19 +198,29 @@ describe('ListsComponent', () => {
     fixture.detectChanges();
   };
 
-  it('creates component and renders container with header controls (D-01, D-02, D-16)', () => {
+  it('creates component and renders container with header controls via MatButtonHarness (D-01, D-02, D-16)', async () => {
     expect(component).toBeTruthy();
     expect(compiled.querySelector('.lists-container')).toBeTruthy();
-    expect(compiled.querySelector('.list-title-btn')).toBeTruthy();
-    expect(compiled.querySelector('button[aria-label="Open barcode scanner"]')).toBeTruthy();
-    expect(compiled.querySelector('button[aria-label="List options menu"]')).toBeTruthy();
+
+    const titleBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.list-title-btn' }),
+    );
+    const scannerBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: 'button[aria-label="Open barcode scanner"]' }),
+    );
+    const menuBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: 'button[aria-label="List options menu"]' }),
+    );
+    expect(titleBtn).toBeTruthy();
+    expect(scannerBtn).toBeTruthy();
+    expect(menuBtn).toBeTruthy();
   });
 
-  it('renders loading spinner when activeListQuery is loading', () => {
+  it('renders MatProgressSpinnerHarness when activeListQuery is loading', async () => {
     mockListsService.activeListQuery.isLoading.set(true);
     fixture.detectChanges();
 
-    const spinner = compiled.querySelector('mat-spinner');
+    const spinner = await loader.getHarness(MatProgressSpinnerHarness);
     expect(spinner).toBeTruthy();
     expect(compiled.querySelector('.loading-state')).toBeTruthy();
   });
@@ -239,50 +239,63 @@ describe('ListsComponent', () => {
     expect(mockListsService.resolveActiveListId).toHaveBeenCalledWith('hh-1');
   });
 
-  it('adjusts FAB position for mobile viewport to clear bottom nav bar (D-12)', () => {
+  it('adjusts FAB position for mobile viewport (<600px) to clear bottom nav bar (D-12)', () => {
     const fab = compiled.querySelector('.primary-fab');
     expect(fab).toBeTruthy();
     expect(fab?.classList.contains('mobile-fab')).toBe(false);
 
-    setMobile(true);
+    mockBreakpointObserver.setMatches('mobile');
+    fixture.detectChanges();
 
     expect(component.isMobile()).toBe(true);
     expect(fab?.classList.contains('mobile-fab')).toBe(true);
   });
 
-  it('renders store group panels with Anywhere group pinned last (D-08, D-10)', () => {
+  it('opens desktop MatMenuHarness list switcher and lists Create Shopping List action (D-01)', async () => {
+    const listMenu = await rootLoader.getHarness(
+      MatMenuHarness.with({ selector: 'button[aria-label="Switch active shopping list"]' }),
+    );
+    await listMenu.open();
+    expect(await listMenu.isOpen()).toBe(true);
+
+    const items = await listMenu.getItems();
+    const texts = await Promise.all(items.map((item) => item.getText()));
+    expect(texts.some((t) => t.includes('Create Shopping List'))).toBe(true);
+  });
+
+  it('renders store group MatExpansionPanelHarness panels with Anywhere pinned last and toggles item checkbox (D-08, D-09, D-10)', async () => {
+    const anywhereItem = {
+      id: 'item-anywhere',
+      listId: 'list-1',
+      itemName: 'Paper Towels',
+      normalizedName: 'paper towels',
+      quantity: 1,
+      quantityNote: '1 pack',
+      status: 'needed' as const,
+      barcode: null,
+      addedBy: 'user-1',
+      source: 'manual' as const,
+      merchantId: null,
+      merchantName: null,
+      dealExternalId: null,
+      salePriceCents: null,
+      regularPriceCents: 150,
+      dealValidTo: null,
+      priceUnit: 'each' as const,
+      conditionalPrice: false,
+      priceCents: 150,
+      originalSalePriceCents: null,
+      repricedAt: null,
+      contributingRecipeIds: [],
+      createdAt: '2026-11-26T00:00:00Z',
+    };
+
     const anywhereGroup = {
       merchantId: null,
       merchantName: null,
       subtotalCents: 150,
       unpricedCount: 0,
-      items: [
-        {
-          id: 'item-anywhere',
-          listId: 'list-1',
-          itemName: 'Paper Towels',
-          normalizedName: 'paper towels',
-          quantity: 1,
-          quantityNote: '1 pack',
-          status: 'needed' as const,
-          barcode: null,
-          addedBy: 'user-1',
-          source: 'manual' as const,
-          merchantId: null,
-          merchantName: null,
-          dealExternalId: null,
-          salePriceCents: null,
-          regularPriceCents: 150,
-          dealValidTo: null,
-          priceUnit: 'each' as const,
-          conditionalPrice: false,
-          priceCents: 150,
-          originalSalePriceCents: null,
-          repricedAt: null,
-          contributingRecipeIds: [],
-          createdAt: '2026-11-26T00:00:00Z',
-        },
-      ],
+      items: [anywhereItem],
     };
 
     const traderJoesGroup = {
@@ -310,12 +323,20 @@ describe('ListsComponent', () => {
     mockListsService.activeListQuery.data.set(mockDetail);
     fixture.detectChanges();
 
-    const panels = compiled.querySelectorAll('app-store-group-panel');
+    const panels = await loader.getAllHarnesses(MatExpansionPanelHarness);
     expect(panels).toHaveLength(2);
+    const firstPanel = panels[0]!;
+    const secondPanel = panels[1]!;
+    expect(await firstPanel.getTitle()).toContain("Trader Joe's");
+    expect(await secondPanel.getTitle()).toContain('Anywhere');
 
     // Verify Trader Joe's sorted first and Anywhere pinned last (D-10)
     expect(component.sortedStoreGroups()[0]?.merchantName).toBe("Trader Joe's");
     expect(component.sortedStoreGroups()[1]?.merchantId).toBeNull();
+
+    const checkbox = await secondPanel.getHarness(MatCheckboxHarness);
+    await checkbox.toggle();
+    expect(mockListsService.toggleItemBought).toHaveBeenCalledWith('list-1', anywhereItem);
   });
 
   it('delegates onToggleItem to listsService.toggleItemBought (LIST-02, D-09)', () => {
@@ -373,12 +394,14 @@ describe('ListsComponent', () => {
     expect(compiled.querySelector('.store-accordion-container')).toBeNull();
   });
 
-  it('opens MatBottomSheet on mobile when list title button is clicked (D-01)', () => {
-    setMobile(true);
-    const titleBtn = compiled.querySelector<HTMLButtonElement>('.list-title-btn');
-    expect(titleBtn).toBeTruthy();
+  it('opens MatBottomSheet on mobile (<600px) when list title MatButtonHarness is clicked (D-01)', async () => {
+    mockBreakpointObserver.setMatches('mobile');
+    fixture.detectChanges();
 
-    titleBtn?.click();
+    const titleBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: '.list-title-btn' }),
+    );
+    await titleBtn.click();
 
     expect(mockBottomSheet.open).toHaveBeenCalledWith(ListSwitcherSheetComponent);
   });
@@ -455,7 +478,6 @@ describe('ListsComponent', () => {
       },
     });
 
-    // Simulate dialog confirmation
     closeCallback?.(true);
 
     expect(mockListsService.clearBoughtItems).toHaveBeenCalledWith('list-1');
@@ -504,7 +526,6 @@ describe('ListsComponent', () => {
       },
     });
 
-    // Simulate dialog confirmation
     closeCallback?.(true);
 
     expect(mockListsService.deleteList).toHaveBeenCalledWith('list-1');
@@ -515,16 +536,21 @@ describe('ListsComponent', () => {
   });
 
   describe('Item Form Modal Launcher (LIST-03, D-12)', () => {
-    it('renders primary FAB with accessible label aria-label="Add grocery item"', () => {
-      const fab = compiled.querySelector<HTMLButtonElement>('.primary-fab');
+    it('renders primary FAB via MatButtonHarness with aria-label="Add grocery item"', async () => {
+      const fab = await loader.getHarness(
+        MatButtonHarness.with({ selector: 'button[aria-label="Add grocery item"]' }),
+      );
       expect(fab).toBeTruthy();
-      expect(fab?.getAttribute('aria-label')).toBe('Add grocery item');
     });
 
-    it('opens MatBottomSheet with ItemFormComponent on mobile (<600px) when FAB clicked', () => {
-      setMobile(true);
-      const fab = compiled.querySelector<HTMLButtonElement>('.primary-fab');
-      fab?.click();
+    it('opens MatBottomSheet with ItemFormComponent on mobile (<600px) when FAB clicked', async () => {
+      mockBreakpointObserver.setMatches('mobile');
+      fixture.detectChanges();
+
+      const fab = await loader.getHarness(
+        MatButtonHarness.with({ selector: 'button[aria-label="Add grocery item"]' }),
+      );
+      await fab.click();
 
       expect(mockBottomSheet.open).toHaveBeenCalledWith(ItemFormComponent, {
         data: {
@@ -542,10 +568,14 @@ describe('ListsComponent', () => {
       expect(mockDialog.open).not.toHaveBeenCalled();
     });
 
-    it('opens MatDialog with ItemFormComponent and width 480px on desktop (>=600px) when FAB clicked', () => {
-      setMobile(false);
-      const fab = compiled.querySelector<HTMLButtonElement>('.primary-fab');
-      fab?.click();
+    it('opens MatDialog with ItemFormComponent and width 480px on desktop (>=600px) when FAB clicked', async () => {
+      mockBreakpointObserver.setMatches('desktop');
+      fixture.detectChanges();
+
+      const fab = await loader.getHarness(
+        MatButtonHarness.with({ selector: 'button[aria-label="Add grocery item"]' }),
+      );
+      await fab.click();
 
       expect(mockDialog.open).toHaveBeenCalledWith(ItemFormComponent, {
         data: {
@@ -565,7 +595,8 @@ describe('ListsComponent', () => {
     });
 
     it('passes preselected store ID into modal data when storeId is provided', () => {
-      setMobile(false);
+      mockBreakpointObserver.setMatches('desktop');
+      fixture.detectChanges();
       component.openItemForm('store-costco');
 
       expect(mockDialog.open).toHaveBeenCalledWith(ItemFormComponent, {
@@ -585,7 +616,8 @@ describe('ListsComponent', () => {
     });
 
     it('passes existing item into modal data for editing when item is provided', () => {
-      setMobile(false);
+      mockBreakpointObserver.setMatches('desktop');
+      fixture.detectChanges();
       const testItem = {
         id: 'item-edit-1',
         listId: 'list-1',
@@ -740,13 +772,11 @@ describe('ListsComponent', () => {
   });
 
   describe('Barcode Scanner Integration (LIST-04, D-16, D-17)', () => {
-    it('opens BarcodeScannerDialogComponent in full-screen mode when scanner button is clicked (D-16, D-17)', () => {
-      const scannerBtn = compiled.querySelector<HTMLButtonElement>(
-        'button[aria-label="Open barcode scanner"]',
+    it('opens BarcodeScannerDialogComponent in full-screen mode when scanner MatButtonHarness is clicked (D-16, D-17)', async () => {
+      const scannerBtn = await loader.getHarness(
+        MatButtonHarness.with({ selector: 'button[aria-label="Open barcode scanner"]' }),
       );
-      expect(scannerBtn).toBeTruthy();
-
-      scannerBtn?.click();
+      await scannerBtn.click();
 
       expect(mockDialog.open).toHaveBeenCalledWith(BarcodeScannerDialogComponent, {
         maxWidth: '100vw',
