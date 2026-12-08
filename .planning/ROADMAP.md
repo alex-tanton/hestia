@@ -285,7 +285,7 @@ Plans:
   3. Automated accessibility audits confirm 100% WCAG 2.1 AA compliance across light and dark themes.
   4. Monorepo CI gates (typecheck, lint, test, build) pass cleanly.
 
-**Plans:** 2/8 plans executed
+**Plans:** 3/8 plans executed
 
 Plans:
 **Wave 1**
@@ -293,7 +293,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1)*
 - [x] 28-02-PLAN.md — QueryPersister, Auth, Onboarding, Dashboard & Hub Material harnesses (`VERIFY-01`)
-- [ ] 28-03-PLAN.md — Lists, Barcode Scanner & Meals Material harnesses (`VERIFY-01`)
+- [x] 28-03-PLAN.md — Lists, Barcode Scanner & Meals Material harnesses (`VERIFY-01`)
 - [ ] 28-04-PLAN.md — Deals & Flyers Material harnesses (`VERIFY-01`)
 - [ ] 28-05-PLAN.md — Bills, Chores & Settings Material harnesses (`VERIFY-01`)
 
