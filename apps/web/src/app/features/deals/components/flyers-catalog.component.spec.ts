@@ -1,7 +1,12 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import type { HarnessLoader } from '@angular/cdk/testing';
+import { MatChipOptionHarness } from '@angular/material/chips/testing';
+import { MatCardHarness } from '@angular/material/card/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
 import { signal, provideAppInitializer, inject } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -10,13 +15,9 @@ import { DealsService } from '../services/deals.service';
 import { registerMaterialSymbols } from '../../../core/icons/icon-registry';
 import type { Flyer, FlyersResponse } from '@hestia/shared';
 
-function textOf(el: Element | null | undefined): string {
-  return (el?.textContent ?? '').trim();
-}
-
 describe('FlyersCatalogComponent', () => {
   let fixture: ComponentFixture<FlyersCatalogComponent>;
-  let component: FlyersCatalogComponent;
+  let loader: HarnessLoader;
   let router: Router;
   let navigateSpy: ReturnType<typeof vi.spyOn>;
 
@@ -73,6 +74,7 @@ describe('FlyersCatalogComponent', () => {
     });
     mockIsLoading.set(false);
     mockIsError.set(false);
+    mockRefetch.mockClear();
 
     await TestBed.configureTestingModule({
       imports: [FlyersCatalogComponent],
@@ -90,35 +92,36 @@ describe('FlyersCatalogComponent', () => {
     navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     fixture = TestBed.createComponent(FlyersCatalogComponent);
-    component = fixture.componentInstance;
+    loader = TestbedHarnessEnvironment.loader(fixture);
   });
 
-  it('renders store scope options and populated flyer cards (D-14)', () => {
+  it('renders store scope options and populated flyer cards (D-14)', async () => {
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const scopeOptions = compiled.querySelectorAll('mat-chip-option');
+    const scopeOptions = await loader.getAllHarnesses(MatChipOptionHarness);
     expect(scopeOptions.length).toBe(2);
-    expect(textOf(scopeOptions[0])).toBe('Favorite Stores');
-    expect(textOf(scopeOptions[1])).toBe('All Stores');
+    expect(await scopeOptions[0]!.getText()).toBe('Favorite Stores');
+    expect(await scopeOptions[1]!.getText()).toBe('All Stores');
 
-    const cards = compiled.querySelectorAll('app-flyer-card');
-    expect(cards.length).toBe(2);
+    const flyerCards = await loader.getAllHarnesses(
+      MatCardHarness.with({ selector: '.flyer-card' }),
+    );
+    expect(flyerCards.length).toBe(2);
   });
 
-  it('navigates to /deals/flyers/:id when browse button is triggered (D-13)', () => {
+  it('navigates to /deals/flyers/:id when browse button is clicked (D-13)', async () => {
     fixture.detectChanges();
 
-    const first = mockFlyers[0];
-    expect(first).toBeDefined();
-    if (first) {
-      component.onBrowseFlyer(first);
-    }
+    const browseButtons = await loader.getAllHarnesses(
+      MatButtonHarness.with({ text: 'Browse Flyer' }),
+    );
+    expect(browseButtons.length).toBe(2);
+    await browseButtons[0]!.click();
 
     expect(navigateSpy).toHaveBeenCalledWith(['/deals/flyers', 'flyer-1']);
   });
 
-  it('renders empty surface card with Refresh Deals button when zero flyers are found', () => {
+  it('renders empty surface card with Refresh Deals button when zero flyers are found', async () => {
     mockFlyersData.set({
       flyers: [],
       stale: false,
@@ -127,12 +130,13 @@ describe('FlyersCatalogComponent', () => {
     });
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.empty-surface-card')).toBeTruthy();
-    expect(textOf(compiled.querySelector('.empty-headline'))).toBe('No active flyers found');
+    const emptyCard = await loader.getHarness(
+      MatCardHarness.with({ selector: '.empty-surface-card' }),
+    );
+    expect(await emptyCard.getText()).toContain('No active flyers found');
 
-    const refreshBtn = compiled.querySelector<HTMLButtonElement>('.empty-surface-card button')!;
-    refreshBtn.click();
+    const refreshBtn = await emptyCard.getHarness(MatButtonHarness.with({ text: 'Refresh Deals' }));
+    await refreshBtn.click();
 
     expect(mockRefetch).toHaveBeenCalled();
   });
@@ -146,12 +150,19 @@ describe('FlyersCatalogComponent', () => {
     expect(skeletons.length).toBe(3);
   });
 
-  it('renders error surface card when query fails (UI-SPEC)', () => {
+  it('renders error surface card when query fails (UI-SPEC)', async () => {
     mockIsError.set(true);
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.error-surface-card')).toBeTruthy();
-    expect(textOf(compiled.querySelector('mat-card-title'))).toBe('Unable to load flyers');
+    const errorCard = await loader.getHarness(
+      MatCardHarness.with({ selector: '.error-surface-card' }),
+    );
+    expect(await errorCard.getTitleText()).toBe('Unable to load flyers');
+
+    const retryBtn = await errorCard.getHarness(
+      MatButtonHarness.with({ text: 'Retry Connection' }),
+    );
+    await retryBtn.click();
+    expect(mockRefetch).toHaveBeenCalled();
   });
 });

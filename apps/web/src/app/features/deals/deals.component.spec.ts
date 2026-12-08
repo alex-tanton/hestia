@@ -1,7 +1,13 @@
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { vi } from 'vitest';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideRouter, ActivatedRoute, Router } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import type { HarnessLoader } from '@angular/cdk/testing';
+import { MatTabGroupHarness } from '@angular/material/tabs/testing';
+import { MatCardHarness } from '@angular/material/card/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
 import { signal, provideAppInitializer, inject } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -9,14 +15,20 @@ import { DealsComponent } from './deals.component';
 import { DealsService } from './services/deals.service';
 import { DealModalService } from './services/deal-modal.service';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
+import {
+  createMockBreakpointObserver,
+  type MockBreakpointController,
+} from '../../testing/breakpoint.mock';
 import type { Household, FlyersResponse } from '@hestia/shared';
 
 describe('DealsComponent', () => {
   let fixture: ComponentFixture<DealsComponent>;
   let component: DealsComponent;
+  let loader: HarnessLoader;
   let router: Router;
   let navigateSpy: ReturnType<typeof vi.spyOn>;
   let scrollToSpy: ReturnType<typeof vi.spyOn>;
+  let mockBreakpoint: MockBreakpointController;
   const queryListeners: ((params: { get: (key: string) => string | null }) => void)[] = [];
   const currentQueryParams = new Map<string, string>();
 
@@ -82,6 +94,7 @@ describe('DealsComponent', () => {
   beforeEach(async () => {
     queryListeners.length = 0;
     currentQueryParams.clear();
+    mockBreakpoint = createMockBreakpointObserver('desktop');
 
     mockHouseholdData.set({
       id: '11111111-1111-4111-8111-111111111111',
@@ -127,6 +140,7 @@ describe('DealsComponent', () => {
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),
+        { provide: BreakpointObserver, useValue: mockBreakpoint },
         { provide: DealsService, useValue: mockDealsService },
         { provide: DealModalService, useValue: mockDealModalService },
         { provide: ActivatedRoute, useValue: mockActivatedRoute },
@@ -139,31 +153,47 @@ describe('DealsComponent', () => {
 
     fixture = TestBed.createComponent(DealsComponent);
     component = fixture.componentInstance;
+    loader = TestbedHarnessEnvironment.loader(fixture);
   });
 
   afterEach(() => {
     vi.clearAllMocks();
   });
 
-  it('initializes with default tab 0 (Flyers) when query param is absent (D-02)', () => {
+  it('initializes with default tab 0 (Flyers) when query param is absent (D-02)', async () => {
     fixture.detectChanges();
     expect(component.selectedTabIndex()).toBe(0);
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.deals-tab-group')).toBeTruthy();
+
+    const tabGroup = await loader.getHarness(
+      MatTabGroupHarness.with({ selector: '.deals-tab-group' }),
+    );
+    const tabs = await tabGroup.getTabs();
+    expect(tabs.length).toBe(2);
+    const selectedTab = await tabGroup.getSelectedTab();
+    expect(await selectedTab.getLabel()).toBe('Flyers');
   });
 
-  it('selects tab 1 (Search Deals) when URL query param has tab=search (D-01)', () => {
+  it('selects tab 1 (Search Deals) when URL query param has tab=search (D-01)', async () => {
     currentQueryParams.set('tab', 'search');
     for (const listener of queryListeners) {
       listener({ get: (key: string) => currentQueryParams.get(key) ?? null });
     }
     fixture.detectChanges();
     expect(component.selectedTabIndex()).toBe(1);
+
+    const tabGroup = await loader.getHarness(
+      MatTabGroupHarness.with({ selector: '.deals-tab-group' }),
+    );
+    const selectedTab = await tabGroup.getSelectedTab();
+    expect(await selectedTab.getLabel()).toBe('Search Deals');
   });
 
-  it('navigates with query parameter and resets window scroll on tab change (D-01)', () => {
+  it('navigates with query parameter and resets window scroll on tab change (D-01)', async () => {
     fixture.detectChanges();
-    component.onTabChange(1);
+    const tabGroup = await loader.getHarness(
+      MatTabGroupHarness.with({ selector: '.deals-tab-group' }),
+    );
+    await tabGroup.selectTab({ label: 'Search Deals' });
 
     expect(component.selectedTabIndex()).toBe(1);
     expect(navigateSpy).toHaveBeenCalledWith([], {
@@ -174,7 +204,7 @@ describe('DealsComponent', () => {
     expect(scrollToSpy).toHaveBeenCalledWith(0, 0);
   });
 
-  it('renders postal code guidance card when household has no postal code (D-16)', () => {
+  it('renders postal code guidance card when household has no postal code (D-16)', async () => {
     mockHouseholdData.set({
       id: '11111111-1111-4111-8111-111111111111',
       name: 'Sunny Home',
@@ -186,19 +216,39 @@ describe('DealsComponent', () => {
     });
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const card = compiled.querySelector('.postal-guidance-card');
-    expect(card).toBeTruthy();
-    expect(card?.textContent ?? '').toContain('Set Household Postal Code');
-    expect(compiled.querySelector('.deals-tab-group')).toBeNull();
+    const card = await loader.getHarness(
+      MatCardHarness.with({ selector: '.postal-guidance-card' }),
+    );
+    expect(await card.getTitleText()).toBe('Set Household Postal Code');
+
+    const settingsBtn = await loader.getHarness(
+      MatButtonHarness.with({ text: /Set Household Postal Code/ }),
+    );
+    expect(settingsBtn).toBeTruthy();
+
+    const tabGroups = await loader.getAllHarnesses(
+      MatTabGroupHarness.with({ selector: '.deals-tab-group' }),
+    );
+    expect(tabGroups.length).toBe(0);
   });
 
-  it('hides postal guidance card and renders tab group when postal code is present', () => {
+  it('hides postal guidance card and renders tab group when postal code is present across mobile and desktop breakpoints', async () => {
+    mockBreakpoint.setMatches('mobile');
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.postal-guidance-card')).toBeNull();
-    expect(compiled.querySelector('.deals-tab-group')).toBeTruthy();
+    const cards = await loader.getAllHarnesses(
+      MatCardHarness.with({ selector: '.postal-guidance-card' }),
+    );
+    expect(cards.length).toBe(0);
+
+    const tabGroup = await loader.getHarness(
+      MatTabGroupHarness.with({ selector: '.deals-tab-group' }),
+    );
+    expect(tabGroup).toBeTruthy();
+
+    mockBreakpoint.setMatches('desktop');
+    fixture.detectChanges();
+    expect(await tabGroup.getTabs()).toHaveLength(2);
   });
 
   it('displays refreshing state in freshness status chip when refreshing is true (D-16)', () => {

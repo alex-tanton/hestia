@@ -1,11 +1,16 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, ActivatedRoute, Router } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import type { HarnessLoader } from '@angular/cdk/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatChipOptionHarness } from '@angular/material/chips/testing';
+import { MatCardHarness } from '@angular/material/card/testing';
+import { MatProgressSpinnerHarness } from '@angular/material/progress-spinner/testing';
 import { signal, provideAppInitializer, inject } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
-import type { MatChipOption } from '@angular/material/chips';
 import { FlyerDetailComponent } from './flyer-detail.component';
 import { DealsService } from '../services/deals.service';
 import { DealModalService } from '../services/deal-modal.service';
@@ -19,6 +24,7 @@ function textOf(el: Element | null): string {
 describe('FlyerDetailComponent', () => {
   let fixture: ComponentFixture<FlyerDetailComponent>;
   let component: FlyerDetailComponent;
+  let loader: HarnessLoader;
   let router: Router;
   let navigateSpy: ReturnType<typeof vi.spyOn>;
   const paramListeners: ((params: { get: (key: string) => string | null }) => void)[] = [];
@@ -165,6 +171,7 @@ describe('FlyerDetailComponent', () => {
 
     fixture = TestBed.createComponent(FlyerDetailComponent);
     component = fixture.componentInstance;
+    loader = TestbedHarnessEnvironment.loader(fixture);
   });
 
   afterEach(() => {
@@ -176,9 +183,11 @@ describe('FlyerDetailComponent', () => {
     expect(component.flyerId()).toBe('flyer-1');
   });
 
-  it('navigates back to /deals?tab=flyers when back button is clicked (D-13)', () => {
+  it('navigates back to /deals?tab=flyers when back button is clicked (D-13)', async () => {
     fixture.detectChanges();
-    component.goBack();
+
+    const backBtn = await loader.getHarness(MatButtonHarness.with({ selector: '.back-button' }));
+    await backBtn.click();
 
     expect(navigateSpy).toHaveBeenCalledWith(['/deals'], {
       queryParams: { tab: 'flyers' },
@@ -194,23 +203,27 @@ describe('FlyerDetailComponent', () => {
     expect(textOf(compiled.querySelector('.deal-count-badge'))).toBe('1 deals');
   });
 
-  it('renders horizontal category filter chips and updates category on selection (D-15)', () => {
+  it('renders horizontal category filter chips and updates category on selection (D-15)', async () => {
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    const chips = compiled.querySelectorAll('mat-chip-option');
+    const chips = await loader.getAllHarnesses(MatChipOptionHarness);
     expect(chips.length).toBe(8);
+    expect(await chips[1]!.getText()).toBe('Produce');
 
-    component.onSelectCategory('Produce', {
-      isUserInput: true,
-      selected: true,
-      source: {} as unknown as MatChipOption,
-    });
+    await chips[1]!.select();
     expect(component.selectedCategory()).toBe('Produce');
     expect(component.categoryParam()).toBe('Produce');
   });
 
-  it('renders empty category surface card when no deals exist in selected category (UI-SPEC)', () => {
+  it('renders progress spinner while loading', async () => {
+    mockIsLoading.set(true);
+    fixture.detectChanges();
+
+    const spinner = await loader.getHarness(MatProgressSpinnerHarness);
+    expect(spinner).toBeTruthy();
+  });
+
+  it('renders empty category surface card when no deals exist in selected category (UI-SPEC)', async () => {
     mockFlyerItemsData.set({
       deals: [],
       page: 1,
@@ -223,17 +236,29 @@ describe('FlyerDetailComponent', () => {
     });
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.empty-category-card')).toBeTruthy();
-    expect(textOf(compiled.querySelector('.empty-headline'))).toBe('No deals in this category');
+    const emptyCard = await loader.getHarness(
+      MatCardHarness.with({ selector: '.empty-category-card' }),
+    );
+    expect(await emptyCard.getText()).toContain('No deals in this category');
+
+    const selectAllBtn = await emptyCard.getHarness(MatButtonHarness.with({ text: 'Select All' }));
+    await selectAllBtn.click();
+    expect(component.selectedCategory()).toBe('All');
   });
 
-  it('renders error surface card when query fails (UI-SPEC)', () => {
+  it('renders error surface card when query fails (UI-SPEC)', async () => {
     mockIsError.set(true);
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.error-surface-card')).toBeTruthy();
-    expect(textOf(compiled.querySelector('mat-card-title'))).toBe('Unable to load flyer items');
+    const errorCard = await loader.getHarness(
+      MatCardHarness.with({ selector: '.error-surface-card' }),
+    );
+    expect(await errorCard.getTitleText()).toBe('Unable to load flyer items');
+
+    const retryBtn = await errorCard.getHarness(
+      MatButtonHarness.with({ text: 'Retry Connection' }),
+    );
+    await retryBtn.click();
+    expect(mockRefetch).toHaveBeenCalled();
   });
 });
