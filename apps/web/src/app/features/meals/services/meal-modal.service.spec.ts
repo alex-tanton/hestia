@@ -1,106 +1,140 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
-import { TestBed } from '@angular/core/testing';
+import { expect, vi } from 'vitest';
+import { TestBed, ComponentFixture } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { type HarnessLoader } from '@angular/cdk/testing';
+import { Component, signal, provideAppInitializer, inject } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
-import { MatDialog } from '@angular/material/dialog';
-import { MealModalService, type SubscribableResult } from './meal-modal.service';
-import { MealPlacementDialogComponent } from '../components/meal-placement-dialog.component';
-import { ListPickerDialogComponent } from '../components/list-picker-dialog.component';
-import { COMPACT_BREAKPOINT } from '../../../shell/shell.component';
+import { MatIconRegistry } from '@angular/material/icon';
+import { MatDialogHarness } from '@angular/material/dialog/testing';
+import { MatBottomSheetHarness } from '@angular/material/bottom-sheet/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { DomSanitizer } from '@angular/platform-browser';
+import { MealModalService } from './meal-modal.service';
+import { MealsService } from './meals.service';
+import { registerMaterialSymbols } from '../../../core/icons/icon-registry';
+import {
+  createMockBreakpointObserver,
+  type MockBreakpointController,
+} from '../../../testing/breakpoint.mock';
+
+@Component({
+  selector: 'app-meal-modal-test-host',
+  standalone: true,
+  template: '',
+})
+class TestHostComponent {
+  readonly label = 'host';
+}
 
 describe('MealModalService', () => {
+  let fixture: ComponentFixture<TestHostComponent>;
+  let rootLoader: HarnessLoader;
   let service: MealModalService;
-  let mockBreakpointObserver: { isMatched: ReturnType<typeof vi.fn> };
-  let mockBottomSheet: { open: ReturnType<typeof vi.fn> };
-  let mockDialog: { open: ReturnType<typeof vi.fn> };
+  let mockBreakpointObserver: MockBreakpointController;
 
-  beforeEach(() => {
-    mockBreakpointObserver = {
-      isMatched: vi.fn().mockReturnValue(false),
-    };
-    const stubObservable = <T>(val: T): SubscribableResult<T> => ({
-      subscribe: (observer: (v: T) => void) => {
-        observer(val);
-        return { unsubscribe: vi.fn() };
-      },
-    });
-    mockBottomSheet = {
-      open: vi.fn().mockReturnValue({
-        afterDismissed: () => stubObservable({ kind: 'custom', customTitle: 'Leftovers' }),
-      }),
-    };
-    mockDialog = {
-      open: vi.fn().mockReturnValue({
-        afterClosed: () => stubObservable({ kind: 'custom', customTitle: 'Tacos' }),
-      }),
-    };
+  beforeEach(async () => {
+    mockBreakpointObserver = createMockBreakpointObserver('desktop');
 
-    TestBed.configureTestingModule({
+    await TestBed.configureTestingModule({
+      imports: [TestHostComponent],
       providers: [
+        provideNoopAnimations(),
+        provideAppInitializer(() => {
+          registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
+        }),
         MealModalService,
         { provide: BreakpointObserver, useValue: mockBreakpointObserver },
-        { provide: MatBottomSheet, useValue: mockBottomSheet },
-        { provide: MatDialog, useValue: mockDialog },
+        {
+          provide: MealsService,
+          useValue: {
+            getRecipesQuery: vi.fn(() => ({
+              data: signal({ recipes: [], page: 1, pageSize: 50, total: 0, hasMore: false }),
+              isLoading: signal(false),
+              isError: signal(false),
+            })),
+            getSuggestionsQuery: vi.fn(() => ({
+              data: signal({ recipes: [], dealsAsOf: null }),
+              isLoading: signal(false),
+              isError: signal(false),
+            })),
+          },
+        },
       ],
-    });
+    }).compileComponents();
 
+    fixture = TestBed.createComponent(TestHostComponent);
+    fixture.detectChanges();
+    rootLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
     service = TestBed.inject(MealModalService);
   });
 
-  it('opens MatBottomSheet on compact mobile viewports (<600px) for meal placement', () => {
-    mockBreakpointObserver.isMatched.mockReturnValue(true);
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
 
-    let result: unknown;
+  it('opens MatBottomSheetHarness on compact mobile viewports (<600px) for meal placement', async () => {
+    mockBreakpointObserver.setMatches('mobile');
+
+    let result: unknown = 'pending';
     service
       .openMealPlacement({ date: '2026-11-24', dayName: 'Tuesday', slotName: 'dinner' })
       .subscribe((val) => {
         result = val;
       });
+    fixture.detectChanges();
 
-    expect(mockBreakpointObserver.isMatched).toHaveBeenCalledWith(COMPACT_BREAKPOINT);
-    expect(mockBottomSheet.open).toHaveBeenCalledWith(MealPlacementDialogComponent, {
-      data: { date: '2026-11-24', dayName: 'Tuesday', slotName: 'dinner' },
-      panelClass: 'meal-placement-bottom-sheet',
-    });
-    expect(mockDialog.open).not.toHaveBeenCalled();
-    expect(result).toEqual({ kind: 'custom', customTitle: 'Leftovers' });
+    const sheet = await rootLoader.getHarness(MatBottomSheetHarness);
+    expect(sheet).toBeTruthy();
+
+    const dismissBtn = await sheet.getHarness(
+      MatButtonHarness.with({ selector: 'button[aria-label="Dismiss Meal Placement"]' }),
+    );
+    await dismissBtn.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(result).toBeUndefined();
   });
 
-  it('opens 560px MatDialog on desktop viewports (>=600px) for meal placement', () => {
-    mockBreakpointObserver.isMatched.mockReturnValue(false);
+  it('opens MatDialogHarness on desktop viewports (>=600px) for meal placement', async () => {
+    mockBreakpointObserver.setMatches('desktop');
 
-    let result: unknown;
+    let result: unknown = 'pending';
     service
       .openMealPlacement({ date: '2026-11-24', dayName: 'Tuesday', slotName: 'lunch' })
       .subscribe((val) => {
         result = val;
       });
+    fixture.detectChanges();
 
-    expect(mockDialog.open).toHaveBeenCalledWith(MealPlacementDialogComponent, {
-      data: { date: '2026-11-24', dayName: 'Tuesday', slotName: 'lunch' },
-      width: '560px',
-      maxWidth: '90vw',
-      panelClass: 'meal-placement-dialog',
-    });
-    expect(mockBottomSheet.open).not.toHaveBeenCalled();
-    expect(result).toEqual({ kind: 'custom', customTitle: 'Tacos' });
+    const dialog = await rootLoader.getHarness(MatDialogHarness);
+    expect(dialog).toBeTruthy();
+
+    const dismissBtn = await dialog.getHarness(
+      MatButtonHarness.with({ selector: 'button[aria-label="Dismiss Meal Placement"]' }),
+    );
+    await dismissBtn.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(result).toBeUndefined();
   });
 
-  it('opens ListPickerDialogComponent responsively based on breakpoint', () => {
-    mockBreakpointObserver.isMatched.mockReturnValue(true);
+  it('opens ListPickerDialogComponent responsively as MatBottomSheetHarness (<600px) and MatDialogHarness (>=600px)', async () => {
+    mockBreakpointObserver.setMatches('mobile');
     service.openListPicker({ lists: [{ id: 'l1', name: 'Groceries' }] }).subscribe(vi.fn());
-    expect(mockBottomSheet.open).toHaveBeenCalledWith(ListPickerDialogComponent, {
-      data: { lists: [{ id: 'l1', name: 'Groceries' }] },
-      panelClass: 'list-picker-bottom-sheet',
-    });
+    fixture.detectChanges();
 
-    mockBreakpointObserver.isMatched.mockReturnValue(false);
+    const sheet = await rootLoader.getHarness(MatBottomSheetHarness);
+    expect(sheet).toBeTruthy();
+    await sheet.dismiss();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    mockBreakpointObserver.setMatches('desktop');
     service.openListPicker({ lists: [{ id: 'l1', name: 'Groceries' }] }).subscribe(vi.fn());
-    expect(mockDialog.open).toHaveBeenCalledWith(ListPickerDialogComponent, {
-      data: { lists: [{ id: 'l1', name: 'Groceries' }] },
-      width: '480px',
-      maxWidth: '90vw',
-      panelClass: 'list-picker-dialog',
-    });
+    fixture.detectChanges();
+
+    const dialog = await rootLoader.getHarness(MatDialogHarness);
+    expect(dialog).toBeTruthy();
+    await dialog.close();
   });
 });

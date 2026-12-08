@@ -1,18 +1,28 @@
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { expect, vi } from 'vitest';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { type HarnessLoader } from '@angular/cdk/testing';
 import { provideRouter, ActivatedRoute, Router } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { BreakpointObserver, type BreakpointState } from '@angular/cdk/layout';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { signal, provideAppInitializer, inject } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
+import { MatTabGroupHarness } from '@angular/material/tabs/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatChipOptionHarness } from '@angular/material/chips/testing';
+import { MatCardHarness } from '@angular/material/card/testing';
 import { DomSanitizer } from '@angular/platform-browser';
 import { MealsComponent } from './meals.component';
-import { EXPANDED_BREAKPOINT, MEAL_SLOTS } from './components/meal-planner-board.component';
+import { MEAL_SLOTS } from './components/meal-planner-board.component';
 import { MealsService, getNextWeek, getPreviousWeek } from './services/meals.service';
 import { MealModalService } from './services/meal-modal.service';
 import { ListsService } from '../lists/services/lists.service';
 import { SnackbarService } from '../../core/feedback/snackbar.service';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
+import {
+  createMockBreakpointObserver,
+  type MockBreakpointController,
+} from '../../testing/breakpoint.mock';
 import type {
   MealPlanWeekResponse,
   Recipe,
@@ -23,9 +33,12 @@ import type {
 describe('MealsComponent & MealPlannerBoardComponent', () => {
   let fixture: ComponentFixture<MealsComponent>;
   let component: MealsComponent;
+  let loader: HarnessLoader;
   let router: Router;
   let navigateSpy: { mockRestore(): void };
   let scrollToSpy: { mockRestore(): void };
+  let mockBreakpointObserver: MockBreakpointController;
+
   const mockSnackbar = {
     show: vi.fn(),
     showUndo: vi.fn(),
@@ -33,8 +46,6 @@ describe('MealsComponent & MealPlannerBoardComponent', () => {
 
   const queryListeners: ((params: { get: (key: string) => string | null }) => void)[] = [];
   const currentQueryParams = new Map<string, string>();
-  const bpListeners: ((state: BreakpointState) => void)[] = [];
-  let isDesktopMatched = false;
 
   const mockWeekData = signal<MealPlanWeekResponse>({
     week: '2026-11-22',
@@ -94,9 +105,8 @@ describe('MealsComponent & MealPlannerBoardComponent', () => {
 
   beforeEach(async () => {
     queryListeners.length = 0;
-    bpListeners.length = 0;
     currentQueryParams.clear();
-    isDesktopMatched = false;
+    mockBreakpointObserver = createMockBreakpointObserver('tablet');
     mockWeekData.set({ week: '2026-11-22', entries: [] });
     mockIsLoading.set(false);
 
@@ -122,22 +132,7 @@ describe('MealsComponent & MealPlannerBoardComponent', () => {
             },
           },
         },
-        {
-          provide: BreakpointObserver,
-          useValue: {
-            isMatched: vi.fn(() => isDesktopMatched),
-            observe: vi.fn(() => ({
-              subscribe: (fn: (state: BreakpointState) => void) => {
-                bpListeners.push(fn);
-                fn({
-                  matches: isDesktopMatched,
-                  breakpoints: { [EXPANDED_BREAKPOINT]: isDesktopMatched },
-                });
-                return { unsubscribe: vi.fn() };
-              },
-            })),
-          },
-        },
+        { provide: BreakpointObserver, useValue: mockBreakpointObserver },
         { provide: MealsService, useValue: mockMealsService },
         { provide: SnackbarService, useValue: mockSnackbar },
         {
@@ -166,14 +161,20 @@ describe('MealsComponent & MealPlannerBoardComponent', () => {
     fixture = TestBed.createComponent(MealsComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+    loader = TestbedHarnessEnvironment.loader(fixture);
   });
 
   afterEach(() => {
     scrollToSpy.mockRestore();
     navigateSpy.mockRestore();
+    vi.clearAllMocks();
   });
 
-  it('synchronizes Primary Tabs with ?tab query parameter and resets scroll on tab change', () => {
+  it('synchronizes MatTabGroupHarness Primary Tabs with ?tab query parameter and resets scroll on tab change', async () => {
+    const tabGroup = await loader.getHarness(MatTabGroupHarness);
+    const tabs = await tabGroup.getTabs();
+    expect(tabs).toHaveLength(2);
+    expect(await (await tabGroup.getSelectedTab()).getLabel()).toBe('Planner');
     expect(component.selectedTabIndex()).toBe(0);
 
     // Simulate ?tab=recipes in URL
@@ -181,10 +182,12 @@ describe('MealsComponent & MealPlannerBoardComponent', () => {
     for (const listener of queryListeners) {
       listener({ get: (key: string) => currentQueryParams.get(key) ?? null });
     }
+    fixture.detectChanges();
     expect(component.selectedTabIndex()).toBe(1);
+    expect(await (await tabGroup.getSelectedTab()).getLabel()).toBe('Recipes');
 
-    // Switch back to Planner tab
-    component.onTabChange(0);
+    // Switch back to Planner tab via harness
+    await tabs[0]!.select();
     expect(component.selectedTabIndex()).toBe(0);
     expect(navigateSpy).toHaveBeenCalledWith(
       [],
@@ -196,19 +199,22 @@ describe('MealsComponent & MealPlannerBoardComponent', () => {
     expect(scrollToSpy).toHaveBeenCalledWith(0, 0);
   });
 
-  it('advances and decrements week navigation by 7 days', () => {
+  it('advances and decrements week navigation by 7 days via MatButtonHarness', async () => {
     const host = fixture.nativeElement as HTMLElement;
     const initialLabel = (host.querySelector('.week-range-label')?.textContent ?? '').trim();
-    const nextBtn = host.querySelector<HTMLButtonElement>('button[aria-label="Next week"]');
-    const prevBtn = host.querySelector<HTMLButtonElement>('button[aria-label="Previous week"]');
 
-    nextBtn?.click();
-    fixture.detectChanges();
+    const nextBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: 'button[aria-label="Next week"]' }),
+    );
+    const prevBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: 'button[aria-label="Previous week"]' }),
+    );
+
+    await nextBtn.click();
     const nextLabel = (host.querySelector('.week-range-label')?.textContent ?? '').trim();
     expect(nextLabel).not.toBe(initialLabel);
 
-    prevBtn?.click();
-    fixture.detectChanges();
+    await prevBtn.click();
     expect((host.querySelector('.week-range-label')?.textContent ?? '').trim()).toBe(initialLabel);
 
     // Also verify date math helpers directly
@@ -216,27 +222,32 @@ describe('MealsComponent & MealPlannerBoardComponent', () => {
     expect(getPreviousWeek('2026-11-22')).toBe('2026-11-15');
   });
 
-  it('switches responsively between mobile vertical agenda with day-jump chips (<840px) and desktop 7-column board (>=840px)', () => {
+  it('switches responsively between <840px mobile agenda with day-jump MatChipOptionHarness and >=840px 7-column board', async () => {
     const host = fixture.nativeElement as HTMLElement;
     expect(host.querySelector('.agenda-list')).not.toBeNull();
     expect(host.querySelector('.day-jump-bar')).not.toBeNull();
     expect(host.querySelector('.board-grid')).toBeNull();
 
-    // Emit desktop breakpoint match
-    for (const listener of bpListeners) {
-      listener({ matches: true, breakpoints: { [EXPANDED_BREAKPOINT]: true } });
-    }
+    const dayChips = await loader.getAllHarnesses(MatChipOptionHarness);
+    expect(dayChips).toHaveLength(7);
+
+    // Emit desktop breakpoint match (>=840px)
+    mockBreakpointObserver.setMatches('desktop');
     fixture.detectChanges();
 
     expect(host.querySelector('.board-grid')).not.toBeNull();
     expect(host.querySelector('.agenda-list')).toBeNull();
     expect(host.querySelector('.day-jump-bar')).toBeNull();
+
+    const dayCards = await loader.getAllHarnesses(MatCardHarness.with({ selector: '.day-card' }));
+    expect(dayCards).toHaveLength(7);
   });
 
-  it('renders "No meals planned this week" empty state card when meal plan has 0 entries', () => {
-    const host = fixture.nativeElement as HTMLElement;
-    const headline = host.querySelector('.empty-headline');
-    expect((headline?.textContent ?? '').trim()).toBe('No meals planned this week');
+  it('renders "No meals planned this week" empty state MatCardHarness when meal plan has 0 entries', async () => {
+    const emptyCard = await loader.getHarness(
+      MatCardHarness.with({ selector: '.empty-week-card' }),
+    );
+    expect(await emptyCard.getText()).toContain('No meals planned this week');
   });
 
   it('strictly limits meal slots to Breakfast, Lunch, and Dinner without Snack', () => {
@@ -244,8 +255,10 @@ describe('MealsComponent & MealPlannerBoardComponent', () => {
     expect(MEAL_SLOTS.map((s) => s.label)).toEqual(['Breakfast', 'Lunch', 'Dinner']);
   });
 
-  it('switches to Planner tab and prompts user when Add to Plan is requested from Recipes', () => {
-    component.onTabChange(1);
+  it('switches to Planner tab via MatTabGroupHarness and prompts user when Add to Plan is requested from Recipes', async () => {
+    const tabGroup = await loader.getHarness(MatTabGroupHarness);
+    const tabs = await tabGroup.getTabs();
+    await tabs[1]!.select();
     expect(component.selectedTabIndex()).toBe(1);
 
     const mockRecipe: Recipe = {
@@ -259,6 +272,7 @@ describe('MealsComponent & MealPlannerBoardComponent', () => {
       createdAt: '2026-11-22T10:00:00Z',
     };
     component.onAddRecipeToPlan(mockRecipe);
+    fixture.detectChanges();
 
     expect(component.selectedTabIndex()).toBe(0);
     expect(mockSnackbar.show).toHaveBeenCalledWith(

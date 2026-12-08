@@ -1,8 +1,15 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { expect, vi } from 'vitest';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { type HarnessLoader } from '@angular/cdk/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal, provideAppInitializer, inject } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
+import { MatTabGroupHarness } from '@angular/material/tabs/testing';
+import { MatChipOptionHarness } from '@angular/material/chips/testing';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
+import { MatInputHarness } from '@angular/material/input/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
 import { DomSanitizer } from '@angular/platform-browser';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MealPlacementDialogComponent } from './meal-placement-dialog.component';
@@ -13,6 +20,7 @@ import type { RecipeListResponse, SuggestionsResponse } from '@hestia/shared';
 describe('MealPlacementDialogComponent', () => {
   let fixture: ComponentFixture<MealPlacementDialogComponent>;
   let component: MealPlacementDialogComponent;
+  let loader: HarnessLoader;
   let mockDialogRef: { close: ReturnType<typeof vi.fn> };
 
   const hhId = '11111111-1111-4111-8111-111111111111';
@@ -107,6 +115,7 @@ describe('MealPlacementDialogComponent', () => {
     fixture = TestBed.createComponent(MealPlacementDialogComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+    loader = TestbedHarnessEnvironment.loader(fixture);
   });
 
   it('renders the dialog title with dayName and formatted slotName', () => {
@@ -114,32 +123,46 @@ describe('MealPlacementDialogComponent', () => {
     expect((titleEl?.textContent ?? '').trim()).toBe('Place Meal for Tuesday Dinner');
   });
 
-  it('pre-fills customTitle when a Quick Food suggestion chip is selected and submits', () => {
-    component.selectSuggestion('Leftovers');
-    fixture.detectChanges();
+  it('pre-fills customTitle when a Quick Food MatChipOptionHarness is selected and submits via MatButtonHarness', async () => {
+    const leftoversChip = await loader.getHarness(MatChipOptionHarness.with({ text: 'Leftovers' }));
+    await leftoversChip.select();
     expect(component.customTitle()).toBe('Leftovers');
 
-    component.submitQuickFood();
+    const placeBtn = await loader.getHarness(MatButtonHarness.with({ text: 'Place Quick Food' }));
+    await placeBtn.click();
+
     expect(mockDialogRef.close).toHaveBeenCalledWith({
       kind: 'custom',
       customTitle: 'Leftovers',
     });
   });
 
-  it('submits custom meal title trimmed and ignores whitespace-only input', () => {
-    component.customTitle.set('   ');
-    component.submitQuickFood();
-    expect(mockDialogRef.close).not.toHaveBeenCalled();
+  it('submits custom meal title trimmed via MatInputHarness and disables button for whitespace-only input', async () => {
+    const titleField = await loader.getHarness(
+      MatFormFieldHarness.with({ floatingLabelText: 'Meal title' }),
+    );
+    const titleInput = (await titleField.getControl(MatInputHarness))!;
+    const placeBtn = await loader.getHarness(MatButtonHarness.with({ text: 'Place Quick Food' }));
 
-    component.customTitle.set('  Homemade Tacos  ');
-    component.submitQuickFood();
+    await titleInput.setValue('   ');
+    expect(await placeBtn.isDisabled()).toBe(true);
+
+    await titleInput.setValue('  Homemade Tacos  ');
+    expect(await placeBtn.isDisabled()).toBe(false);
+    await placeBtn.click();
+
     expect(mockDialogRef.close).toHaveBeenCalledWith({
       kind: 'custom',
       customTitle: 'Homemade Tacos',
     });
   });
 
-  it('filters recipes with debounce, merges readinessPercent badges, and places selected recipe', () => {
+  it('filters recipes with debounce on Recipes tab via MatTabGroupHarness, merges readinessPercent badges, and places selected recipe', async () => {
+    const tabGroup = await loader.getHarness(MatTabGroupHarness);
+    const tabs = await tabGroup.getTabs();
+    expect(tabs).toHaveLength(2);
+    await tabs[1]!.select();
+
     vi.useFakeTimers();
     try {
       expect(component.filteredRecipes()).toHaveLength(2);
@@ -168,8 +191,11 @@ describe('MealPlacementDialogComponent', () => {
     }
   });
 
-  it('dismisses modal without result when Dismiss Meal Placement is clicked', () => {
-    component.dismiss();
+  it('dismisses modal without result when Dismiss Meal Placement MatButtonHarness is clicked', async () => {
+    const dismissBtn = await loader.getHarness(
+      MatButtonHarness.with({ selector: 'button[aria-label="Dismiss Meal Placement"]' }),
+    );
+    await dismissBtn.click();
     expect(mockDialogRef.close).toHaveBeenCalledWith(undefined);
   });
 });
