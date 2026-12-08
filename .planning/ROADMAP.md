@@ -285,11 +285,11 @@ Plans:
   3. Automated accessibility audits confirm 100% WCAG 2.1 AA compliance across light and dark themes.
   4. Monorepo CI gates (typecheck, lint, test, build) pass cleanly.
 
-**Plans:** 8 plans
+**Plans:** 1/8 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 28-01-PLAN.md — Unit test hardening tracer, shared mocks, console.error/NG0* guard & Shell/TopBar/Core Material harnesses (`VERIFY-01`)
+- [x] 28-01-PLAN.md — Unit test hardening tracer, shared mocks, console.error/NG0* guard & Shell/TopBar/Core Material harnesses (`VERIFY-01`)
 
 **Wave 2** *(blocked on Wave 1)*
 - [ ] 28-02-PLAN.md — QueryPersister, Auth, Onboarding, Dashboard & Hub Material harnesses (`VERIFY-01`)
