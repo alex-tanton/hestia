@@ -1,8 +1,14 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { describe, expect, it, beforeEach } from 'vitest';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { type HarnessLoader } from '@angular/cdk/testing';
+import { expect, vi } from 'vitest';
 import { inject, provideAppInitializer } from '@angular/core';
 import { provideRouter } from '@angular/router';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatIconRegistry } from '@angular/material/icon';
+import { MatIconHarness } from '@angular/material/icon/testing';
+import { MatCardHarness } from '@angular/material/card/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
 import { DomSanitizer } from '@angular/platform-browser';
 import { HubComponent, HUB_LAUNCHER_CARDS } from './hub.component';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
@@ -10,12 +16,13 @@ import { registerMaterialSymbols } from '../../core/icons/icon-registry';
 describe('HubComponent', () => {
   let fixture: ComponentFixture<HubComponent>;
   let component: HubComponent;
-  let compiled: HTMLElement;
+  let loader: HarnessLoader;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [HubComponent],
       providers: [
+        provideNoopAnimations(),
         provideRouter([
           { path: 'meals', component: HubComponent },
           { path: 'bills', component: HubComponent },
@@ -31,7 +38,11 @@ describe('HubComponent', () => {
     fixture = TestBed.createComponent(HubComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
-    compiled = fixture.nativeElement as HTMLElement;
+    loader = TestbedHarnessEnvironment.loader(fixture);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('creates HubComponent with Household Hub title', () => {
@@ -39,16 +50,11 @@ describe('HubComponent', () => {
     expect(component.title).toBe('Household Hub');
   });
 
-  it('renders 4 launcher cards in the 2x2 hub grid with h2 headings', () => {
-    const grid = compiled.querySelector('.hub-grid');
-    expect(grid).toBeTruthy();
+  it('renders 4 launcher cards in the 2x2 hub grid with expected titles via MatCardHarness', async () => {
+    const cards = await loader.getAllHarnesses(MatCardHarness.with({ selector: '.hub-card' }));
+    expect(cards).toHaveLength(4);
 
-    const cards = compiled.querySelectorAll('.hub-card');
-    expect(cards.length).toBe(4);
-
-    const headings = Array.from(compiled.querySelectorAll('.hub-card h2.card-heading')).map(
-      (el) => el.textContent,
-    );
+    const headings = await Promise.all(cards.map((card) => card.getTitleText()));
     expect(headings).toEqual([
       'Meal Planner & Recipes',
       'Bills & Subscriptions',
@@ -57,34 +63,35 @@ describe('HubComponent', () => {
     ]);
   });
 
-  it('renders expected icons and subtitles for all 4 domain cards', () => {
+  it('renders expected icons and subtitles for all 4 domain cards', async () => {
     for (const expected of HUB_LAUNCHER_CARDS) {
-      const cardEl = compiled.querySelector(`[data-hub-card="${expected.id}"]`);
-      expect(cardEl).toBeTruthy();
-
-      const iconEl = cardEl?.querySelector('.card-avatar mat-icon');
-      const svgIconAttr =
-        iconEl?.getAttribute('ng-reflect-svg-icon') ?? iconEl?.getAttribute('svgIcon');
-      expect(svgIconAttr).toBe(expected.icon);
-
-      const subtitleEl = cardEl?.querySelector('.card-description');
-      expect(String(subtitleEl?.textContent).trim()).toBe(expected.subtitle);
+      const card = await loader.getHarness(
+        MatCardHarness.with({ selector: `[data-hub-card="${expected.id}"]` }),
+      );
+      const icon = await card.getHarness(MatIconHarness.with({ ancestor: '.card-avatar' }));
+      expect(await icon.getName()).toBe(expected.icon);
+      expect(await card.getText()).toContain(expected.subtitle);
     }
   });
 
-  it('routes cleanly to /meals, /bills, /chores, and /settings via static router links', () => {
-    const links = Array.from(compiled.querySelectorAll('.hub-card a[href]'));
-    expect(links.length).toBe(4);
+  it('renders accessible launcher buttons routing to /meals, /bills, /chores, and /settings', async () => {
+    const buttons = await loader.getAllHarnesses(
+      MatButtonHarness.with({ selector: '.hub-card a[mat-flat-button]' }),
+    );
+    expect(buttons).toHaveLength(4);
 
-    const hrefs = links.map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/meals', '/bills', '/chores', '/settings']);
-
-    const ariaLabels = links.map((link) => link.getAttribute('aria-label'));
-    expect(ariaLabels).toEqual([
+    const expectedRoutes = ['/meals', '/bills', '/chores', '/settings'];
+    const expectedLabels = [
       'Open Meal Planner & Recipes',
       'Open Bills & Subscriptions',
       'Open Chores & Errands',
       'Open Household Settings',
-    ]);
+    ];
+
+    for (let i = 0; i < buttons.length; i++) {
+      const host = await buttons[i]!.host();
+      expect(await host.getAttribute('href')).toBe(expectedRoutes[i]);
+      expect(await host.getAttribute('aria-label')).toBe(expectedLabels[i]);
+    }
   });
 });

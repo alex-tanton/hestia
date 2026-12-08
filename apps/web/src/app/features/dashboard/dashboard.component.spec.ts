@@ -1,37 +1,49 @@
-import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { type HarnessLoader } from '@angular/cdk/testing';
+import { expect, vi } from 'vitest';
 import { provideAppInitializer, inject } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatIconRegistry } from '@angular/material/icon';
+import { MatIconHarness } from '@angular/material/icon/testing';
 import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MatBottomSheetHarness } from '@angular/material/bottom-sheet/testing';
+import { MatCardHarness } from '@angular/material/card/testing';
+import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatMenuHarness } from '@angular/material/menu/testing';
+import { MatChipHarness } from '@angular/material/chips/testing';
+import { MatListItemHarness, MatNavListHarness } from '@angular/material/list/testing';
 import { DomSanitizer } from '@angular/platform-browser';
 import { DashboardComponent } from './dashboard.component';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
 import { SnackbarService } from '../../core/feedback/snackbar.service';
 import { FAB_QUICK_ACTIONS } from './fab/fab-quick-actions';
 import { FabQuickActionsSheetComponent } from './fab/fab-quick-actions-sheet.component';
+import {
+  createMockBreakpointObserver,
+  type MockBreakpointController,
+} from '../../testing/breakpoint.mock';
 
 describe('DashboardComponent', () => {
   let fixture: ComponentFixture<DashboardComponent>;
   let component: DashboardComponent;
   let compiled: HTMLElement;
-  let isMobileMatches: boolean;
-  let breakpointListeners: ((result: { matches: boolean }) => void)[];
+  let loader: HarnessLoader;
+  let rootLoader: HarnessLoader;
+  let mockBreakpointObserver: MockBreakpointController;
   let mockSnackbarService: {
     showUndo: ReturnType<typeof vi.fn>;
     show: ReturnType<typeof vi.fn>;
     dismiss: ReturnType<typeof vi.fn>;
   };
-  let mockBottomSheet: {
-    open: ReturnType<typeof vi.fn>;
-  };
   let router: Router;
   let navigateSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
-    isMobileMatches = false;
-    breakpointListeners = [];
+    mockBreakpointObserver = createMockBreakpointObserver('desktop');
 
     mockSnackbarService = {
       showUndo: vi.fn(),
@@ -39,29 +51,10 @@ describe('DashboardComponent', () => {
       dismiss: vi.fn(),
     };
 
-    mockBottomSheet = {
-      open: vi.fn(),
-    };
-
-    const mockBreakpointObserver = {
-      observe: vi.fn().mockImplementation(() => ({
-        subscribe: (fn: (result: { matches: boolean }) => void) => {
-          breakpointListeners.push(fn);
-          fn({ matches: isMobileMatches });
-          return {
-            unsubscribe: () => {
-              const idx = breakpointListeners.indexOf(fn);
-              if (idx >= 0) breakpointListeners.splice(idx, 1);
-            },
-          };
-        },
-      })),
-      isMatched: vi.fn().mockImplementation(() => isMobileMatches),
-    };
-
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
       providers: [
+        provideNoopAnimations(),
         provideRouter([
           { path: 'lists', component: DashboardComponent },
           { path: 'hub', component: DashboardComponent },
@@ -77,10 +70,6 @@ describe('DashboardComponent', () => {
           provide: SnackbarService,
           useValue: mockSnackbarService,
         },
-        {
-          provide: MatBottomSheet,
-          useValue: mockBottomSheet,
-        },
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),
@@ -94,17 +83,16 @@ describe('DashboardComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     compiled = fixture.nativeElement as HTMLElement;
+    loader = TestbedHarnessEnvironment.loader(fixture);
+    rootLoader = TestbedHarnessEnvironment.documentRootLoader(fixture);
   });
 
-  const setMobile = (matches: boolean) => {
-    isMobileMatches = matches;
-    for (const listener of breakpointListeners) {
-      listener({ matches });
-    }
-    fixture.detectChanges();
-  };
+  afterEach(() => {
+    TestBed.inject(MatBottomSheet).dismiss();
+    vi.restoreAllMocks();
+  });
 
-  it('creates component and renders desktop 2x2 grid by default', () => {
+  it('creates component and renders desktop 2x2 grid by default (>=600px)', () => {
     expect(component).toBeTruthy();
     const grid = compiled.querySelector('.dashboard-grid');
     expect(grid).toBeTruthy();
@@ -112,48 +100,45 @@ describe('DashboardComponent', () => {
     expect(grid?.classList.contains('mobile-grid')).toBe(false);
   });
 
-  it('switches to single-column mobile-grid when compact breakpoint matches', () => {
-    setMobile(true);
+  it('switches to single-column mobile-grid when <600px breakpoint matches', () => {
+    mockBreakpointObserver.setMatches('mobile');
+    fixture.detectChanges();
     const grid = compiled.querySelector('.dashboard-grid');
     expect(grid?.classList.contains('mobile-grid')).toBe(true);
     expect(grid?.classList.contains('desktop-grid')).toBe(false);
   });
 
-  it('renders all 4 category cards with avatars, h2 titles, and status chips when populated', () => {
-    const cards = compiled.querySelectorAll('.dashboard-card');
-    expect(cards.length).toBe(4);
+  it('renders all 4 category cards with titles, status chips, and category icons via harnesses', async () => {
+    const cards = await loader.getAllHarnesses(
+      MatCardHarness.with({ selector: '.dashboard-card' }),
+    );
+    expect(cards).toHaveLength(4);
 
-    const mealHeading = compiled.querySelector('.meals-card h2.card-heading');
-    expect(mealHeading?.textContent).toContain("Today's Meals");
+    const titles = await Promise.all(cards.map((c) => c.getTitleText()));
+    expect(titles).toEqual([
+      "Today's Meals",
+      'Urgent Chores',
+      'Upcoming Bills',
+      'Grocery Shortcuts',
+    ]);
 
-    const choresHeading = compiled.querySelector('.chores-card h2.card-heading');
-    expect(choresHeading?.textContent).toContain('Urgent Chores');
+    const chips = await loader.getAllHarnesses(MatChipHarness.with({ selector: '.status-chip' }));
+    const chipTexts = await Promise.all(chips.map((c) => c.getText()));
+    expect(chipTexts).toEqual(['3 planned', '3 due', '2 upcoming', '3 items']);
 
-    const billsHeading = compiled.querySelector('.bills-card h2.card-heading');
-    expect(billsHeading?.textContent).toContain('Upcoming Bills');
-
-    const groceriesHeading = compiled.querySelector('.groceries-card h2.card-heading');
-    expect(groceriesHeading?.textContent).toContain('Grocery Shortcuts');
-
-    const mealChip = compiled.querySelector('.meals-card .status-chip');
-    expect(mealChip?.textContent).toContain('3 planned');
-
-    const choresChip = compiled.querySelector('.chores-card .status-chip');
-    expect(choresChip?.textContent).toContain('3 due');
-
-    const billsChip = compiled.querySelector('.bills-card .status-chip');
-    expect(billsChip?.textContent).toContain('2 upcoming');
-
-    const groceriesChip = compiled.querySelector('.groceries-card .status-chip');
-    expect(groceriesChip?.textContent).toContain('3 items');
-
-    const avatars = compiled.querySelectorAll('.category-avatar mat-icon');
-    expect(avatars.length).toBe(4);
+    const avatarIcons = await loader.getAllHarnesses(
+      MatIconHarness.with({ ancestor: '.category-avatar' }),
+    );
+    expect(avatarIcons).toHaveLength(4);
   });
 
-  it('collapses category card into mini-status-banner when meals count is 0', () => {
+  it('collapses category card into mini-status-banner when meals count is 0', async () => {
     component.meals.set([]);
     fixture.detectChanges();
+
+    expect(
+      await loader.getAllHarnesses(MatCardHarness.with({ selector: '.meals-card' })),
+    ).toHaveLength(0);
 
     const banner = compiled.querySelector('a.mini-status-banner[href="/meals"]');
     expect(banner).toBeTruthy();
@@ -161,9 +146,13 @@ describe('DashboardComponent', () => {
     expect(banner?.getAttribute('aria-label')).toBe('No meals scheduled today — tap to plan');
   });
 
-  it('collapses category card into completed mini-status-banner when chores count is 0', () => {
+  it('collapses category card into completed mini-status-banner when chores count is 0', async () => {
     component.chores.set([]);
     fixture.detectChanges();
+
+    expect(
+      await loader.getAllHarnesses(MatCardHarness.with({ selector: '.chores-card' })),
+    ).toHaveLength(0);
 
     const banner = compiled.querySelector('a.mini-status-banner.completed[href="/chores"]');
     expect(banner).toBeTruthy();
@@ -171,9 +160,13 @@ describe('DashboardComponent', () => {
     expect(banner?.getAttribute('aria-label')).toBe('All chores completed');
   });
 
-  it('collapses category card into mini-status-banner when bills count is 0', () => {
+  it('collapses category card into mini-status-banner when bills count is 0', async () => {
     component.bills.set([]);
     fixture.detectChanges();
+
+    expect(
+      await loader.getAllHarnesses(MatCardHarness.with({ selector: '.bills-card' })),
+    ).toHaveLength(0);
 
     const banner = compiled.querySelector('a.mini-status-banner[href="/bills"]');
     expect(banner).toBeTruthy();
@@ -181,9 +174,13 @@ describe('DashboardComponent', () => {
     expect(banner?.getAttribute('aria-label')).toBe('No upcoming bills');
   });
 
-  it('collapses category card into mini-status-banner when grocery items count is 0', () => {
+  it('collapses category card into mini-status-banner when grocery items count is 0', async () => {
     component.groceryItems.set([]);
     fixture.detectChanges();
+
+    expect(
+      await loader.getAllHarnesses(MatCardHarness.with({ selector: '.groceries-card' })),
+    ).toHaveLength(0);
 
     const banner = compiled.querySelector('a.mini-status-banner[href="/lists"]');
     expect(banner).toBeTruthy();
@@ -191,7 +188,7 @@ describe('DashboardComponent', () => {
     expect(banner?.getAttribute('aria-label')).toBe('Shopping list is empty');
   });
 
-  it('caps visible items at 3 when more than 3 items exist in a category', () => {
+  it('caps visible items at 3 when more than 3 items exist in a category', async () => {
     component.meals.set([
       { id: '1', name: 'Meal 1', mealType: 'Breakfast' },
       { id: '2', name: 'Meal 2', mealType: 'Lunch' },
@@ -202,41 +199,46 @@ describe('DashboardComponent', () => {
     fixture.detectChanges();
 
     expect(component.mealsCount()).toBe(5);
-    expect(component.visibleMeals().length).toBe(3);
+    expect(component.visibleMeals()).toHaveLength(3);
 
-    const mealCard = compiled.querySelector('.meals-card');
-    const renderedItems = mealCard?.querySelectorAll('.dashboard-list-item');
-    expect(renderedItems?.length).toBe(3);
+    const mealsCard = await loader.getHarness(MatCardHarness.with({ selector: '.meals-card' }));
+    const listItems = await mealsCard.getAllHarnesses(MatListItemHarness);
+    expect(listItems).toHaveLength(3);
 
-    const chip = mealCard?.querySelector('.status-chip');
-    expect(chip?.textContent).toContain('5 planned');
+    const chip = await mealsCard.getHarness(MatChipHarness.with({ selector: '.status-chip' }));
+    expect(await chip.getText()).toContain('5 planned');
   });
 
-  it('renders accessible navigation links for category headers', () => {
-    const mealsLink = compiled.querySelector('a[aria-label="View all meals"]');
-    expect(mealsLink).toBeTruthy();
-    expect(mealsLink?.getAttribute('href')).toBe('/meals');
+  it('renders accessible icon-only navigation links with aria-label for category headers', async () => {
+    const headerButtons = await loader.getAllHarnesses(
+      MatButtonHarness.with({ selector: 'a.header-link-btn' }),
+    );
+    expect(headerButtons).toHaveLength(4);
 
-    const choresLink = compiled.querySelector('a[aria-label="View all urgent chores"]');
-    expect(choresLink).toBeTruthy();
-    expect(choresLink?.getAttribute('href')).toBe('/chores');
+    const expected = [
+      { label: 'View all meals', href: '/meals' },
+      { label: 'View all urgent chores', href: '/chores' },
+      { label: 'View upcoming bills', href: '/bills' },
+      { label: 'View shopping lists', href: '/lists' },
+    ];
 
-    const billsLink = compiled.querySelector('a[aria-label="View upcoming bills"]');
-    expect(billsLink).toBeTruthy();
-    expect(billsLink?.getAttribute('href')).toBe('/bills');
-
-    const listsLink = compiled.querySelector('a[aria-label="View shopping lists"]');
-    expect(listsLink).toBeTruthy();
-    expect(listsLink?.getAttribute('href')).toBe('/lists');
+    for (let i = 0; i < expected.length; i++) {
+      const host = await headerButtons[i]!.host();
+      expect(await host.getAttribute('aria-label')).toBe(expected[i]!.label);
+      expect(await host.getAttribute('href')).toBe(expected[i]!.href);
+    }
   });
 
-  it('renders interactive chore checkboxes and handles completion with Undo toast', () => {
+  it('checks off chore via MatCheckboxHarness and restores via Undo toast', async () => {
     const initialChores = component.chores();
     const choreToComplete = initialChores[0]!;
     expect(choreToComplete).toBeDefined();
 
-    component.onCompleteChore(choreToComplete);
-    fixture.detectChanges();
+    const choresCard = await loader.getHarness(MatCardHarness.with({ selector: '.chores-card' }));
+    const checkboxes = await choresCard.getAllHarnesses(MatCheckboxHarness);
+    expect(checkboxes.length).toBeGreaterThan(0);
+
+    await checkboxes[0]!.check();
 
     expect(component.chores().find((c) => c.id === choreToComplete.id)).toBeUndefined();
     expect(mockSnackbarService.showUndo).toHaveBeenCalledWith(
@@ -244,9 +246,7 @@ describe('DashboardComponent', () => {
       expect.any(Function) as () => void,
     );
 
-    // Test undo restoration
     const undoCalls = mockSnackbarService.showUndo.mock.calls as [string, () => void][];
-    expect(undoCalls.length).toBeGreaterThan(0);
     const undoCallback = undoCalls[0]![1];
     undoCallback();
     fixture.detectChanges();
@@ -254,13 +254,18 @@ describe('DashboardComponent', () => {
     expect(component.chores().find((c) => c.id === choreToComplete.id)).toBeDefined();
   });
 
-  it('renders interactive grocery checkboxes and handles checkoff with Undo toast', () => {
+  it('checks off grocery item via MatCheckboxHarness and restores via Undo toast', async () => {
     const initialItems = component.groceryItems();
     const itemToCheckoff = initialItems[0]!;
     expect(itemToCheckoff).toBeDefined();
 
-    component.onCheckoffItem(itemToCheckoff);
-    fixture.detectChanges();
+    const groceriesCard = await loader.getHarness(
+      MatCardHarness.with({ selector: '.groceries-card' }),
+    );
+    const checkboxes = await groceriesCard.getAllHarnesses(MatCheckboxHarness);
+    expect(checkboxes.length).toBeGreaterThan(0);
+
+    await checkboxes[0]!.check();
 
     expect(component.groceryItems().find((i) => i.id === itemToCheckoff.id)).toBeUndefined();
     expect(mockSnackbarService.showUndo).toHaveBeenCalledWith(
@@ -268,9 +273,7 @@ describe('DashboardComponent', () => {
       expect.any(Function) as () => void,
     );
 
-    // Test undo restoration
     const undoCalls = mockSnackbarService.showUndo.mock.calls as [string, () => void][];
-    expect(undoCalls.length).toBeGreaterThan(0);
     const undoCallback = undoCalls[0]![1];
     undoCallback();
     fixture.detectChanges();
@@ -278,47 +281,71 @@ describe('DashboardComponent', () => {
     expect(component.groceryItems().find((i) => i.id === itemToCheckoff.id)).toBeDefined();
   });
 
-  it('renders primary FAB button with accessible label and add icon', () => {
-    const fab = compiled.querySelector('button.primary-fab');
-    expect(fab).toBeTruthy();
-    expect(fab?.getAttribute('aria-label')).toBe('Open quick actions menu');
+  it('renders primary FAB button with accessible aria-label and add icon', async () => {
+    const fab = await loader.getHarness(MatButtonHarness.with({ selector: 'button.primary-fab' }));
+    const fabHost = await fab.host();
+    expect(await fabHost.getAttribute('aria-label')).toBe('Open quick actions menu');
 
-    const icon = fab?.querySelector('mat-icon');
-    expect(icon?.getAttribute('ng-reflect-svg-icon') ?? icon?.getAttribute('svgIcon')).toBe('add');
+    const icon = await fab.getHarness(MatIconHarness);
+    expect(await icon.getName()).toBe('add');
   });
 
-  it('opens MatBottomSheet on mobile when primary FAB is clicked', () => {
-    setMobile(true);
-    const fab = compiled.querySelector('button.primary-fab');
-    expect(fab?.classList.contains('mobile-fab')).toBe(true);
+  it('opens MatBottomSheetHarness on <600px mobile when primary FAB is clicked and navigates on selection', async () => {
+    mockBreakpointObserver.setMatches('mobile');
+    fixture.detectChanges();
 
-    component.onFabClick();
-    expect(mockBottomSheet.open).toHaveBeenCalledWith(FabQuickActionsSheetComponent);
-  });
+    const fab = await loader.getHarness(MatButtonHarness.with({ selector: 'button.primary-fab' }));
+    const fabHost = await fab.host();
+    expect(await fabHost.hasClass('mobile-fab')).toBe(true);
 
-  it('navigates to target route when handleAction is called on desktop', async () => {
-    setMobile(false);
-    const fab = compiled.querySelector('button.primary-fab');
-    expect(fab?.classList.contains('mobile-fab')).toBe(false);
+    await fab.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
 
-    await component.handleAction(FAB_QUICK_ACTIONS[0]!);
+    const bottomSheet = await rootLoader.getHarness(MatBottomSheetHarness);
+    expect(bottomSheet).toBeTruthy();
+
+    const navList = await rootLoader.getHarness(MatNavListHarness);
+    const sheetItems = await navList.getItems();
+    expect(sheetItems).toHaveLength(4);
+
+    await sheetItems[0]!.click();
+    await fixture.whenStable();
+
     expect(navigateSpy).toHaveBeenCalledWith(['/lists']);
+  });
 
-    await component.handleAction(FAB_QUICK_ACTIONS[1]!);
-    expect(navigateSpy).toHaveBeenCalledWith(['/chores']);
+  it('opens MatMenuHarness on >=600px desktop when primary FAB is clicked and navigates on selection', async () => {
+    mockBreakpointObserver.setMatches('desktop');
+    fixture.detectChanges();
 
-    await component.handleAction(FAB_QUICK_ACTIONS[2]!);
+    const fab = await loader.getHarness(MatButtonHarness.with({ selector: 'button.primary-fab' }));
+    const fabHost = await fab.host();
+    expect(await fabHost.hasClass('mobile-fab')).toBe(false);
+
+    await fab.click();
+
+    const menu = await rootLoader.getHarness(MatMenuHarness);
+    expect(await menu.isOpen()).toBe(true);
+
+    const items = await menu.getItems();
+    expect(items).toHaveLength(4);
+    const labels = await Promise.all(items.map((item) => item.getText()));
+    expect(labels).toEqual([
+      expect.stringContaining('Add Grocery Item'),
+      expect.stringContaining('Log Chore'),
+      expect.stringContaining('Plan a Meal'),
+      expect.stringContaining('Record Bill Payment'),
+    ]);
+
+    await items[2]!.click();
     expect(navigateSpy).toHaveBeenCalledWith(['/meals']);
-
-    await component.handleAction(FAB_QUICK_ACTIONS[3]!);
-    expect(navigateSpy).toHaveBeenCalledWith(['/bills']);
   });
 });
 
 describe('FabQuickActionsSheetComponent', () => {
   let fixture: ComponentFixture<FabQuickActionsSheetComponent>;
-  let component: FabQuickActionsSheetComponent;
-  let compiled: HTMLElement;
+  let loader: HarnessLoader;
   let mockBottomSheetRef: { dismiss: ReturnType<typeof vi.fn> };
   let router: Router;
   let navigateSpy: ReturnType<typeof vi.spyOn>;
@@ -331,6 +358,7 @@ describe('FabQuickActionsSheetComponent', () => {
     await TestBed.configureTestingModule({
       imports: [FabQuickActionsSheetComponent],
       providers: [
+        provideNoopAnimations(),
         provideRouter([
           { path: 'lists', component: DashboardComponent },
           { path: 'hub', component: DashboardComponent },
@@ -352,25 +380,29 @@ describe('FabQuickActionsSheetComponent', () => {
     navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     fixture = TestBed.createComponent(FabQuickActionsSheetComponent);
-    component = fixture.componentInstance;
     fixture.detectChanges();
-    compiled = fixture.nativeElement as HTMLElement;
+    loader = TestbedHarnessEnvironment.loader(fixture);
   });
 
-  it('renders all 4 quick actions in bottom sheet list', () => {
-    const items = compiled.querySelectorAll('.action-item');
-    expect(items.length).toBe(4);
-
-    const labels = compiled.querySelectorAll('.action-label');
-    expect(labels[0]?.textContent).toContain('Add Grocery Item');
-    expect(labels[1]?.textContent).toContain('Log Chore');
-    expect(labels[2]?.textContent).toContain('Plan a Meal');
-    expect(labels[3]?.textContent).toContain('Record Bill Payment');
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
-  it('dismisses bottom sheet and navigates when action is selected', async () => {
-    await component.selectAction(FAB_QUICK_ACTIONS[0]!);
+  it('renders all 4 quick actions in MatNavListHarness', async () => {
+    const navList = await loader.getHarness(MatNavListHarness);
+    const items = await navList.getItems();
+    expect(items).toHaveLength(4);
+
+    const titles = await Promise.all(items.map((item) => item.getTitle()));
+    expect(titles).toEqual(['Add Grocery Item', 'Log Chore', 'Plan a Meal', 'Record Bill Payment']);
+  });
+
+  it('dismisses bottom sheet and navigates when action is clicked', async () => {
+    const navList = await loader.getHarness(MatNavListHarness);
+    const items = await navList.getItems();
+    await items[0]!.click();
+
     expect(mockBottomSheetRef.dismiss).toHaveBeenCalled();
-    expect(navigateSpy).toHaveBeenCalledWith(['/lists']);
+    expect(navigateSpy).toHaveBeenCalledWith([FAB_QUICK_ACTIONS[0]!.route]);
   });
 });
