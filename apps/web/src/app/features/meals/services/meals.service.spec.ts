@@ -295,20 +295,26 @@ describe('MealsService', () => {
     });
 
     it('shows error snackbar when Undo delete fails', async () => {
-      queryClient.setQueryData(queryKeys.list(hhId, listId), emptyPreviousListDetail);
-      mockApiClient.post.mockResolvedValue(mockListDetail);
-      mockApiClient.delete.mockRejectedValueOnce(new Error('Network error'));
-      const mutation = service.exportWeekToListMutation();
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        queryClient.setQueryData(queryKeys.list(hhId, listId), emptyPreviousListDetail);
+        mockApiClient.post.mockResolvedValue(mockListDetail);
+        mockApiClient.delete.mockRejectedValueOnce(new Error('Network error'));
+        const mutation = service.exportWeekToListMutation();
 
-      await mutation.mutateAsync({ week: '2026-11-24', listId });
+        await mutation.mutateAsync({ week: '2026-11-24', listId });
 
-      const undoCb = mockSnackbar.showUndo.mock.calls[0]?.[1] as () => void;
-      undoCb();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+        const undoCb = mockSnackbar.showUndo.mock.calls[0]?.[1] as () => void;
+        undoCb();
+        await new Promise((resolve) => setTimeout(resolve, 0));
 
-      expect(mockSnackbar.show).toHaveBeenCalledWith(
-        'Failed to remove exported ingredients from shopping list.',
-      );
+        expect(consoleErrorSpy).toHaveBeenCalled();
+        expect(mockSnackbar.show).toHaveBeenCalledWith(
+          'Failed to remove exported ingredients from shopping list.',
+        );
+      } finally {
+        consoleErrorSpy.mockRestore();
+      }
     });
 
     it('exports individual meal plan entry to list with Undo feedback when cached', async () => {
