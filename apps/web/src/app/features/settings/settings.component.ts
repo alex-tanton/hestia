@@ -64,7 +64,7 @@ const DEFAULT_TIMEZONES = [
     <div class="settings-view">
       <div class="settings-canvas">
         <header class="settings-header">
-          <h1 class="settings-title">Household Settings</h1>
+          <h2 class="settings-title">Household Settings</h2>
         </header>
 
         <div class="settings-cards">

@@ -245,9 +245,10 @@ describe('SettingsComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders 5 categorized surface cards with single-h1 Household Settings title', async () => {
-    const h1 = (fixture.nativeElement as HTMLElement).querySelector('h1');
-    expect(h1?.textContent).toContain('Household Settings');
+  it('renders 5 categorized surface cards with h2 Household Settings title and zero h1', async () => {
+    const h2 = (fixture.nativeElement as HTMLElement).querySelector('h2.settings-title');
+    expect(h2?.textContent).toContain('Household Settings');
+    expect((fixture.nativeElement as HTMLElement).querySelector('h1')).toBeNull();
 
     const cards = await loader.getAllHarnesses(MatCardHarness);
     expect(cards.length).toBe(5);
