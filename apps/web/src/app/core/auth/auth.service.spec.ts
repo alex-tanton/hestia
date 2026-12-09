@@ -203,7 +203,7 @@ describe('AuthService', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith(['/auth']);
   });
 
-  it('persists and restores dev preview session from localStorage', () => {
+  it('persists and restores dev preview session from localStorage', async () => {
     TestBed.configureTestingModule({
       providers: [
         AuthService,
@@ -222,5 +222,56 @@ describe('AuthService', () => {
     expect(service.isAuthenticated()).toBe(true);
     expect(mockRouter.navigate).toHaveBeenCalledWith(['/dashboard']);
     expect(localStorage.getItem(DEV_AUTH_STORAGE_KEY)).toContain('custom-dev-user');
+
+    // Restores dev session from localStorage on fresh init
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        AuthService,
+        { provide: AUTH_CLIENT, useValue: mockAuthClient },
+        { provide: Router, useValue: mockRouter },
+        { provide: QueryClient, useValue: mockQueryClient },
+        { provide: SnackbarService, useValue: mockSnackbar },
+      ],
+    });
+    const restored = TestBed.inject(AuthService);
+    expect(restored.userId()).toBe('custom-dev-user');
+
+    // Invalid JSON in localStorage falls back cleanly
+    localStorage.setItem(DEV_AUTH_STORAGE_KEY, '{bad-json');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        AuthService,
+        { provide: AUTH_CLIENT, useValue: mockAuthClient },
+        { provide: Router, useValue: mockRouter },
+        { provide: QueryClient, useValue: mockQueryClient },
+        { provide: SnackbarService, useValue: mockSnackbar },
+      ],
+    });
+    const fallback = TestBed.inject(AuthService);
+    expect(fallback.status()).toBe('loading');
+
+    // Non-string userId in localStorage, default setDevSession, null tokens
+    localStorage.setItem(DEV_AUTH_STORAGE_KEY, JSON.stringify({ userId: 123 }));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        AuthService,
+        { provide: AUTH_CLIENT, useValue: mockAuthClient },
+        { provide: Router, useValue: mockRouter },
+        { provide: QueryClient, useValue: mockQueryClient },
+        { provide: SnackbarService, useValue: mockSnackbar },
+      ],
+    });
+    const nonStringSvc = TestBed.inject(AuthService);
+    expect(nonStringSvc.status()).toBe('loading');
+    nonStringSvc.setDevSession();
+    expect(nonStringSvc.userId()).toBe('dev-preview-user');
+
+    vi.mocked(mockAuthClient.getAccessToken).mockResolvedValueOnce(null);
+    vi.mocked(mockAuthClient.refreshAccessToken).mockResolvedValueOnce(null);
+    expect(await nonStringSvc.getAccessToken()).toBeNull();
+    expect(await nonStringSvc.refreshAccessToken()).toBeNull();
   });
 });

@@ -223,5 +223,15 @@ describe('ShellComponent', () => {
       }
     }
     expect(visibleTexts).toEqual(['3']);
+
+    expect(component.getBadgeCount(undefined)).toBeNull();
+    component.badgeCounts.set({ lists: 4, hub: 0 });
+    expect(component.getBadgeCount('lists')).toBe(4);
+    expect(component.getBadgeCount('hub')).toBeNull();
+    component.onCanvasScroll({ target: { scrollTop: 20 } } as unknown as Event);
+    expect(component.isElevated()).toBe(true);
+    component.onCanvasScroll({ target: { scrollTop: 0 } } as unknown as Event);
+    expect(component.isElevated()).toBe(false);
+    component.onCanvasScroll({ target: null } as unknown as Event);
   });
 });

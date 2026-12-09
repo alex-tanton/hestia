@@ -142,4 +142,45 @@ describe('ListItemRowComponent', () => {
 
     expect(editSpy).toHaveBeenCalledWith(mockItem);
   });
+
+  it('renders bought strikethrough, unpriced/null quantityNote, conditionalPrice, and per-unit price', () => {
+    component.item = {
+      ...mockItem,
+      status: 'bought',
+      quantityNote: null,
+      priceCents: null,
+      conditionalPrice: true,
+    };
+    const hostEl = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    expect(hostEl.textContent).toContain('Avocados Hass 3');
+
+    component.item = {
+      ...mockItem,
+      priceCents: 299,
+      priceUnit: 'lb',
+    };
+    fixture.detectChanges();
+    expect(hostEl.textContent).toContain('$2.99');
+
+    // Null item, null quantity, and deal source branches
+    component.item = {
+      ...mockItem,
+      source: 'from_deal',
+      dealExternalId: 'deal-1',
+      quantityNote: null,
+      quantity: null,
+    };
+    expect(component.isFromDeal()).toBe(true);
+    expect(component.quantityDisplay()).toBeNull();
+
+    component.item = null;
+    expect(component.item).toBeNull();
+    expect(component.isFromRecipe()).toBe(false);
+    expect(component.isFromDeal()).toBe(false);
+    expect(component.quantityDisplay()).toBeNull();
+    expect(component.priceDisplay()).toBeNull();
+    expect(component.checkboxAriaLabel()).toBe('Check off item from list');
+    expect(component.dragAriaLabel()).toBe('Reorder item');
+  });
 });

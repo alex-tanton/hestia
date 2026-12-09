@@ -201,5 +201,17 @@ describe('TopBarComponent', () => {
 
     const spinner = await loader.getHarness(MatProgressSpinnerHarness);
     expect(await spinner.getMode()).toBe('indeterminate');
+
+    // Non-signal and signal inputs + openHouseholdSwitcher desktop no-op
+    fixture.componentInstance.title = 'Custom';
+    fixture.componentInstance.isElevated = true;
+    fixture.componentInstance.householdName = 'Home';
+    fixture.componentInstance.openHouseholdSwitcher();
+    expect(fixture.componentInstance.displayHouseholdName()).toBe('Home');
+    fixture.componentInstance.isMobile = signal(true);
+    fixture.componentInstance.isElevated = signal(false);
+    fixture.componentInstance.householdName = signal('SigHome');
+    fixture.componentInstance.openHouseholdSwitcher();
+    expect(fixture.componentInstance.displayHouseholdName()).toBe('SigHome');
   });
 });

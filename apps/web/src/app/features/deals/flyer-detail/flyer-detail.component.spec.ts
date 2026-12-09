@@ -261,4 +261,103 @@ describe('FlyerDetailComponent', () => {
     await retryBtn.click();
     expect(mockRefetch).toHaveBeenCalled();
   });
+
+  it('toggles deal on list and inspects deal details modal', () => {
+    fixture.detectChanges();
+    expect(component.isDealAdded(mockDeal)).toBe(false);
+    component.onToggleDeal(mockDeal);
+    expect(mockDealsService.toggleDealOnActiveList).toHaveBeenCalledWith(mockDeal);
+
+    mockDealModalService.openDealDetails.mockReturnValueOnce({
+      subscribe: (cb: (res: unknown) => void) => {
+        cb({ action: 'add' });
+      },
+    });
+    component.onInspectDeal(mockDeal);
+    expect(mockDealsService.toggleDealOnActiveList).toHaveBeenCalledTimes(2);
+
+    mockDealsService.isDealOnActiveList.mockReturnValue(true);
+    mockDealModalService.openDealDetails.mockReturnValueOnce({
+      subscribe: (cb: (res: unknown) => void) => {
+        cb({ action: 'remove' });
+      },
+    });
+    component.onInspectDeal(mockDeal);
+    expect(mockDealsService.toggleDealOnActiveList).toHaveBeenCalledTimes(3);
+
+    component.imgError.set(true);
+    component.onSelectCategory('Dairy', { isUserInput: false, selected: true } as never);
+    component.resetCategory();
+    expect(component.selectedCategory()).toBe('All');
+
+    // activeFlyer populated
+    mockFlyersData.set({
+      asOf: null,
+      stale: false,
+      refreshing: false,
+      flyers: [
+        {
+          flyerId: 'flyer-1',
+          merchantId: 'm1',
+          merchantName: 'No Frills',
+          thumbnailUrl: null,
+          logoUrl: 'https://example.com/logo.png',
+          isFavorite: false,
+          validFrom: '2026-11-24',
+          validTo: '2026-11-30',
+          itemCount: 5,
+        },
+      ],
+    });
+    fixture.detectChanges();
+    expect(component.logoUrl()).toBe('https://example.com/logo.png');
+    expect(component.merchantName()).toBe('No Frills');
+
+    // Dismiss & no-op branches on onInspectDeal + refetch
+    mockDealModalService.openDealDetails.mockReturnValueOnce({
+      subscribe: (cb: (res: unknown) => void) => {
+        cb({ action: 'dismiss' });
+      },
+    });
+    component.onInspectDeal(mockDeal);
+    mockDealModalService.openDealDetails.mockReturnValueOnce({
+      subscribe: (cb: (res: unknown) => void) => {
+        cb(undefined);
+      },
+    });
+    component.onInspectDeal(mockDeal);
+    mockDealsService.isDealOnActiveList.mockReturnValue(true);
+    mockDealModalService.openDealDetails.mockReturnValueOnce({
+      subscribe: (cb: (res: unknown) => void) => {
+        cb({ action: 'add' });
+      },
+    });
+    component.onInspectDeal(mockDeal);
+    component.refetch();
+    expect(mockRefetch).toHaveBeenCalled();
+
+    mockFlyersData.set({
+      asOf: null,
+      stale: false,
+      refreshing: false,
+      flyers: [
+        {
+          flyerId: 'flyer-1',
+          merchantId: 'm1',
+          merchantName: 'No Frills',
+          thumbnailUrl: null,
+          logoUrl: null,
+          isFavorite: false,
+          validFrom: '2026-11-24',
+          validTo: null as unknown as string,
+          itemCount: 0,
+        },
+      ],
+    });
+    fixture.detectChanges();
+    expect(component.logoUrl()).toBeNull();
+    mockFlyersData.set(undefined as never);
+    fixture.detectChanges();
+    expect(component.activeFlyer()).toBeUndefined();
+  });
 });

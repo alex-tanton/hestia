@@ -1,4 +1,7 @@
 import { expect, vi } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { PLATFORM_ID } from '@angular/core';
+import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 import * as idb from 'idb-keyval';
 import {
   createCachePersister,
@@ -148,6 +151,39 @@ describe('query-persister', () => {
       expect(feature).toBeDefined();
       expect(feature.ɵkind).toBe('PersistQueryClient');
       expect(feature.ɵproviders.length).toBeGreaterThan(0);
+    });
+
+    it('runs withPersistQueryClient environment initializer on browser and server platforms', async () => {
+      const onSuccess = vi.fn();
+      TestBed.configureTestingModule({
+        providers: [
+          provideTanStackQuery(
+            new QueryClient(),
+            withPersistQueryClient(() => ({
+              persistOptions: { persister: createCachePersister(), maxAge: 1000 },
+              onSuccess,
+            })),
+          ),
+        ],
+      });
+      TestBed.inject(QueryClient);
+      await vi.waitFor(() => {
+        expect(onSuccess).toHaveBeenCalled();
+      });
+
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: PLATFORM_ID, useValue: 'server' },
+          provideTanStackQuery(
+            new QueryClient(),
+            withPersistQueryClient(() => ({
+              persistOptions: { persister: createCachePersister(), maxAge: 1000 },
+            })),
+          ),
+        ],
+      });
+      expect(TestBed.inject(QueryClient)).toBeDefined();
     });
   });
 });

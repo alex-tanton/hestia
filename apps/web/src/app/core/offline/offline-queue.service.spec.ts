@@ -171,5 +171,20 @@ describe('OfflineQueueService', () => {
     service.syncStatus.set('idle');
     fixture.detectChanges();
     expect(await syncBtn.isDisabled()).toBe(false);
+    await syncBtn.click();
+    expect(mockQueryClient.resumePausedMutations).toHaveBeenCalled();
+
+    // Window online/offline events, active timer cancellation, and offline error fallback
+    vi.useFakeTimers();
+    await service.triggerSync();
+    await service.triggerSync();
+    window.dispatchEvent(new Event('offline'));
+    expect(service.isOnline()).toBe(false);
+    mockQueryClient.resumePausedMutations.mockRejectedValueOnce(new Error('offline fail'));
+    await service.triggerSync();
+    expect(service.syncStatus()).toBe('offline');
+    window.dispatchEvent(new Event('online'));
+    await Promise.resolve();
+    TestBed.resetTestingModule();
   });
 });

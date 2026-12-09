@@ -301,4 +301,34 @@ describe('DealSearchComponent', () => {
     await retryBtn.click();
     expect(mockRefetch).toHaveBeenCalled();
   });
+
+  it('handles scope/category chips, filter reset, toggleDeal, and inspectDeal actions', () => {
+    component.onScopeChange('all', { isUserInput: true, selected: true } as never);
+    expect(component.scope()).toBe('all');
+
+    component.onCategoryChange('Dairy', { isUserInput: true, selected: true } as never);
+    expect(component.selectedCategory()).toBe('Dairy');
+
+    mockDealModalService.openFilterDialog.mockReturnValueOnce({
+      subscribe: vi.fn((cb: (res: unknown) => void) => {
+        cb({ action: 'reset' });
+        return { unsubscribe: vi.fn() };
+      }),
+    });
+    component.openFilterModal();
+    expect(component.sort()).toBe('relevance');
+    expect(component.scope()).toBe('favorites');
+    expect(component.minPrice()).toBeNull();
+
+    component.onToggleDeal(mockDeal);
+    expect(mockDealsService.toggleDealOnActiveList).toHaveBeenCalledWith(mockDeal);
+
+    mockDealModalService.openDealDetails = vi.fn().mockReturnValue({
+      subscribe: (cb: (res: unknown) => void) => {
+        cb({ action: 'remove' });
+      },
+    });
+    component.onInspectDeal(mockDeal);
+    expect(mockDealsService.toggleDealOnActiveList).toHaveBeenCalledTimes(2);
+  });
 });

@@ -187,4 +187,83 @@ describe('ApiClientService', () => {
     expect((error as ApiError).status).toBe(400);
     expect((error as ApiError).problem?.detail).toBe('Invalid name format');
   });
+
+  it('covers typed and untyped PUT, untyped POST, typed DELETE, and AbortSignal forwarding', async () => {
+    const controller = new AbortController();
+    mockFetch
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(jsonResponse({ id: '3', name: 'Putted' }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(jsonResponse({ id: '4', name: 'Deleted' }))
+      .mockResolvedValueOnce(jsonResponse({ id: '5', name: 'Got' }));
+
+    TestBed.configureTestingModule({
+      providers: [
+        ApiClientService,
+        { provide: AuthService, useValue: mockAuth },
+        { provide: FETCH_IMPL, useValue: mockFetch },
+      ],
+    });
+    service = TestBed.inject(ApiClientService);
+
+    await service.post('/api/items', { name: 'Untyped' }, undefined, controller.signal);
+    expect(
+      await service.put('/api/items/3', { name: 'Putted' }, testSchema, controller.signal),
+    ).toEqual({
+      id: '3',
+      name: 'Putted',
+    });
+    await service.put('/api/items/3', undefined, undefined, controller.signal);
+    expect(await service.delete('/api/items/4', testSchema, controller.signal)).toEqual({
+      id: '4',
+      name: 'Deleted',
+    });
+    expect(await service.get('/api/items/5', testSchema, controller.signal)).toEqual({
+      id: '5',
+      name: 'Got',
+    });
+
+    expect(mockFetch).toHaveBeenCalledTimes(5);
+  });
+
+  it('covers default fetch fallback, untyped DELETE, bodyless POST, and signal-omitted PUT/DELETE', async () => {
+    TestBed.configureTestingModule({
+      providers: [ApiClientService, { provide: AuthService, useValue: mockAuth }],
+    });
+    const defaultService = TestBed.inject(ApiClientService);
+    expect(defaultService).toBeTruthy();
+
+    TestBed.resetTestingModule();
+    mockFetch
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(jsonResponse({ id: '6', name: 'PostNoBody' }))
+      .mockResolvedValueOnce(jsonResponse({ id: '7', name: 'PutNoSig' }))
+      .mockResolvedValueOnce(jsonResponse({ id: '8', name: 'DelNoSig' }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    TestBed.configureTestingModule({
+      providers: [
+        ApiClientService,
+        { provide: AuthService, useValue: mockAuth },
+        { provide: FETCH_IMPL, useValue: mockFetch },
+      ],
+    });
+    service = TestBed.inject(ApiClientService);
+
+    await service.delete('/api/items/6');
+    expect(await service.post('/api/items', undefined, testSchema)).toEqual({
+      id: '6',
+      name: 'PostNoBody',
+    });
+    expect(await service.put('/api/items/7', { name: 'PutNoSig' }, testSchema)).toEqual({
+      id: '7',
+      name: 'PutNoSig',
+    });
+    expect(await service.delete('/api/items/8', testSchema)).toEqual({
+      id: '8',
+      name: 'DelNoSig',
+    });
+    await service.post('/api/items');
+    expect(mockFetch).toHaveBeenCalledTimes(5);
+  });
 });

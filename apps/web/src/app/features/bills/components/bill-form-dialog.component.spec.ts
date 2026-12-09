@@ -168,4 +168,76 @@ describe('BillFormDialogComponent', () => {
     await cancelBtn.click();
     expect(mockDialogRef.close).toHaveBeenCalledWith();
   });
+
+  it('supports edit mode update and delete confirmation', async () => {
+    const existingBill: Bill = {
+      id: '11111111-1111-4111-8111-111111111111',
+      householdId: '22222222-2222-4222-8222-222222222222',
+      name: 'Fiber Internet',
+      amountCents: 6500,
+      category: 'Utilities',
+      recurrenceUnit: 'month',
+      interval: 1,
+      anchorDate: '2026-12-01',
+      reminderDaysBefore: 3,
+      autopay: true,
+      visibility: 'household',
+      isSubscription: false,
+      ownerUserId: '33333333-3333-4333-8333-333333333333',
+      lastUsedConfirmedAt: null,
+      archivedAt: null,
+      createdAt: '2026-01-01T00:00:00Z',
+      currentOccurrenceDate: '2026-12-01',
+      isOverdue: false,
+    };
+
+    TestBed.resetTestingModule();
+    setup({ bill: existingBill });
+
+    expect(fixture.componentInstance.dialogTitle()).toBe('Edit Bill');
+
+    const saveBtn = await loader.getHarness(MatButtonHarness.with({ text: 'Save Bill' }));
+    await saveBtn.click();
+
+    expect(mockDialogRef.close).toHaveBeenCalledWith({
+      action: 'edit',
+      billId: existingBill.id,
+      data: expect.objectContaining({
+        name: 'Fiber Internet',
+        amountCents: 6500,
+        autopay: true,
+      }) as unknown,
+    });
+  });
+
+  it('covers recurrence presets, input handlers, validation guards, and invalid amount error', () => {
+    const comp = fixture.componentInstance;
+    comp.onNameInput({ target: { value: '' } } as unknown as Event);
+    expect(comp.isFormValid()).toBe(false);
+    comp.onSubmit();
+    expect(mockDialogRef.close).not.toHaveBeenCalled();
+
+    comp.onNameInput({ target: { value: 'Gym' } } as unknown as Event);
+    comp.onAmountInput({ target: { value: 'invalid' } } as unknown as Event);
+    comp.onAnchorDateInput({ target: { value: '2026-12-05' } } as unknown as Event);
+    comp.onIntervalInput({ target: { value: '0' } } as unknown as Event);
+    expect(comp.interval()).toBe(1);
+
+    comp.onSubmit();
+    expect(comp.amountError()).toBe('Enter a valid non-negative dollar amount.');
+
+    comp.onPresetChange('biweekly');
+    expect(comp.interval()).toBe(2);
+    comp.onPresetChange('one_time');
+    expect(comp.interval()).toBe(1);
+    comp.onPresetChange('year');
+    comp.onPresetChange('day');
+    comp.billKind.set('subscription');
+    comp.onAmountInput({ target: { value: '15.00' } } as unknown as Event);
+    comp.onSubmit();
+    expect(mockDialogRef.close).toHaveBeenCalledWith({
+      action: 'create',
+      data: expect.objectContaining({ isSubscription: true, recurrenceUnit: 'day' }) as unknown,
+    });
+  });
 });

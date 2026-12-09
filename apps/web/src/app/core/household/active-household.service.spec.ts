@@ -104,4 +104,13 @@ describe('ActiveHouseholdService', () => {
     expect(service.activeHousehold()).toBeNull();
     expect(localStorage.getItem(ACTIVE_HOUSEHOLD_STORAGE_KEY)).toBeNull();
   });
+
+  it('handles corrupt localStorage JSON gracefully', () => {
+    localStorage.setItem(ACTIVE_HOUSEHOLD_STORAGE_KEY, '{corrupt');
+    TestBed.configureTestingModule({
+      providers: [ActiveHouseholdService, { provide: QueryClient, useValue: mockQueryClient }],
+    });
+    service = TestBed.inject(ActiveHouseholdService);
+    expect(service.activeHouseholdId()).toBeNull();
+  });
 });

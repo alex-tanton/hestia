@@ -133,4 +133,30 @@ describe('DealDetailModalComponent', () => {
       deal: mockDeal,
     } satisfies DealDetailResult);
   });
+
+  it('covers conditional reasons, priceUnit, null originalPrice, and dismiss', () => {
+    component.deal.set({
+      ...mockDeal,
+      priceUnit: 'lb',
+      originalPrice: null,
+      conditionalReason: 'coupon',
+    });
+    expect(component.salePriceText()).toBe('$2.99 /lb');
+    expect(component.originalPriceText()).toBeNull();
+    expect(component.conditionalTerms()).toBe('Coupon required');
+
+    component.deal.set({ ...mockDeal, conditionalReason: 'other' as never });
+    expect(component.conditionalTerms()).toBe('Special conditions apply');
+
+    component.deal.set({ ...mockDeal, conditionalPrice: false });
+    expect(component.conditionalTerms()).toBeNull();
+
+    component.deal.set(null);
+    expect(component.merchantInitial()).toBe('');
+    expect(component.dateRangeText()).toBe('');
+    expect(component.salePriceText()).toBe('');
+
+    component.onDismiss();
+    expect(mockDialogRef.close).toHaveBeenCalledWith(undefined);
+  });
 });

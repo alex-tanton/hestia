@@ -402,4 +402,136 @@ describe('ChoresService', () => {
     await service.deleteErrand(errandId1);
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.errands(hhId2) });
   });
+
+  it('handles null household errors, undo failure toast, unknown member fallback, and query caching', async () => {
+    mockApiClient.get.mockResolvedValue([]);
+    expect(service.isCompleting(choreId1)).toBe(false);
+    expect(service.getMemberName('unknown-id')).toBe('Household member');
+    expect(service.getMemberName(null)).toBe('Unassigned');
+
+    // Query caching
+    const c1 = service.getChoresQuery();
+    const c2 = service.getChoresQuery();
+    expect(c1).toBe(c2);
+    const e1 = service.getErrandsQuery();
+    const e2 = service.getErrandsQuery();
+    expect(e1).toBe(e2);
+
+    // Undo failure toast
+    mockApiClient.post.mockResolvedValueOnce({
+      ...todayChore,
+      lastCompletion: {
+        id: completionId,
+        choreId: choreId2,
+        occurrenceDate: todayStr,
+        completedBy: user1,
+        completedAt: `${todayStr}T15:00:00Z`,
+      },
+    });
+    mockApiClient.delete.mockRejectedValueOnce(new Error('undo failed'));
+    await service.completeChore(todayChore);
+    const undoCb = mockSnackbar.showUndo.mock.calls[0]?.[1] as () => void;
+    undoCb();
+    await vi.waitFor(() => {
+      expect(mockSnackbar.show).toHaveBeenCalledWith('Failed to undo chore completion.');
+    });
+
+    // Null household branches
+    activeHouseholdIdSignal.set(null);
+    await service.getMembersQuery().refetch();
+    await service.getChoresQuery().refetch();
+    await service.getErrandsQuery().refetch();
+    await expect(
+      service.createChore({
+        name: 'No HH',
+        recurrenceUnit: 'day',
+        interval: 1,
+        anchorDate: todayStr,
+        assignment: { type: 'none' },
+      }),
+    ).rejects.toThrow('No active household selected.');
+    await expect(service.createErrand({ name: 'No HH' })).rejects.toThrow(
+      'No active household selected.',
+    );
+    mockApiClient.delete.mockResolvedValue(undefined);
+    await service.deleteChore(choreId1);
+    await service.deleteErrand(errandId1);
+  });
+
+  it('covers sort tie-breakers, stale completion, unknown turns, and missing completionId undo', async () => {
+    const yesterday = '2026-12-02';
+    const staleCompletedChore: Chore = {
+      ...todayChore,
+      id: '99999999-1111-4111-8111-111111111111',
+      name: 'Alpha Chore',
+      dueDate: todayStr,
+      lastCompletion: {
+        id: 'c-old',
+        choreId: '99999999-1111-4111-8111-111111111111',
+        occurrenceDate: yesterday,
+        completedBy: user1,
+        completedAt: `${yesterday}T10:00:00Z`,
+      },
+      currentTurn: 'unknown-u',
+      nextTurn: 'unknown-u2',
+    };
+    const overdue2: Chore = { ...overdueChore, id: 'c-o2', name: 'Aardvark' };
+    const week2: Chore = { ...thisWeekChore, id: 'c-w2', name: 'Aardvark' };
+    const later2: Chore = { ...laterChore, id: 'c-l2', name: 'Aardvark' };
+    const completed2: Chore = {
+      ...completedChore,
+      id: 'c-c2',
+      name: 'Water plants 2',
+      lastCompletion: {
+        id: 'c-comp2',
+        choreId: 'c-c2',
+        occurrenceDate: todayStr,
+        completedBy: user1,
+        completedAt: `${todayStr}T16:00:00Z`,
+      },
+    };
+
+    mockApiClient.get.mockImplementation((path: string) => {
+      if (path.endsWith('/members')) return Promise.resolve(mockMembers);
+      if (path.endsWith('/chores')) {
+        return Promise.resolve([
+          overdueChore,
+          overdue2,
+          todayChore,
+          staleCompletedChore,
+          thisWeekChore,
+          week2,
+          laterChore,
+          later2,
+          completedChore,
+          completed2,
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+
+    const q = service.getChoresQuery();
+    await vi.waitFor(() => {
+      expect(q.isSuccess()).toBe(true);
+      expect(service.overdueChores().length).toBe(2);
+    });
+    expect(service.todayChores().length).toBe(2);
+    expect(service.thisWeekChores().length).toBe(2);
+    expect(service.laterChores().length).toBe(2);
+    expect(service.completedChores().length).toBe(2);
+    expect(service.todayChores()[0]?.nextAssigneeName).toBe('Household member');
+
+    // completeChore when nextTurn/currentTurn/assignedTo/lastCompletion are all null
+    const noTurnChore: Chore = {
+      ...todayChore,
+      nextTurn: null,
+      currentTurn: null,
+      assignedTo: null,
+      lastCompletion: null,
+    };
+    mockApiClient.post.mockResolvedValueOnce(noTurnChore);
+    await service.completeChore(noTurnChore);
+    const undoCb = mockSnackbar.showUndo.mock.calls.at(-1)?.[1] as () => void;
+    undoCb();
+  });
 });

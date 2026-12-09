@@ -347,4 +347,62 @@ describe('MealsService', () => {
       expect(mockSnackbar.showUndo).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('getRecipesQuery, getSuggestionsQuery & edge branches', () => {
+    it('fetches recipes and suggestions and handles remove without weekSunday and null household', async () => {
+      mockApiClient.get.mockResolvedValueOnce({
+        recipes: [],
+        page: 1,
+        pageSize: 50,
+        total: 0,
+        hasMore: false,
+      });
+      const recipesQ = service.getRecipesQuery(1);
+      await recipesQ.refetch();
+      expect(mockApiClient.get).toHaveBeenCalledWith(
+        `/api/households/${hhId}/recipes?page=1`,
+        expect.anything(),
+        expect.anything(),
+      );
+
+      mockApiClient.get.mockResolvedValueOnce({ recipes: [], dealsAsOf: null });
+      const sugQ = service.getSuggestionsQuery();
+      await sugQ.refetch();
+      expect(mockApiClient.get).toHaveBeenCalledWith(
+        `/api/households/${hhId}/suggestions`,
+        expect.anything(),
+        expect.anything(),
+      );
+
+      const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+      const removeMut = service.removeMealMutation();
+      await removeMut.mutateAsync({ entryId });
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: ['household', hhId, 'meal-plan'],
+      });
+
+      activeHouseholdIdSignal.set(null);
+      await expect(
+        service.placeMealMutation().mutateAsync({
+          customTitle: 'X',
+          plannedDate: '2026-11-24',
+          mealType: 'dinner',
+        }),
+      ).rejects.toThrow('No active household');
+      await expect(
+        service.exportWeekToListMutation().mutateAsync({ week: '2026-11-24', listId }),
+      ).rejects.toThrow('No active household');
+      await expect(
+        service.exportEntryToListMutation().mutateAsync({ entryId, listId }),
+      ).rejects.toThrow('No active household');
+      await expect(
+        service.exportRecipeToListMutation().mutateAsync({ recipeId, listId }),
+      ).rejects.toThrow('No active household');
+      await removeMut.mutateAsync({ entryId });
+      await service.getMealPlanQuery('2026-11-24').refetch();
+      await service.getRecipesQuery(1).refetch();
+      await service.getSuggestionsQuery().refetch();
+      activeHouseholdIdSignal.set(hhId);
+    });
+  });
 });

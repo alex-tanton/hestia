@@ -97,5 +97,16 @@ describe('FlyerCardComponent', () => {
     await btn.click();
 
     expect(browseSpy).toHaveBeenCalledWith(mockFlyer);
+
+    // Date range edge cases + null flyer
+    component.flyer = { ...mockFlyer, validFrom: '2026-11-30', validTo: '2026-12-06' };
+    expect(component.dateRangeText()).toBe('Nov 30 – Dec 6');
+    component.flyer = { ...mockFlyer, validFrom: '2026-11-30', validTo: '2026-11-30' };
+    expect(component.dateRangeText()).toBe('Nov 30 – Nov 30');
+    component.flyer = { ...mockFlyer, validFrom: 'bad', validTo: 'bad' };
+    expect(component.dateRangeText()).toBe('bad – bad');
+    component.flyer = null;
+    expect(component.merchantInitial()).toBe('');
+    expect(component.dateRangeText()).toBe('');
   });
 });

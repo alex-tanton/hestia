@@ -17,7 +17,7 @@ describe('SettingsService', () => {
   const activeHouseholdNameSignal = signal<string>('Maple House');
 
   let mockApiClient: {
-    get: ReturnType<typeof vi.fn>;
+    get: ReturnType<typeof vi.fn<(path: string) => Promise<unknown>>>;
     post: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
     request: ReturnType<typeof vi.fn>;
@@ -182,5 +182,51 @@ describe('SettingsService', () => {
     expect(mockApiClient.delete).toHaveBeenCalledWith(
       `/api/households/${hhId}/favorite-stores/m-nofrills`,
     );
+  });
+
+  it('provides reactive queries for profile, members, favorite stores, and merchants and throws when no household', async () => {
+    mockApiClient.get.mockImplementation((path: string) => {
+      if (path.endsWith('/members')) return Promise.resolve([]);
+      if (path.endsWith('/favorite-stores')) return Promise.resolve([]);
+      if (path.endsWith('/merchants')) {
+        return Promise.resolve({ merchants: [], stale: false, refreshing: false, asOf: null });
+      }
+      return Promise.resolve({
+        id: hhId,
+        name: 'Maple House',
+        postalCode: 'M5V2T6',
+        country: 'CA',
+        createdBy: 'u1',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      });
+    });
+
+    const profileQ = service.getHouseholdProfileQuery();
+    const membersQ = service.getMembersQuery();
+    const favsQ = service.getFavoriteStoresQuery();
+    const merchantsQ = service.getMerchantsQuery();
+
+    await vi.waitFor(() => {
+      expect(profileQ.isSuccess()).toBe(true);
+      expect(membersQ.isSuccess()).toBe(true);
+      expect(favsQ.isSuccess()).toBe(true);
+      expect(merchantsQ.isSuccess()).toBe(true);
+    });
+
+    activeHouseholdIdSignal.set(null);
+    await expect(service.createInvite()).rejects.toThrow('No active household selected.');
+    await expect(service.updateHouseholdProfile({ name: 'X' })).rejects.toThrow(
+      'No active household selected.',
+    );
+    await expect(service.leaveHousehold()).rejects.toThrow('No active household selected.');
+    await expect(service.deleteHousehold('X')).rejects.toThrow('No active household selected.');
+    await expect(
+      service.addFavoriteStore({ merchantId: 'm1', merchantName: 'M1' }),
+    ).rejects.toThrow('No active household selected.');
+    await expect(service.removeFavoriteStore('m1')).rejects.toThrow(
+      'No active household selected.',
+    );
+    activeHouseholdIdSignal.set(hhId);
   });
 });

@@ -1,9 +1,11 @@
 import { vi } from 'vitest';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { inject, provideAppInitializer, signal } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { MatIconRegistry } from '@angular/material/icon';
+import { PushPreferencesComponent } from './components/push-preferences.component';
 import { DomSanitizer } from '@angular/platform-browser';
 import { MatDialog } from '@angular/material/dialog';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
@@ -383,5 +385,94 @@ describe('SettingsComponent', () => {
     expect(deleteCall?.[1].data.title).toBe('Delete Household');
     expect(deleteCall?.[1].data.confirmLabel).toBe('Delete Household');
     expect(deleteCall?.[1].data.isDestructive).toBe(true);
+  });
+
+  it('executes leave/delete household, mobile invite sheet, and favorite store add/remove', async () => {
+    const comp = fixture.componentInstance;
+
+    // Mobile invite modal
+    breakpointMock.setMatches('mobile');
+    comp.openInviteModal();
+    expect(mockBottomSheet.open).toHaveBeenCalled();
+
+    // Add & remove favorite store + error handling
+    mockSettingsService.addFavoriteStore.mockResolvedValueOnce({
+      id: 'f1',
+      merchantId: 'm1',
+      merchantName: 'No Frills',
+    });
+    const merchant = { merchantId: 'm1', name: 'No Frills', logoUrl: null, isFavorite: false };
+    await comp.onAddStore(merchant);
+    expect(mockSettingsService.addFavoriteStore).toHaveBeenCalled();
+
+    mockSettingsService.addFavoriteStore.mockRejectedValueOnce(new Error('fail'));
+    await comp.onAddStore(merchant);
+
+    mockSettingsService.removeFavoriteStore.mockResolvedValueOnce(undefined);
+    await comp.onRemoveStore('m1');
+    expect(mockSettingsService.removeFavoriteStore).toHaveBeenCalledWith('m1');
+
+    mockSettingsService.removeFavoriteStore.mockRejectedValueOnce(new Error('fail'));
+    await comp.onRemoveStore('m1');
+
+    // Confirmed leave & delete
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    mockDialog.open.mockReturnValue({
+      afterClosed: () => ({
+        subscribe: (cb: (val: boolean) => void) => {
+          cb(true);
+        },
+      }),
+    });
+    mockSettingsService.leaveHousehold.mockResolvedValueOnce(undefined);
+    comp.confirmLeaveHousehold();
+    expect(mockSettingsService.leaveHousehold).toHaveBeenCalled();
+
+    mockSettingsService.deleteHousehold.mockResolvedValueOnce(undefined);
+    comp.confirmDeleteHousehold();
+    expect(mockSettingsService.deleteHousehold).toHaveBeenCalledWith('Maple House');
+
+    // Error paths for profile save, leave/delete, and null profile guard
+    mockSettingsService.updateHouseholdProfile.mockRejectedValueOnce(new Error('save fail'));
+    await comp.onSaveProfile();
+    expect(mockSnackbar.show).toHaveBeenCalledWith(
+      'Failed to save profile: Could not update household settings.',
+    );
+
+    mockSettingsService.leaveHousehold.mockRejectedValueOnce(new Error('leave fail'));
+    comp.confirmLeaveHousehold();
+    await new Promise((r) => setTimeout(r, 0));
+
+    mockSettingsService.deleteHousehold.mockRejectedValueOnce(new Error('del fail'));
+    comp.confirmDeleteHousehold();
+    await new Promise((r) => setTimeout(r, 0));
+
+    // Profile loading guard & savingProfile re-entrancy guard
+    comp.savingProfile.set(true);
+    await comp.onSaveProfile();
+    mockHousehold.set(null);
+    comp.householdName.set('');
+    comp.confirmLeaveHousehold();
+    comp.confirmDeleteHousehold();
+    expect(mockSnackbar.show).toHaveBeenCalledWith(
+      'Household profile is still loading. Please try again.',
+    );
+
+    // PushPreferencesComponent Send Test Notification (success + error + guard)
+    const pushPrefs = fixture.debugElement.query(By.directive(PushPreferencesComponent))
+      .componentInstance as PushPreferencesComponent;
+    mockWebPushService.sendTestNotification.mockResolvedValueOnce(undefined);
+    await pushPrefs.onSendTestNotification();
+    expect(mockWebPushService.sendTestNotification).toHaveBeenCalled();
+
+    mockWebPushService.sendTestNotification.mockRejectedValueOnce(new Error('push fail'));
+    await pushPrefs.onSendTestNotification();
+    expect(mockSnackbar.show).toHaveBeenCalledWith(
+      'Failed to send test notification: Web Push service was unable to deliver test alert.',
+    );
+
+    pushPrefs.sendingTest.set(true);
+    await pushPrefs.onSendTestNotification();
+    pushPrefs.sendingTest.set(false);
   });
 });

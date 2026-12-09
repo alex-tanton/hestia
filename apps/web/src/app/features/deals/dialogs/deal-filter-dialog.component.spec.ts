@@ -135,5 +135,25 @@ describe('DealFilterDialogComponent', () => {
       minPrice: 1.5,
       maxPrice: 8.0,
     } satisfies DealFilterResult);
+
+    // Invalid range guard, empty price inputs, reset, dismiss, and non-userInput chips
+    component.onMinPriceInput('10');
+    component.onMaxPriceInput('5');
+    expect(component.isPriceRangeInvalid()).toBe(true);
+    mockDialogRef.close.mockClear();
+    component.onApply();
+    expect(mockDialogRef.close).not.toHaveBeenCalled();
+
+    component.onMinPriceInput('');
+    component.onMaxPriceInput('');
+    expect(component.minPrice()).toBeNull();
+    expect(component.maxPrice()).toBeNull();
+
+    component.onSortChange('relevance', { isUserInput: false, selected: true } as never);
+    component.onScopeChange('all', { isUserInput: false, selected: true } as never);
+    component.onReset();
+    expect(mockDialogRef.close).toHaveBeenCalledWith(expect.objectContaining({ action: 'reset' }));
+    component.onDismiss();
+    expect(mockDialogRef.close).toHaveBeenCalledWith(undefined);
   });
 });

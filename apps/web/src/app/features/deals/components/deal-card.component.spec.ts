@@ -132,5 +132,27 @@ describe('DealCardComponent', () => {
     card.click();
 
     expect(inspectSpy).toHaveBeenCalledWith(mockDeal);
+
+    component.deal = {
+      ...mockDeal,
+      priceUnit: 'lb',
+      originalPrice: null,
+      discountPercent: null,
+      conditionalReason: 'coupon',
+    };
+    fixture.detectChanges();
+    const hostEl = fixture.nativeElement as HTMLElement;
+    expect(hostEl.textContent).toContain('$2.49');
+    expect(hostEl.textContent).toContain('Coupon required');
+
+    component.deal = { ...mockDeal, conditionalReason: 'other' as never };
+    fixture.detectChanges();
+
+    component.deal = { ...mockDeal, conditionalPrice: false };
+    fixture.detectChanges();
+
+    component.deal = null;
+    fixture.detectChanges();
+    expect(hostEl.textContent).toBe('');
   });
 });

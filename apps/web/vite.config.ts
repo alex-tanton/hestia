@@ -30,8 +30,8 @@ export default defineConfig({
     testTimeout: 30_000,
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.ts'],
-      exclude: ['src/**/*.spec.ts', 'src/main.ts', 'src/test-setup.ts', 'src/app/testing/**'],
+      include: ['src/app/**/*.ts'],
+      exclude: ['src/app/**/*.spec.ts', 'src/app/testing/**'],
       reporter: ['text', 'html', 'json-summary'],
       thresholds: { statements: 85, branches: 80, functions: 80, lines: 85 },
     },

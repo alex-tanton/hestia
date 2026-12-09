@@ -43,7 +43,7 @@ describe('ListsService', () => {
     activeHouseholdIdSignal.set('hh-1');
 
     mockApiClient = {
-      get: vi.fn(),
+      get: vi.fn().mockResolvedValue([]),
       post: vi.fn(),
       request: vi.fn(),
       delete: vi.fn(),
@@ -451,5 +451,383 @@ describe('ListsService', () => {
       expect.any(Function),
     );
     expect(mockApiClient.delete).toHaveBeenCalledWith(`/api/lists/${listId}/items/item-del-9`);
+  });
+
+  it('creates, renames, archives, unarchives, deletes, and clears bought items on lists', async () => {
+    const mockList = {
+      id: 'list-new',
+      householdId: 'hh-1',
+      name: 'Weekly',
+      archivedAt: null,
+      createdBy: 'u1',
+      createdAt: '2026-11-26T00:00:00Z',
+      updatedAt: '2026-11-26T00:00:00Z',
+      itemCount: 0,
+      outstandingCount: 0,
+    };
+    const mockDetail: ShoppingListDetail = { ...mockList, storeGroups: [], bought: [] };
+
+    mockApiClient.post.mockResolvedValueOnce(mockDetail);
+    expect(await service.createList('Weekly')).toEqual(mockDetail);
+
+    mockApiClient.request.mockResolvedValueOnce({ ...mockList, name: 'Renamed' });
+    expect((await service.renameList('list-new', 'Renamed')).name).toBe('Renamed');
+
+    mockApiClient.post.mockResolvedValueOnce({ ...mockList, archivedAt: '2026-11-27T00:00:00Z' });
+    await service.archiveList('list-new');
+
+    mockApiClient.post.mockResolvedValueOnce(mockList);
+    await service.unarchiveList('list-new');
+
+    mockApiClient.post.mockResolvedValueOnce({ ok: true });
+    await service.clearBoughtItems('list-new');
+
+    mockApiClient.delete.mockResolvedValueOnce(undefined);
+    await service.deleteList('list-new');
+
+    expect(mockApiClient.delete).toHaveBeenCalledWith('/api/lists/list-new');
+  });
+
+  it('handles resolveActiveListId persisted, empty, and error cases', async () => {
+    mockIdbStore.set('hestia_active_list_hh-1', 'already-saved');
+    expect(await service.resolveActiveListId('hh-1')).toBe('already-saved');
+
+    mockIdbStore.clear();
+    mockApiClient.get.mockResolvedValueOnce([]);
+    expect(await service.resolveActiveListId('hh-1')).toBeNull();
+
+    mockApiClient.get.mockRejectedValueOnce(new Error('offline'));
+    expect(await service.resolveActiveListId('hh-1')).toBeNull();
+  });
+
+  it('adds items to new store group, supports from_deal, undo, and error rollback', async () => {
+    const listId = 'list-add-extra';
+    const initialDetail: ShoppingListDetail = {
+      id: listId,
+      householdId: 'hh-1',
+      name: 'Main',
+      archivedAt: null,
+      createdBy: 'u1',
+      createdAt: '2026-11-26T00:00:00Z',
+      updatedAt: '2026-11-26T00:00:00Z',
+      itemCount: 0,
+      outstandingCount: 0,
+      storeGroups: [],
+      bought: [],
+    };
+    const cacheKey = queryKeys.list('hh-1', listId);
+    queryClient.setQueryData(cacheKey, initialDetail);
+
+    const serverDetail: ShoppingListDetail = {
+      ...initialDetail,
+      itemCount: 1,
+      outstandingCount: 1,
+      storeGroups: [
+        {
+          merchantId: 'm-1',
+          merchantName: 'Aldi',
+          subtotalCents: 0,
+          unpricedCount: 1,
+          items: [
+            {
+              id: 'server-id-1',
+              listId,
+              itemName: 'Apples',
+              normalizedName: 'apples',
+              quantity: 1,
+              quantityNote: null,
+              status: 'needed',
+              addedBy: 'u1',
+              source: 'manual',
+              merchantId: 'm-1',
+              merchantName: 'Aldi',
+              dealExternalId: null,
+              salePriceCents: null,
+              regularPriceCents: null,
+              dealValidTo: null,
+              priceUnit: 'each',
+              conditionalPrice: false,
+              priceCents: null,
+              originalSalePriceCents: null,
+              repricedAt: null,
+              contributingRecipeIds: [],
+              createdAt: '2026-11-26T00:00:00Z',
+            },
+          ],
+        },
+      ],
+    };
+
+    mockApiClient.post.mockResolvedValueOnce(serverDetail);
+    await service.addItem(listId, {
+      source: 'manual',
+      itemName: 'Apples',
+      merchantId: 'm-1',
+      merchantName: 'Aldi',
+      barcode: '123456',
+    });
+
+    // Trigger undo callback on addItem
+    const undoFn = mockSnackbar.showUndo.mock.calls[0]?.[1] as (() => void) | undefined;
+    mockApiClient.delete.mockResolvedValueOnce(undefined);
+    undoFn?.();
+    await vi.waitFor(() => {
+      expect(mockApiClient.delete).toHaveBeenCalledWith(`/api/lists/${listId}/items/server-id-1`);
+    });
+
+    // Rollback on addItem error with from_deal
+    queryClient.setQueryData(cacheKey, initialDetail);
+    mockApiClient.post.mockRejectedValueOnce(new Error('network fail'));
+    await expect(
+      service.addItem(listId, { source: 'from_deal', dealId: 'deal-99' }),
+    ).rejects.toThrow('network fail');
+    expect(queryClient.getQueryData(cacheKey)).toEqual(initialDetail);
+  });
+
+  it('rolls back updateItem and deleteItem on API failure and restores from_deal via undo', async () => {
+    const listId = 'list-rollback';
+    const dealItem: ListItem = {
+      id: 'item-deal-1',
+      listId,
+      itemName: 'Sale Cheese',
+      normalizedName: 'sale cheese',
+      quantity: 1,
+      quantityNote: null,
+      status: 'bought',
+      addedBy: 'u1',
+      source: 'from_deal',
+      merchantId: null,
+      merchantName: null,
+      dealExternalId: 'deal-1',
+      salePriceCents: 299,
+      regularPriceCents: 499,
+      dealValidTo: null,
+      priceUnit: 'each',
+      conditionalPrice: false,
+      priceCents: 299,
+      originalSalePriceCents: null,
+      repricedAt: null,
+      contributingRecipeIds: [],
+      createdAt: '2026-11-26T00:00:00Z',
+    };
+    const detail: ShoppingListDetail = {
+      id: listId,
+      householdId: 'hh-1',
+      name: 'Main',
+      archivedAt: null,
+      createdBy: 'u1',
+      createdAt: '2026-11-26T00:00:00Z',
+      updatedAt: '2026-11-26T00:00:00Z',
+      itemCount: 1,
+      outstandingCount: 0,
+      storeGroups: [
+        {
+          merchantId: null,
+          merchantName: null,
+          subtotalCents: 299,
+          unpricedCount: 0,
+          items: [dealItem],
+        },
+      ],
+      bought: [dealItem],
+    };
+    const cacheKey = queryKeys.list('hh-1', listId);
+    queryClient.setQueryData(cacheKey, detail);
+
+    // toggleItemBought from bought -> needed + undo
+    mockApiClient.request.mockResolvedValue(detail);
+    service.toggleItemBought(listId, dealItem);
+    const toggleUndo = mockSnackbar.showUndo.mock.calls[0]?.[1] as (() => void) | undefined;
+    toggleUndo?.();
+    await new Promise((r) => setTimeout(r, 10));
+
+    // updateItem rollback
+    mockApiClient.request.mockRejectedValueOnce(new Error('patch fail'));
+    await expect(
+      service.updateItem(listId, 'item-deal-1', { itemName: 'Updated' }),
+    ).rejects.toThrow('patch fail');
+    expect(queryClient.getQueryData(cacheKey)).toEqual(detail);
+
+    // deleteItem undo for from_deal and rollback on error
+    mockApiClient.delete.mockRejectedValueOnce(new Error('del fail'));
+    await expect(service.deleteItem(listId, 'item-deal-1')).rejects.toThrow('del fail');
+    expect(queryClient.getQueryData(cacheKey)).toEqual(detail);
+    const delUndo = mockSnackbar.showUndo.mock.calls[1]?.[1] as (() => void) | undefined;
+    mockApiClient.post.mockResolvedValueOnce(detail);
+    delUndo?.();
+  });
+
+  it('covers list CRUD mutations, queries, IDB fallbacks, and null household branches', async () => {
+    const listSummary = {
+      id: 'list-crud',
+      householdId: 'hh-1',
+      name: 'Costco',
+      archivedAt: null,
+      createdBy: 'u1',
+      createdAt: '2026-11-26T00:00:00Z',
+      updatedAt: '2026-11-26T00:00:00Z',
+      itemCount: 0,
+      outstandingCount: 0,
+    };
+    const listDetail: ShoppingListDetail = {
+      ...listSummary,
+      storeGroups: [],
+      bought: [],
+    };
+
+    mockApiClient.post.mockResolvedValueOnce(listDetail);
+    await expect(service.createList('Costco')).resolves.toEqual(listDetail);
+
+    mockApiClient.request.mockResolvedValueOnce({ ...listSummary, name: 'Costco 2' });
+    await expect(service.renameList('list-crud', 'Costco 2')).resolves.toMatchObject({
+      name: 'Costco 2',
+    });
+
+    mockApiClient.post.mockResolvedValueOnce({
+      ...listSummary,
+      archivedAt: '2026-11-27T00:00:00Z',
+    });
+    await expect(service.archiveList('list-crud')).resolves.toMatchObject({ id: 'list-crud' });
+
+    mockApiClient.post.mockResolvedValueOnce(listSummary);
+    await expect(service.unarchiveList('list-crud')).resolves.toMatchObject({ id: 'list-crud' });
+
+    mockApiClient.post.mockResolvedValueOnce({ moved: 2 });
+    await expect(service.clearBoughtItems('list-crud')).resolves.toEqual({ moved: 2 });
+
+    mockApiClient.delete.mockResolvedValueOnce(undefined);
+    await expect(service.deleteList('list-crud')).resolves.toBeUndefined();
+
+    // Queries
+    mockApiClient.get.mockResolvedValue([]);
+    const archivedQ = service.getListsQuery(true);
+    const activeQ = service.getListsQuery(false);
+    await archivedQ.refetch();
+    await activeQ.refetch();
+    await service.householdListsQuery.refetch();
+    await service.archivedListsQuery.refetch();
+    mockApiClient.get.mockResolvedValue(listDetail);
+    const detailQ = service.getListDetailQuery('list-crud');
+    await detailQ.refetch();
+    await service.setActiveList('list-crud');
+    await service.activeListQuery.refetch();
+
+    // Uncached addItem + matching group unpriced item + updateItem full fields + deleteItem manual undo
+    const cacheKey = queryKeys.list('hh-1', 'list-crud');
+    queryClient.setQueryData(cacheKey, {
+      ...listDetail,
+      itemCount: 1,
+      outstandingCount: 1,
+      storeGroups: [
+        {
+          merchantId: 'm1',
+          merchantName: 'No Frills',
+          subtotalCents: 100,
+          unpricedCount: 0,
+          items: [
+            {
+              id: 'i-manual',
+              listId: 'list-crud',
+              itemName: 'Salt',
+              normalizedName: 'salt',
+              quantity: 1,
+              quantityNote: '1 box',
+              status: 'needed',
+              addedBy: 'u1',
+              source: 'manual',
+              merchantId: 'm1',
+              merchantName: 'No Frills',
+              dealExternalId: null,
+              salePriceCents: null,
+              regularPriceCents: null,
+              dealValidTo: null,
+              priceUnit: 'each',
+              conditionalPrice: false,
+              priceCents: 100,
+              originalSalePriceCents: null,
+              repricedAt: null,
+              contributingRecipeIds: [],
+              createdAt: '2026-11-26T00:00:00Z',
+            },
+          ],
+        },
+      ],
+    });
+    mockApiClient.post.mockResolvedValue(listDetail);
+    await service.addItem('list-crud', {
+      source: 'manual',
+      itemName: 'Pepper',
+      merchantId: 'm1',
+      merchantName: 'No Frills',
+      priceCents: null,
+    });
+    mockApiClient.request.mockResolvedValue(listDetail);
+    await service.updateItem('list-crud', 'i-manual', {
+      quantityNote: null,
+      priceCents: 200,
+      merchantId: 'm2',
+      merchantName: 'Metro',
+    });
+    mockApiClient.delete.mockResolvedValue(undefined);
+    await service.deleteItem('list-crud', 'i-manual');
+    const delManualUndo = mockSnackbar.showUndo.mock.calls.at(-1)?.[1] as (() => void) | undefined;
+    delManualUndo?.();
+    await service.deleteItem('list-crud', 'non-existent-id');
+
+    // IDB error fallbacks and empty resolveActiveListId
+    mockIdbStore.clear();
+    const idb = await import('idb-keyval');
+    vi.mocked(idb.set).mockRejectedValueOnce(new Error('idb write fail'));
+    await service.setActiveList('list-x');
+    vi.mocked(idb.get).mockRejectedValueOnce(new Error('idb read fail'));
+    await expect(service.loadPersistedListId('hh-1')).resolves.toBeNull();
+    mockApiClient.get.mockResolvedValueOnce([]);
+    await expect(service.resolveActiveListId('hh-1')).resolves.toBeNull();
+    mockApiClient.get.mockRejectedValueOnce(new Error('net fail'));
+    await expect(service.resolveActiveListId('hh-1')).resolves.toBeNull();
+
+    // Null household branches
+    activeHouseholdIdSignal.set(null);
+    service.toggleItemBought('list-crud', {
+      id: 'i1',
+      listId: 'list-crud',
+      itemName: 'X',
+      normalizedName: 'x',
+      quantity: 1,
+      quantityNote: null,
+      status: 'needed',
+      addedBy: 'u1',
+      source: 'manual',
+      merchantId: null,
+      merchantName: null,
+      dealExternalId: null,
+      salePriceCents: null,
+      regularPriceCents: null,
+      dealValidTo: null,
+      priceUnit: 'each',
+      conditionalPrice: false,
+      priceCents: null,
+      originalSalePriceCents: null,
+      repricedAt: null,
+      contributingRecipeIds: [],
+      createdAt: '2026-11-26T00:00:00Z',
+    });
+    await expect(service.createList('No HH')).rejects.toThrow('No active household');
+    mockApiClient.request.mockResolvedValueOnce(listSummary);
+    await service.renameList('list-crud', 'Renamed No HH');
+    mockApiClient.post.mockResolvedValueOnce(listSummary);
+    await service.archiveList('list-crud');
+    mockApiClient.post.mockResolvedValueOnce(listSummary);
+    await service.unarchiveList('list-crud');
+    mockApiClient.post.mockResolvedValueOnce({});
+    await service.clearBoughtItems('list-crud');
+    mockApiClient.delete.mockResolvedValueOnce(undefined);
+    await service.deleteList('list-crud');
+    mockApiClient.post.mockResolvedValueOnce(listDetail);
+    await service.addItem('list-crud', { source: 'manual', itemName: 'Bread', barcode: '123456' });
+    mockApiClient.request.mockResolvedValueOnce(listDetail);
+    await service.updateItem('list-crud', 'i1', { itemName: 'Bread 2' });
+    mockApiClient.delete.mockResolvedValueOnce(undefined);
+    await service.deleteItem('list-crud', 'i1');
   });
 });

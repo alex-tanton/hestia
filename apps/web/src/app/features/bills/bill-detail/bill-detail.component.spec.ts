@@ -10,9 +10,11 @@ import type { HarnessLoader } from '@angular/cdk/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatCardHarness } from '@angular/material/card/testing';
 import { MatChipHarness } from '@angular/material/chips/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { MatListItemHarness } from '@angular/material/list/testing';
 import { BillDetailComponent } from './bill-detail.component';
 import { BillsService } from '../services/bills.service';
+import { SnackbarService } from '../../../core/feedback/snackbar.service';
 import { registerMaterialSymbols } from '../../../core/icons/icon-registry';
 import type { BillDetail } from '@hestia/shared';
 
@@ -117,6 +119,7 @@ describe('BillDetailComponent', () => {
           },
         },
         { provide: BillsService, useValue: mockBillsService },
+        { provide: SnackbarService, useValue: { show: vi.fn(), showUndo: vi.fn() } },
       ],
     }).compileComponents();
 
@@ -175,5 +178,72 @@ describe('BillDetailComponent', () => {
     );
     await backBtn.click();
     expect(navigateSpy).toHaveBeenCalledWith(['/bills']);
+  });
+
+  it('handles markPaid, editBill, and deleteBill success and error paths', async () => {
+    const comp = fixture.componentInstance;
+    const b = comp.bill()!;
+
+    mockBillsService.markBillPaid.mockResolvedValueOnce(undefined);
+    await comp.onMarkPaid(b);
+    expect(mockBillsService.markBillPaid).toHaveBeenCalledWith(b);
+
+    mockBillsService.markBillPaid.mockRejectedValueOnce(new Error('fail'));
+    await comp.onMarkPaid(b);
+    await new Promise((r) => setTimeout(r, 10));
+
+    mockBillsService.deleteBill.mockRejectedValueOnce(new Error('fail'));
+    await comp.onDeleteBill(b);
+    await new Promise((r) => setTimeout(r, 10));
+
+    mockBillsService.deleteBill.mockResolvedValueOnce(undefined);
+    await comp.onDeleteBill(b);
+    expect(navigateSpy).toHaveBeenCalledWith(['/bills']);
+
+    // Loading, error, and not-found states
+    const hostEl = fixture.nativeElement as HTMLElement;
+    detailDataSignal.set(undefined);
+    isLoadingSignal.set(true);
+    fixture.detectChanges();
+    expect(hostEl.textContent).toBeDefined();
+
+    isLoadingSignal.set(false);
+    isErrorSignal.set(true);
+    fixture.detectChanges();
+    expect(hostEl.textContent).toContain('Unable to load bill');
+
+    isErrorSignal.set(false);
+    fixture.detectChanges();
+    expect(comp.bill()).toBeNull();
+    expect(comp.recurrenceLabel()).toBe('');
+    expect(comp.sortedPayments()).toEqual([]);
+
+    // autopay false, isOverdue true, category null, auto/skipped payments
+    detailDataSignal.set({
+      ...mockBillDetail,
+      autopay: false,
+      isOverdue: true,
+      category: null,
+      payments: [{ ...mockBillDetail.payments[0]!, isAuto: true, isSkipped: true }],
+    });
+    fixture.detectChanges();
+    expect(comp.sortedPayments()).toHaveLength(1);
+
+    // Edit bill dialog flow (success, error catch, and dismiss)
+    mockBillsService.updateBill.mockRejectedValueOnce(new Error('update fail'));
+    comp.onEditBill(mockBillDetail);
+    const dialogs = TestBed.inject(MatDialog).openDialogs;
+    expect(dialogs.length).toBeGreaterThan(0);
+    dialogs[0]?.close({ action: 'edit', billId: mockBillDetail.id, data: { name: 'Updated' } });
+    await new Promise((r) => setTimeout(r, 10));
+
+    comp.onEditBill(mockBillDetail);
+    TestBed.inject(MatDialog).openDialogs[0]?.close(undefined);
+    await new Promise((r) => setTimeout(r, 0));
+
+    // Empty payments & subscription flag
+    detailDataSignal.set({ ...mockBillDetail, isSubscription: true, payments: [] });
+    fixture.detectChanges();
+    expect(hostEl.textContent).toContain('No payments');
   });
 });

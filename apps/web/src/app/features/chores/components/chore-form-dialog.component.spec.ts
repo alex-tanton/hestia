@@ -23,7 +23,11 @@ import {
 import { registerMaterialSymbols } from '../../../core/icons/icon-registry';
 import { ActiveHouseholdService } from '../../../core/household/active-household.service';
 import { ChoresService } from '../services/chores.service';
-import { ChoreFormDialogComponent, type ChoreFormDialogData } from './chore-form-dialog.component';
+import {
+  ChoreFormDialogComponent,
+  openChoreFormDialog,
+  type ChoreFormDialogData,
+} from './chore-form-dialog.component';
 
 describe('ChoreFormDialogComponent', () => {
   const hhId = '11111111-1111-4111-8111-111111111111';
@@ -261,5 +265,143 @@ describe('ChoreFormDialogComponent', () => {
       },
     });
     expect(mockDialogRef.close).toHaveBeenCalledWith(savedDetail);
+  });
+
+  it('switches to fixed assignee mode, removes/adds rotation members, and handles edit + error', async () => {
+    const fixture = setupTestBed({ chore: existingChore, members: mockMembers });
+    const comp = fixture.componentInstance;
+
+    // Remove a member from rotation and re-add
+    comp.removeMemberFromRotation(0);
+    expect(comp.rotationOrder()).toEqual([user1]);
+    comp.onAddMemberSelected(user3);
+    expect(comp.rotationOrder()).toEqual([user1, user3]);
+
+    // Switch to Single Assignee mode
+    const toggleGroup = await loader.getHarness(MatButtonToggleGroupHarness);
+    const allToggles = await toggleGroup.getToggles();
+    await allToggles[1]?.check();
+    expect(comp.assignmentMode()).toBe('single');
+
+    // Submit edit mode with single assignment
+    const updatedDetail: ChoreDetail = {
+      ...existingChore,
+      previewDates: ['2026-12-08'],
+      completions: [],
+    };
+    mockChoresService.updateChore.mockResolvedValueOnce(updatedDetail);
+    comp.singleAssigneeId.set(user2);
+    await comp.onSubmit();
+    expect(mockChoresService.updateChore).toHaveBeenCalled();
+    expect(mockDialogRef.close).toHaveBeenCalledWith(updatedDetail);
+
+    // Handle API rejection gracefully
+    mockChoresService.updateChore.mockRejectedValueOnce(new Error('Server error'));
+    await comp.onSubmit();
+    expect(comp.submitError()).toBe('Server error');
+
+    // Cancel closes dialog without payload
+    comp.onCancel();
+    expect(mockDialogRef.close).toHaveBeenCalledWith();
+  });
+
+  it('covers recurrence presets, input handlers, assignment modes, and validation guards', async () => {
+    const fixture = setupTestBed({ members: mockMembers });
+    const comp = fixture.componentInstance;
+
+    expect(comp.memberName('unknown-user')).toBe('Household member');
+    expect(comp.memberRoleLabel(user1)).toBe('Admin');
+    expect(comp.memberRoleLabel(user2)).toBe('Member');
+
+    comp.onNameInput({ target: { value: 'Sweep' } } as unknown as Event);
+    comp.onPresetChange('biweekly');
+    expect(comp.interval()).toBe(2);
+    comp.onPresetChange('week');
+    expect(comp.interval()).toBe(1);
+    comp.onIntervalInput({ target: { value: 'abc' } } as unknown as Event);
+    expect(comp.interval()).toBe(1);
+    comp.onAnchorDateInput({ target: { value: '2026-12-10' } } as unknown as Event);
+    expect(comp.anchorDate()).toBe('2026-12-10');
+
+    // Validation guards
+    comp.choreName.set('');
+    expect(comp.isFormValid()).toBe(false);
+    comp.choreName.set('Sweep');
+    comp.interval.set(0);
+    expect(comp.isFormValid()).toBe(false);
+    comp.interval.set(1);
+    comp.anchorDate.set('invalid');
+    expect(comp.isFormValid()).toBe(false);
+    comp.anchorDate.set('2026-12-10');
+
+    // Assignment mode: none
+    comp.onAssignmentModeChange('none');
+    expect(comp.isFormValid()).toBe(true);
+    mockChoresService.createChore.mockResolvedValueOnce({
+      ...existingChore,
+      previewDates: [],
+      completions: [],
+    });
+    await comp.onSubmit();
+    expect(mockChoresService.createChore).toHaveBeenCalledWith(
+      expect.objectContaining({ assignment: { type: 'none' } }),
+    );
+
+    // Rotation mode with empty rotation
+    comp.onAssignmentModeChange('rotation');
+    comp.rotationOrder.set([]);
+    expect(comp.isFormValid()).toBe(false);
+    await comp.onSubmit();
+    expect(comp.rotationError()).toBeTruthy();
+  });
+
+  it('covers mobile layout, openChoreFormDialog, and edit presets for day/biweekly/month/year/single/none', () => {
+    const mockDlg = { open: vi.fn() } as never;
+    openChoreFormDialog(mockDlg, true, {});
+    openChoreFormDialog(mockDlg, false, {});
+
+    const f1 = setupTestBed({
+      chore: {
+        ...existingChore,
+        recurrenceUnit: 'week',
+        interval: 2,
+        rotationOrder: null,
+        assignedTo: user1,
+      },
+      members: mockMembers,
+    });
+    f1.componentInstance.isMobile.set(true);
+    f1.detectChanges();
+    expect(f1.componentInstance.recurrencePreset()).toBe('biweekly');
+    expect(f1.componentInstance.assignmentMode()).toBe('single');
+    expect(f1.componentInstance.isMobile()).toBe(true);
+
+    TestBed.resetTestingModule();
+    const f2 = setupTestBed({
+      chore: {
+        ...existingChore,
+        recurrenceUnit: 'month',
+        interval: 1,
+        rotationOrder: null,
+        assignedTo: null,
+      },
+      members: mockMembers,
+    });
+    expect(f2.componentInstance.recurrencePreset()).toBe('month');
+    expect(f2.componentInstance.assignmentMode()).toBe('none');
+
+    TestBed.resetTestingModule();
+    const f3 = setupTestBed({
+      chore: { ...existingChore, recurrenceUnit: 'year', interval: 1 },
+      members: mockMembers,
+    });
+    expect(f3.componentInstance.recurrencePreset()).toBe('year');
+
+    TestBed.resetTestingModule();
+    const f4 = setupTestBed({
+      chore: { ...existingChore, recurrenceUnit: 'day', interval: 1 },
+      members: mockMembers,
+    });
+    expect(f4.componentInstance.recurrencePreset()).toBe('day');
   });
 });

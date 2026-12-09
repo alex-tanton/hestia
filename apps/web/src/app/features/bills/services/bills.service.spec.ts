@@ -290,6 +290,49 @@ describe('BillsService', () => {
     expect(computeMonthlyCents(1000, 'week', 1)).toBe(4333);
     expect(computeMonthlyCents(5000, 'month', 2)).toBe(2500);
     expect(computeMonthlyCents(5000, null, 1)).toBe(0);
+    expect(computeMonthlyCents(5000, 'month', 0)).toBe(0);
+    expect(computeMonthlyCents(100, 'day', 1)).toBe(3042);
     expect(formatCents(145000)).toBe('$1,450.00');
+    expect(parseDollarsToCents(12.34)).toBe(1234);
+    expect(() => parseDollarsToCents('not-a-number')).toThrow('Enter a valid dollar amount.');
+  });
+
+  it('handles undo failure toast, optional paidDate, amountCents update, and null household', async () => {
+    mockApiClient.post.mockResolvedValueOnce(mockPayment);
+    mockApiClient.delete.mockRejectedValueOnce(new Error('undo fail'));
+    await service.markBillPaid(overdueBill);
+    const undoCb = mockSnackbar.showUndo.mock.calls[0]?.[1] as () => void;
+    undoCb();
+    await vi.waitFor(() => {
+      expect(mockSnackbar.show).toHaveBeenCalledWith('Failed to undo bill payment.');
+    });
+
+    mockApiClient.post.mockResolvedValueOnce(mockPayment);
+    await service.recordCustomPayment(billId1, '25.00');
+    expect(mockApiClient.post).toHaveBeenCalledWith(
+      `/api/bills/${billId1}/pay`,
+      { amountPaidCents: 2500 },
+      expect.anything(),
+    );
+
+    mockApiClient.request.mockResolvedValueOnce(upcomingBill);
+    await service.updateBill(billId2, { amountCents: 9999 });
+
+    activeHouseholdIdSignal.set(null);
+    await expect(
+      service.createBill({
+        name: 'No HH',
+        amountCents: 1000,
+        category: null,
+        recurrenceUnit: 'month',
+        interval: 1,
+        anchorDate: '2026-11-15',
+        reminderDaysBefore: 0,
+        autopay: false,
+        isSubscription: false,
+      }),
+    ).rejects.toThrow('No active household selected.');
+    mockApiClient.delete.mockResolvedValueOnce(undefined);
+    await service.deleteBill(billId2);
   });
 });

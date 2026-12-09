@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal, provideAppInitializer, inject } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
@@ -15,6 +15,7 @@ import { MatInputHarness } from '@angular/material/input/testing';
 import { MatMenuHarness } from '@angular/material/menu/testing';
 import { BillsComponent } from './bills.component';
 import { BillsService } from './services/bills.service';
+import { SnackbarService } from '../../core/feedback/snackbar.service';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
 import type { Bill } from '@hestia/shared';
 
@@ -118,6 +119,10 @@ describe('BillsComponent', () => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),
         { provide: BillsService, useValue: mockBillsService },
+        {
+          provide: SnackbarService,
+          useValue: { show: vi.fn(), showUndo: vi.fn(), dismiss: vi.fn(), clearQueue: vi.fn() },
+        },
       ],
     }).compileComponents();
 
@@ -196,5 +201,51 @@ describe('BillsComponent', () => {
       MatCardHarness.with({ selector: '.empty-bills-card' }),
     );
     expect(await emptyCard.getText()).toContain('No upcoming bills or subscriptions');
+  });
+
+  it('handles create/edit/delete bill actions, category icons, view details, and error snackbars', async () => {
+    const comp = fixture.componentInstance;
+    expect(comp.getCategoryIcon({ ...overdueBill, category: 'electric' })).toBe('flash_on');
+    expect(comp.getCategoryIcon({ ...overdueBill, category: 'housing' })).toBe('home');
+    expect(comp.getCategoryIcon({ ...overdueBill, category: null })).toBe('receipt_long');
+    expect(comp.formatSubscriptionCycle(overdueBill)).toContain('Next');
+
+    const router = TestBed.inject(Router);
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    comp.onViewDetails(overdueBill);
+    expect(navSpy).toHaveBeenCalledWith(['/bills', overdueBill.id]);
+
+    // Error paths
+    mockBillsService.markBillPaid.mockRejectedValueOnce(new Error('pay fail'));
+    await comp.onMarkPaid(overdueBill);
+
+    mockBillsService.deleteBill.mockRejectedValueOnce(new Error('del fail'));
+    await comp.onDeleteBill(overdueBill);
+
+    mockBillsService.deleteBill.mockResolvedValueOnce(undefined);
+    await comp.onDeleteBill(overdueBill);
+    expect(mockBillsService.deleteBill).toHaveBeenCalledWith(overdueBill.id);
+
+    // Create & Edit dialog flows via MatDialogHarness
+    comp.onCreateBill();
+    const dialogs = await rootLoader.getAllHarnesses(MatDialogHarness);
+    expect(dialogs.length).toBeGreaterThan(0);
+    await dialogs[0]?.close();
+
+    comp.onEditBill(overdueBill);
+    const editDialogs = await rootLoader.getAllHarnesses(MatDialogHarness);
+    expect(editDialogs.length).toBeGreaterThan(0);
+    await editDialogs[0]?.close();
+
+    // Loading & error states
+    const hostEl = fixture.nativeElement as HTMLElement;
+    isLoadingSignal.set(true);
+    fixture.detectChanges();
+    expect(hostEl.querySelector('.skeleton-list')).toBeTruthy();
+
+    isLoadingSignal.set(false);
+    isErrorSignal.set(true);
+    fixture.detectChanges();
+    expect(hostEl.textContent).toContain('Unable to load bills');
   });
 });

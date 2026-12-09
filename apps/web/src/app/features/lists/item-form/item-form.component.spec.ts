@@ -329,6 +329,22 @@ describe('ItemFormComponent', () => {
           merchantName: null,
         },
       });
+
+      // Cover helper methods & non-userInput chip guards
+      fixture.componentInstance.setOtherStoreName('Aldi');
+      expect(fixture.componentInstance.getOtherStoreName()).toBe('Aldi');
+      fixture.componentInstance.setPriceFromInput('abc');
+      expect(fixture.componentInstance.price()).toBeNull();
+      fixture.componentInstance.setPriceFromInput('4.50');
+      expect(fixture.componentInstance.price()).toBe(4.5);
+      fixture.componentInstance.onSelectStore(null, 'Anywhere', {
+        isUserInput: false,
+        selected: true,
+      } as never);
+      fixture.componentInstance.onSelectOtherStore({
+        isUserInput: false,
+        selected: true,
+      } as never);
     });
   });
 });

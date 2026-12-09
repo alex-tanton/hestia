@@ -114,5 +114,13 @@ describe('SnackbarService', () => {
 
     const nextSnackBar = await rootLoader.getHarness(MatSnackBarHarness);
     expect(await nextSnackBar.getMessage()).toBe('Queued toast 6');
+
+    // When queue is full of action (priority) toasts, non-priority show() is dropped
+    (service as unknown as { queue: unknown[] }).queue.length = 0;
+    for (let i = 1; i <= 20; i++) {
+      service.showUndo('Undo ' + String(i), () => undefined);
+    }
+    service.show('Dropped transient', 0);
+    expect((service as unknown as { queue: unknown[] }).queue.length).toBe(20);
   });
 });

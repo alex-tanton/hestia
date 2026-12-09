@@ -398,5 +398,90 @@ describe('DealsService', () => {
         },
       });
     });
+
+    it('fetches listDetail when uncached and matches deals by merchantId + itemName', async () => {
+      const manualMatchDetail: ShoppingListDetail = {
+        ...mockListDetail,
+        storeGroups: [
+          {
+            merchantId: mockDeal.merchantId,
+            merchantName: mockDeal.merchantName,
+            subtotalCents: 399,
+            unpricedCount: 0,
+            items: [
+              {
+                ...mockListDetail.storeGroups[0]!.items[0]!,
+                source: 'manual',
+                dealExternalId: null,
+                merchantId: mockDeal.merchantId,
+                itemName: mockDeal.name.toUpperCase(),
+              },
+            ],
+          },
+        ],
+      };
+
+      expect(service.isDealOnActiveList(mockDeal, manualMatchDetail)).toBe(true);
+      expect(service.isDealOnActiveList(mockDeal, null)).toBe(false);
+
+      mockApiClient.get.mockResolvedValueOnce(manualMatchDetail);
+      await service.toggleDealOnActiveList(mockDeal);
+      expect(mockApiClient.get).toHaveBeenCalledWith('/api/lists/list-1', expect.anything());
+      expect(mockListsService.deleteItemMutation.mutateAsync).toHaveBeenCalled();
+
+      // Returns early when no active list
+      mockListsService.resolveActiveListId.mockResolvedValueOnce(null);
+      await service.toggleDealOnActiveList(mockDeal);
+
+      // Provides getMerchantsQuery, getHouseholdQuery, and getActiveListQuery
+      mockApiClient.get.mockResolvedValueOnce({
+        merchants: [],
+        stale: false,
+        refreshing: false,
+        asOf: null,
+      });
+      await service.getMerchantsQuery().refetch();
+
+      mockApiClient.get.mockResolvedValueOnce({
+        id: 'hh-1',
+        name: 'Home',
+        postalCode: 'M5V2T6',
+        country: 'CA',
+        createdBy: 'u1',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      });
+      await service.getHouseholdQuery().refetch();
+      service.getActiveListQuery();
+
+      // Fallback when listDetail fetch fails
+      queryClient.clear();
+      mockApiClient.get.mockRejectedValueOnce(new Error('list fetch fail'));
+      mockListsService.addItemMutation.mutateAsync.mockResolvedValueOnce(manualMatchDetail);
+      await service.toggleDealOnActiveList(mockDeal);
+      expect(mockListsService.addItemMutation.mutateAsync).toHaveBeenCalled();
+
+      // Null household early return
+      activeHouseholdIdSignal.set(null);
+      await service.toggleDealOnActiveList(mockDeal);
+      await service.getFlyersQuery('all').refetch();
+      await service
+        .getFlyerItemsQuery(signal('f1'), signal('All'), signal('relevance'), signal(1))
+        .refetch();
+      await service
+        .getDealSearchQuery(
+          signal(''),
+          signal('all'),
+          signal('All'),
+          signal('relevance'),
+          signal(undefined),
+          signal(undefined),
+          signal(1),
+        )
+        .refetch();
+      await service.getMerchantsQuery().refetch();
+      await service.getHouseholdQuery().refetch();
+      activeHouseholdIdSignal.set('hh-1');
+    });
   });
 });

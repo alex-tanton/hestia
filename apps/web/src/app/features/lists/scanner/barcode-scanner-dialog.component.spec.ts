@@ -364,4 +364,62 @@ describe('BarcodeScannerDialogComponent', () => {
       'Camera access blocked: Camera permissions are denied.',
     );
   });
+
+  it('handles unavailable camera error, name-based checkoff match, manual mode cancel, and scanNext', async () => {
+    navigator.mediaDevices.getUserMedia = vi.fn().mockRejectedValue(new Error('No device'));
+    await component.initCamera();
+    expect(component.cameraError()).toBe('unavailable');
+
+    component.enableManualMode();
+    expect(component.isManualMode()).toBe(true);
+    component.disableManualMode();
+    expect(component.isManualMode()).toBe(false);
+
+    // Checkoff mode matching by productName when barcode is not on item
+    component.onScanModeChange('checkoff');
+    mockApi.get.mockResolvedValueOnce({
+      barcode: '000000000000',
+      productName: 'Organic Whole Milk',
+      brands: null,
+      quantity: null,
+      imageUrl: null,
+    });
+    await component.lookupBarcode('000000000000');
+    expect(component.matchedItem()).toEqual(mockItem1);
+
+    // 404 in checkoff mode falls back to findMatchingListItem(barcode)
+    component.scanNext();
+    mockApi.get.mockRejectedValueOnce(new Error('404'));
+    await component.lookupBarcode('012345678905');
+    expect(component.matchedItem()).toEqual(mockItem1);
+
+    // Empty manual/missed guards, torch, and close
+    component.manualCode.set('   ');
+    await component.submitManualCode();
+    component.missedProductName.set('   ');
+    component.confirmMissedProduct();
+    component.onManualCodeInput({ target: { value: '123' } } as unknown as Event);
+    expect(component.manualCode()).toBe('123');
+    component.onMissedNameInput({ target: { value: 'Juice' } } as unknown as Event);
+    expect(component.missedProductName()).toBe('Juice');
+    component.toggleTorch();
+    component.close();
+    expect(mockDialogRef.close).toHaveBeenCalled();
+
+    // Active stream torch toggle + stopCamera + decoding loop
+    navigator.mediaDevices.getUserMedia = vi.fn().mockResolvedValue(mediaStreamHandle.stream);
+    mockDetector.detect.mockResolvedValueOnce('012345678905');
+    await component.initCamera();
+    component.videoRef = {
+      nativeElement: { srcObject: null, play: vi.fn().mockResolvedValue(undefined) },
+    } as unknown as NonNullable<typeof component.videoRef>;
+    await new Promise((resolve) => setTimeout(resolve, 230));
+    component.toggleTorch();
+    component.stopCamera();
+
+    // Direct checkoff match in handleBarcodeScanned
+    component.onScanModeChange('checkoff');
+    await component.handleBarcodeScanned('012345678905');
+    expect(component.matchedItem()).toEqual(mockItem1);
+  });
 });

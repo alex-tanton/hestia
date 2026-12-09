@@ -877,4 +877,254 @@ describe('ListsComponent', () => {
       expect(mockListsService.toggleItemBought).toHaveBeenCalledWith('list-1', matchedListItem);
     });
   });
+
+  describe('List lifecycle, mobile item form & item result handlers', () => {
+    it('clears bought items, archives/unarchives list, and deletes list on confirmation', () => {
+      const detail: ShoppingListDetail = {
+        id: 'list-1',
+        householdId: 'hh-1',
+        name: 'Weekly',
+        archivedAt: null,
+        createdBy: 'user-1',
+        createdAt: '2026-11-26T00:00:00Z',
+        updatedAt: '2026-11-26T00:00:00Z',
+        itemCount: 2,
+        outstandingCount: 1,
+        storeGroups: [],
+        bought: [
+          {
+            id: 'b-1',
+            listId: 'list-1',
+            itemName: 'Eggs',
+            normalizedName: 'eggs',
+            quantity: 1,
+            quantityNote: null,
+            status: 'bought',
+            barcode: null,
+            addedBy: 'u1',
+            source: 'manual',
+            merchantId: null,
+            merchantName: null,
+            dealExternalId: null,
+            salePriceCents: null,
+            regularPriceCents: null,
+            dealValidTo: null,
+            priceUnit: 'each',
+            conditionalPrice: false,
+            priceCents: null,
+            originalSalePriceCents: null,
+            repricedAt: null,
+            contributingRecipeIds: [],
+            createdAt: '2026-11-26T00:00:00Z',
+          },
+        ],
+      };
+      mockListsService.activeListQuery.data.set(detail);
+      fixture.detectChanges();
+
+      mockDialog.open.mockReturnValue({
+        afterClosed: () => ({
+          subscribe: (cb: (res: unknown) => void) => {
+            cb(true);
+          },
+        }),
+      });
+
+      component.onClearBought();
+      expect(mockListsService.clearBoughtItems).toHaveBeenCalledWith('list-1');
+
+      component.onArchiveList();
+      expect(mockListsService.archiveList).toHaveBeenCalledWith('list-1');
+      const archiveUndo = mockSnackbar.showUndo.mock.calls.at(-1)?.[1] as (() => void) | undefined;
+      archiveUndo?.();
+      expect(mockListsService.unarchiveList).toHaveBeenCalledWith('list-1');
+
+      component.onDeleteList();
+      expect(mockListsService.deleteList).toHaveBeenCalledWith('list-1');
+    });
+
+    it('opens ItemFormComponent in MatBottomSheet on mobile and handles create/update results', async () => {
+      mockBreakpointObserver.setMatches('mobile');
+      fixture.detectChanges();
+
+      mockBottomSheet.open.mockReturnValue({
+        afterDismissed: () => ({
+          subscribe: (cb: (res: unknown) => void) => {
+            cb({ action: 'create', data: { source: 'manual', itemName: 'Tea' } });
+          },
+        }),
+      });
+
+      component.onAddItem();
+      expect(mockBottomSheet.open).toHaveBeenCalled();
+      expect(mockListsService.addItem).toHaveBeenCalledWith('list-1', {
+        source: 'manual',
+        itemName: 'Tea',
+      });
+
+      component.handleItemFormResult({
+        action: 'update',
+        itemId: 'item-1',
+        data: { itemName: 'Green Tea' },
+      });
+      expect(mockListsService.updateItem).toHaveBeenCalledWith('list-1', 'item-1', {
+        itemName: 'Green Tea',
+      });
+
+      component.handleItemFormResult(null);
+      component.onOpenScanner();
+      component.onEditItem();
+
+      // List switcher & prompt handlers
+      mockBottomSheet.open.mockReturnValueOnce({
+        afterDismissed: () => ({
+          subscribe: (cb: (res: unknown) => void) => {
+            cb('list-2');
+          },
+        }),
+      });
+      component.onOpenListSwitcher();
+      expect(mockListsService.setActiveList).toHaveBeenCalledWith('list-2');
+
+      const promptSpy = vi.spyOn(window, 'prompt').mockReturnValue('Costco');
+      mockBottomSheet.open.mockReturnValueOnce({
+        afterDismissed: () => ({
+          subscribe: (cb: (res: unknown) => void) => {
+            cb({ action: 'create' });
+          },
+        }),
+      });
+      component.onOpenListSwitcher();
+      expect(mockListsService.createList).toHaveBeenCalledWith('Costco');
+
+      mockListsService.activeListQuery.data.set({
+        id: 'list-1',
+        householdId: 'hh-1',
+        name: 'Weekly',
+        archivedAt: null,
+        createdBy: 'u1',
+        createdAt: '2026-11-26T00:00:00Z',
+        updatedAt: '2026-11-26T00:00:00Z',
+        itemCount: 0,
+        outstandingCount: 0,
+        bought: [],
+        storeGroups: [],
+      });
+      promptSpy.mockReturnValueOnce('Renamed Weekly');
+      component.onRenameList();
+      expect(mockListsService.renameList).toHaveBeenCalledWith('list-1', 'Renamed Weekly');
+      promptSpy.mockRestore();
+
+      component.onSelectList('list-3');
+      expect(mockListsService.setActiveList).toHaveBeenCalledWith('list-3');
+      component.onRestoreList('list-arch');
+      expect(mockListsService.unarchiveList).toHaveBeenCalledWith('list-arch');
+
+      // Null/empty prompt guards
+      const promptSpy2 = vi.spyOn(window, 'prompt').mockReturnValue(null);
+      component.onCreateList();
+      component.onRenameList();
+      promptSpy2.mockRestore();
+
+      // Archived lists menu & null listId/detail guards
+      mockListsService.archivedListsQuery.data.set([
+        {
+          id: 'list-arch',
+          householdId: 'hh-1',
+          name: 'Old List',
+          archivedAt: '2026-11-20T00:00:00Z',
+          createdBy: 'u1',
+          createdAt: '2026-11-01T00:00:00Z',
+          updatedAt: '2026-11-01T00:00:00Z',
+          itemCount: 0,
+          outstandingCount: 0,
+        },
+      ]);
+      mockBreakpointObserver.setMatches('desktop');
+      fixture.detectChanges();
+      const listMenu = await rootLoader.getHarness(
+        MatMenuHarness.with({ selector: 'button[aria-label="Switch active shopping list"]' }),
+      );
+      await listMenu.open();
+      await listMenu.close();
+
+      mockListsService.activeListQuery.data.set(undefined);
+      expect(component.activeListName()).toBeTruthy();
+      mockListsService.activeListId.set(null);
+      expect(component.activeListName()).toBe('Shopping List');
+      component.onArchiveList();
+      component.onDeleteList();
+      component.onClearBought();
+      component.onRenameList();
+      component.openItemForm();
+
+      component.onSelectList('list-2');
+      expect(mockListsService.setActiveList).toHaveBeenCalledWith('list-2');
+      component.onRestoreList('list-arch');
+      expect(mockListsService.unarchiveList).toHaveBeenCalledWith('list-arch');
+
+      mockBottomSheet.open.mockReturnValueOnce({
+        afterDismissed: () => ({
+          subscribe: (cb: (r: unknown) => void) => {
+            cb('list-3');
+          },
+        }),
+      });
+      component.onOpenListSwitcher();
+      expect(mockListsService.setActiveList).toHaveBeenCalledWith('list-3');
+
+      const promptCreate = vi.spyOn(window, 'prompt').mockReturnValueOnce('Camp List');
+      mockBottomSheet.open.mockReturnValueOnce({
+        afterDismissed: () => ({
+          subscribe: (cb: (r: unknown) => void) => {
+            cb({ action: 'create' });
+          },
+        }),
+      });
+      component.onOpenListSwitcher();
+      expect(mockListsService.createList).toHaveBeenCalledWith('Camp List');
+      promptCreate.mockRestore();
+
+      mockBottomSheet.open.mockReturnValueOnce({
+        afterDismissed: () => ({
+          subscribe: (cb: (r: unknown) => void) => {
+            cb(undefined);
+          },
+        }),
+      });
+      component.onOpenListSwitcher();
+
+      // sortedStoreGroups pinning merchantId: null last and sorting alphabetically
+      mockListsService.activeListQuery.data.set({
+        id: 'list-1',
+        householdId: 'hh-1',
+        name: 'Groceries',
+        archivedAt: null,
+        createdBy: 'u1',
+        createdAt: '2026-11-01T00:00:00Z',
+        updatedAt: '2026-11-01T00:00:00Z',
+        itemCount: 0,
+        outstandingCount: 0,
+        bought: [],
+        storeGroups: [
+          { merchantId: null, merchantName: null, subtotalCents: 0, unpricedCount: 0, items: [] },
+          {
+            merchantId: 'm2',
+            merchantName: 'Zebra',
+            subtotalCents: 0,
+            unpricedCount: 0,
+            items: [],
+          },
+          { merchantId: 'm1', merchantName: 'Aldi', subtotalCents: 0, unpricedCount: 0, items: [] },
+        ],
+      });
+      expect(component.sortedStoreGroups().map((g) => g.merchantName)).toEqual([
+        'Aldi',
+        'Zebra',
+        null,
+      ]);
+
+      fixture.detectChanges();
+    });
+  });
 });

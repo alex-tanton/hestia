@@ -126,4 +126,25 @@ describe('WebPushService', () => {
     });
     expect('householdId' in callArg.body && callArg.body['householdId'] !== undefined).toBe(false);
   });
+
+  it('fetches notification preferences query and handles denied/unsupported push & missing household', async () => {
+    mockApiClient.get.mockResolvedValueOnce({ preferences: [] });
+    const q = service.getNotificationPreferencesQuery();
+    await q.refetch();
+    expect(mockApiClient.get).toHaveBeenCalledWith(
+      '/api/users/me/notification-preferences',
+      expect.anything(),
+      expect.anything(),
+    );
+
+    activeHouseholdIdSignal.set(null);
+    await expect(service.updateNotificationPreference('weekly_meal_nudge', true)).rejects.toThrow(
+      'An active household is required for weekly meal nudge preferences.',
+    );
+
+    expect(service.refreshPermissionStatus()).toBeDefined();
+    Object.defineProperty(Notification, 'permission', { value: 'denied', configurable: true });
+    expect(await service.subscribeToPush('vapid')).toBeNull();
+    expect(service.pushPermissionStatus()).toBe('denied');
+  });
 });

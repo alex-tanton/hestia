@@ -265,5 +265,29 @@ describe('DealsComponent', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const freshnessChip = compiled.querySelector('.freshness-chip');
     expect(freshnessChip?.textContent ?? '').toContain('Refreshing circulars...');
+
+    component.onTabChange(1);
+    expect(navigateSpy).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { tab: 'search' } }),
+    );
+    component.onTabChange(0);
+    expect(navigateSpy).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { tab: 'flyers' } }),
+    );
+
+    mockFlyersData.set({
+      flyers: [],
+      stale: true,
+      refreshing: false,
+      asOf: null,
+    });
+    fixture.detectChanges();
+    expect(component.freshnessLabel()).toBeTruthy();
+
+    mockFlyersData.set(undefined as never);
+    fixture.detectChanges();
+    expect(component.isRefreshing()).toBe(false);
   });
 });

@@ -518,4 +518,62 @@ describe('AuthComponent', () => {
     expect(fixture.componentInstance.step()).toBe('request');
     expect(fixture.componentInstance.email()).toBe('change@example.com');
   });
+
+  it('handles OTP invalid email, OTP send/resend errors, short OTP guard, and authForm helpers', async () => {
+    const fixture = TestBed.createComponent(AuthComponent);
+    const comp = fixture.componentInstance;
+    fixture.detectChanges();
+
+    // authForm helpers
+    comp.authForm.controls.email.setValue('bad-email');
+    comp.authForm.controls.password.setValue('pw');
+    comp.authForm.controls.code.setValue('123');
+    comp.authForm.markAllAsTouched();
+    expect(comp.authForm.controls.email.hasError('email')).toBe(true);
+    expect(comp.authForm.controls.password.hasError('required')).toBe(false);
+
+    // OTP submit with invalid email
+    comp.method.set('otp');
+    comp.email.set('invalid');
+    await comp.submit();
+    expect(comp.isSubmitted()).toBe(true);
+
+    // OTP send error with problem.detail
+    comp.email.set('ok@example.com');
+    mockAuth.signInWithOtp.mockRejectedValueOnce({ problem: { detail: 'Rate limited' } });
+    await comp.submit();
+    expect(comp.errorMessage()).toBe('Rate limited');
+
+    // OTP verify step via submit() and short code guard
+    comp.step.set('verify');
+    comp.code.set('12');
+    await comp.submitOtpVerify('12');
+    expect(mockAuth.verifyOtp).not.toHaveBeenCalled();
+
+    comp.code.set('123456');
+    expect(comp.authForm.valid).toBe(true);
+    await comp.submit();
+    expect(mockAuth.verifyOtp).toHaveBeenCalledWith('ok@example.com', '123456');
+
+    // resendCode while countdown > 0 is no-op, and error when countdown === 0
+    comp.countdown.set(10);
+    mockAuth.signInWithOtp.mockClear();
+    await comp.resendCode();
+    expect(mockAuth.signInWithOtp).not.toHaveBeenCalled();
+
+    comp.countdown.set(0);
+    mockAuth.signInWithOtp.mockRejectedValueOnce({ detail: 'Resend failed' });
+    await comp.resendCode();
+    expect(comp.errorMessage()).toBe('Resend failed');
+
+    // Short code input does not auto-verify, and countdown reaches 0
+    comp.onCodeInput({ target: { value: '123' } } as unknown as Event);
+    expect(comp.code()).toBe('123');
+
+    vi.useFakeTimers();
+    comp.startCountdown();
+    vi.advanceTimersByTime(60_000);
+    expect(comp.countdown()).toBe(0);
+    vi.useRealTimers();
+  });
 });

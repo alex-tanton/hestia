@@ -508,4 +508,55 @@ describe('OnboardingComponent', () => {
     expect(mockHousehold.switchHousehold).toHaveBeenCalledWith('hh-5555', longHouseholdName);
     expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
   });
+
+  it('supports store filtering, toggleStore, onStoreSelectionChange deselect, and householdForm adapter', async () => {
+    const fixture = TestBed.createComponent(OnboardingComponent);
+    const comp = fixture.componentInstance;
+    fixture.detectChanges();
+
+    comp.storeFilterQuery.set('Metro');
+    expect(comp.filteredBanners().some((b) => b.id === 'metro')).toBe(true);
+
+    comp.toggleStore('metro');
+    expect(comp.isStoreSelected('metro')).toBe(true);
+    comp.toggleStore('metro');
+    expect(comp.isStoreSelected('metro')).toBe(false);
+
+    comp.onStoreSelectionChange({ isUserInput: false, selected: true } as never, 'metro');
+    expect(comp.isStoreSelected('metro')).toBe(false);
+
+    comp.onStoreSelectionChange({ isUserInput: true, selected: true } as never, 'metro');
+    expect(comp.isStoreSelected('metro')).toBe(true);
+    comp.onStoreSelectionChange({ isUserInput: true, selected: false } as never, 'metro');
+    expect(comp.isStoreSelected('metro')).toBe(false);
+
+    comp.householdForm.controls.name.setValue('Test Home');
+    comp.householdForm.controls.postalCode.setValue('12345');
+    comp.householdForm.controls.inviteCode.setValue('ABC123');
+    expect(comp.householdForm.controls.name.value).toBe('Test Home');
+    expect(comp.householdForm.controls.postalCode.value).toBe('12345');
+    expect(comp.householdForm.controls.inviteCode.value).toBe('ABC123');
+    expect(comp.householdForm.valid).toBe(true);
+
+    // Step 1 invalid guard, Step 2 skip/error, enterDashboard with null household
+    comp.householdName.set('');
+    await comp.submitStep1(comp.stepper!);
+    expect(mockApi.post).not.toHaveBeenCalled();
+
+    comp.createdHousehold.set({ id: 'hh-1', name: 'Test' });
+    comp.selectedStores.set([]);
+    await comp.submitStep2(comp.stepper!);
+    expect(comp.isStep2Completed()).toBe(true);
+
+    // Unknown store fallback + finishOnboarding with null createdHousehold
+    mockApi.post.mockResolvedValueOnce(undefined);
+    comp.selectedStores.set(['unknown-store-id']);
+    await comp.submitStep2(comp.stepper!);
+    expect(comp.isSubmitting()).toBe(false);
+
+    const navSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    comp.createdHousehold.set(null);
+    await comp.finishOnboarding();
+    expect(navSpy).toHaveBeenCalledWith(['/dashboard']);
+  });
 });
