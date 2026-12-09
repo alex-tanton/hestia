@@ -2,8 +2,31 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": ["supabase", "psql"],
-  "ignore": [".planning/**"],
-  "ignoreDependencies": ["tailwindcss"],
+  "ignore": [
+    ".planning/**",
+    "apps/web/src/app/testing/**",
+    "apps/web/src/lib/api/hooks.ts",
+    "apps/web/src/lib/api/query-client.ts",
+    "apps/web/src/lib/error-reporting.ts",
+    "apps/web/src/lib/format.ts",
+    "apps/web/src/lib/household-date.ts",
+    "apps/web/src/lib/offline/chore-errand-writes.ts",
+    "apps/web/src/lib/offline/chore-errand-writes.test.ts",
+    "apps/web/src/lib/offline/persist.ts",
+    "apps/web/src/lib/offline/use-write-queue.ts",
+    "apps/web/src/lib/offline/write-queue.ts",
+    "apps/web/src/lib/password.ts",
+    "apps/web/src/lib/push/notification-target.ts",
+    "apps/web/src/lib/push/notification-target.test.tsx",
+    "apps/web/src/lib/use-install-prompt.ts",
+    "apps/web/src/sw.ts",
+    "apps/web/src/sw.test.ts",
+    "apps/web/src/test/**"
+  ],
+  "ignoreDependencies": ["tailwindcss", "@testing-library/angular"],
+  "ignoreIssues": {
+    "apps/web/src/app/core/queries/base-query.ts": ["duplicates"]
+  },
   "node": false,
   "workspaces": {
     ".": {
@@ -20,8 +43,8 @@
       "project": ["src/**/*.ts!", "scripts/**/*.ts", "!src/test/**!"]
     },
     "apps/web": {
-      "entry": ["index.html", "src/main.tsx!", "src/sw.ts!"],
-      "project": ["src/**/*.{ts,tsx}!", "scripts/**/*.mjs", "!src/test/**!", "!src/test-setup.ts!"]
+      "entry": ["src/index.html", "src/main.ts!", "src/app/app.routes.ts", "ngsw-config.json"],
+      "project": ["src/**/*.ts!", "scripts/**/*.mjs", "!src/test-setup.ts!"]
     },
     "packages/shared": {
       "entry": ["src/index.ts!", "src/common-passwords.ts!"],

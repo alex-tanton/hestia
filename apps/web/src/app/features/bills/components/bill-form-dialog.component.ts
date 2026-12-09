@@ -294,7 +294,7 @@ function resolveInitialPreset(bill: Bill | null | undefined): RecurrencePreset {
       width: 100%;
     }
 
-    .kind-toggle-group ::ng-deep .mat-button-toggle {
+    .kind-toggle-group mat-button-toggle {
       flex: 1;
     }
 
