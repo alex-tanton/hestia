@@ -55,8 +55,8 @@ Requirements for Milestone v3.1 release. Each maps to roadmap phases.
 ### Verification & Accessibility
 
 - [x] **VERIFY-01**: All Angular components and services pass automated unit test suites with component test harnesses.
-- [ ] **VERIFY-02**: Playwright end-to-end test journeys pass across mobile (<600px) and desktop (>=600px) viewports with zero regressions.
-- [ ] **VERIFY-03**: All screens pass automated WCAG 2.1 AA accessibility audits across light and dark themes.
+- [x] **VERIFY-02**: Playwright end-to-end test journeys pass across mobile (<600px) and desktop (>=600px) viewports with zero regressions.
+- [x] **VERIFY-03**: All screens pass automated WCAG 2.1 AA accessibility audits across light and dark themes.
 
 ---
 
@@ -114,8 +114,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CORE-03 | Phase 27 | Complete |
 | CORE-04 | Phase 27 | Complete |
 | VERIFY-01 | Phase 28 | Complete |
-| VERIFY-02 | Phase 28 | Pending |
-| VERIFY-03 | Phase 28 | Pending |
+| VERIFY-02 | Phase 28 | Complete |
+| VERIFY-03 | Phase 28 | Complete |
 
 **Coverage:**
 - v3.1 requirements: 26 total
