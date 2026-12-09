@@ -1,24 +1,24 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { SEED_PASSWORD } from './env.ts';
 
-/** The top bar's household switcher; its accessible name ends ", switch household". */
+/** The top bar's household switcher button. */
 export function switcher(page: Page): Locator {
-  return page.getByRole('button', { name: /switch household$/ });
+  return page.getByRole('button', { name: /Switch active household|Switch household/i });
 }
 
 /** The dashboard is where every signed-in journey lands. */
 export async function expectDashboard(page: Page, householdName: string): Promise<void> {
-  await expect(page.getByRole('heading', { name: 'This Week', level: 1 })).toBeVisible();
-  await expect(switcher(page)).toHaveText(new RegExp(householdName));
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+  await expect(switcher(page)).toContainText(householdName);
 }
 
 /**
  * Where a signed-in user lands when which household is theirs is not the point: the dashboard, or
- * onboarding's create-or-join step for someone with no membership left.
+ * onboarding for someone with no membership left.
  */
 export async function expectSignedIn(page: Page): Promise<void> {
   await expect(
-    page.getByRole('heading', { name: /^(This Week|Set up your household)$/, level: 1 }),
+    page.getByRole('heading', { name: /^(Dashboard|Welcome to Hestia)$/, level: 1 }),
   ).toBeVisible();
 }
 
@@ -27,71 +27,42 @@ export async function signIn(
   email: string,
   password: string = SEED_PASSWORD,
 ): Promise<void> {
-  await page.goto('/sign-in');
-  await page.getByLabel('Email').fill(email);
+  await page.goto('/auth');
+  await page.getByLabel(/Email/i).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   const submit = page.getByRole('button', { name: 'Sign in' });
   await submit.click();
-  // The screen is replaced on success, so this is what tells a caller the session exists before
-  // it navigates somewhere of its own.
-  await expect(submit).toHaveCount(0);
+  await expect(page).not.toHaveURL(/\/auth/);
 }
 
 export async function openSettings(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Settings' }).first().click();
-  await expect(
-    page.getByRole('heading', { name: /^(Settings|My Households)$/, level: 1 }),
-  ).toBeVisible();
-}
-
-/** Navigates to the pushed Households & Invites settings sub-route. */
-export async function openHouseholdSettings(page: Page): Promise<void> {
-  await openSettings(page);
-  const button = page.getByRole('button', { name: /Households & Invites/ });
-  if (await button.isVisible()) {
-    await button.click();
-    await expect(page.getByRole('heading', { name: 'Households', level: 1 })).toBeVisible();
+  const settingsLink = page.getByRole('link', { name: /settings/i }).first();
+  if (await settingsLink.isVisible()) {
+    await settingsLink.click();
+  } else {
+    await page.goto('/settings');
   }
+  await expect(page.getByRole('heading', { name: 'Household Settings', level: 1 })).toBeVisible();
 }
 
-/** Navigates to the pushed Account settings sub-route. */
-export async function openAccountSettings(page: Page): Promise<void> {
-  await openSettings(page);
-  const button = page.getByRole('button', { name: /^Account/ });
-  if (await button.isVisible()) {
-    await button.click();
-    await expect(page.getByRole('heading', { name: 'Account', level: 1 })).toBeVisible();
-  }
-}
-
-/** Navigates to the pushed Notifications settings sub-route. */
-export async function openNotificationSettings(page: Page): Promise<void> {
-  await openSettings(page);
-  const button = page.getByRole('button', { name: /^Notifications/ });
-  if (await button.isVisible()) {
-    await button.click();
-    await expect(page.getByRole('heading', { name: 'Notifications', level: 1 })).toBeVisible();
-  }
-}
-
-/** Opens the switcher sheet and moves to another household. */
+/** Opens the switcher menu (desktop) or bottom sheet (mobile) and moves to another household. */
 export async function switchHousehold(page: Page, householdName: string): Promise<void> {
   const switchButton = switcher(page);
   if (!(await switchButton.isVisible())) {
-    const back = page.getByRole('link', { name: /Back/ });
-    if (await back.isVisible()) {
-      await back.click();
-    } else {
-      await page.goto('/');
-    }
+    await page.goto('/dashboard');
   }
   await switcher(page).click();
-  const sheet = page.getByRole('dialog', { name: 'Households' });
-  await sheet.getByRole('button', { name: new RegExp(householdName) }).click();
-  await expect(sheet).toBeHidden();
+
+  const overlay = page.locator('.cdk-overlay-pane');
+  await expect(overlay).toBeVisible();
+  const menuTarget = overlay.getByRole('menuitem', { name: new RegExp(householdName, 'i') });
+  const buttonTarget = overlay.getByRole('button', { name: new RegExp(householdName, 'i') });
+  const target = (await menuTarget.count()) > 0 ? menuTarget.first() : buttonTarget.first();
+  await target.click();
+  await expect(overlay).toBeHidden();
 }
 
-/** Picks a member in one of the departure preview's reassignment selects. */
+/** Picks a member in an Angular Material mat-select (or native select) reassignment control. */
 export async function reassign(page: Page, itemName: string, memberName: string): Promise<void> {
   const select = page.getByRole('combobox', { name: itemName });
   const isNative = await select.evaluate((el) => el.tagName.toLowerCase() === 'select');
@@ -102,38 +73,37 @@ export async function reassign(page: Page, itemName: string, memberName: string)
   await select.scrollIntoViewIfNeeded();
   await select.click();
   const option = page
-    .getByRole('listbox', { name: itemName })
+    .locator('.cdk-overlay-pane')
     .getByRole('option', { name: memberName })
-    .or(page.getByRole('option', { name: memberName }))
-    .last();
-  await option.click({ timeout: 2000 }).catch(() => undefined);
-  await select
-    .evaluate((el: HTMLElement, name: string) => {
-      const options = Array.from(el.querySelectorAll('md-select-option, option'));
-      const target = options.find((opt) => opt.textContent.trim().includes(name)) as
-        (HTMLElement & { value?: string; selected?: boolean }) | undefined;
-      if (target && typeof target.value === 'string' && 'value' in el) {
-        (el as unknown as { value: string }).value = target.value;
-        if ('selected' in target) target.selected = true;
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-    }, memberName)
-    .catch(() => undefined);
+    .first();
+  await expect(option).toBeVisible();
+  await option.click();
 }
 
-/** Opens a list from the Lists index by name. */
+/** Opens a list from /lists using the Angular Material list switcher menu/sheet. */
 export async function openList(page: Page, listName: string): Promise<void> {
   await page.goto('/lists');
-  await page.getByRole('link', { name: new RegExp(`^${listName}`) }).click();
-  await expect(page.getByRole('heading', { name: listName, level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Shopping Lists', level: 1 })).toBeVisible();
+  const listSwitcher = page.getByRole('button', { name: /Switch active shopping list/i });
+  await expect(listSwitcher).toBeVisible();
+  const currentTitle = await listSwitcher.textContent();
+  if (currentTitle?.includes(listName)) {
+    return;
+  }
+  await listSwitcher.click();
+  const overlay = page.locator('.cdk-overlay-pane');
+  await expect(overlay).toBeVisible();
+  const option = overlay
+    .getByRole('menuitem', { name: new RegExp(listName, 'i') })
+    .or(overlay.getByRole('button', { name: new RegExp(listName, 'i') }))
+    .first();
+  await option.click();
+  await expect(listSwitcher).toContainText(listName);
 }
 
 /**
  * Waits for the service worker to finish installing and activating, so a caller about to go
- * offline knows the precache is actually there to serve a reload. First activation needs no user
- * prompt — only an update to an already-controlling worker does — so this resolves on the very
- * first visit.
+ * offline knows the precache is actually there to serve a reload.
  */
 export async function waitForServiceWorker(page: Page): Promise<void> {
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));

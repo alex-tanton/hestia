@@ -5,16 +5,16 @@ milestone_name: Strict Angular Material 3 UI (Phases 22-28)
 current_phase: 28
 current_phase_name: Verification, Test Hardening & CI Ratchets
 status: executing
-stopped_at: Completed 28-05-PLAN.md
-last_updated: "2026-12-08T16:42:31.510Z"
+stopped_at: Completed 28-06-PLAN.md
+last_updated: "2026-12-09T19:26:45.437Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 28 execution started
-state_head: 50953028068478f5a84d8c08b1296e801bce7d91
+state_head: 907b60734d71981b4207728f201d9fe530c1caa7
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 29
-  completed_plans: 26
+  completed_plans: 27
   percent: 71
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 28 (Verification, Test Hardening & CI Ratchets) — EXECUTING
-Plan: 6 of 8
+Plan: 7 of 8
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 28 execution started
 
@@ -109,6 +109,7 @@ Last activity: 2026-12-08 — Phase 28 execution started
 | Phase 28 P03 | 11 min | 2 tasks | 8 files |
 | Phase 28 P28-04 | 6 min | 2 tasks | 9 files |
 | Phase 28 P28-05 | 13 min | 2 tasks | 7 files |
+| Phase 28 P28-06 | 150m | 3 tasks | 54 files |
 
 ## Accumulated Context
 
@@ -223,6 +224,7 @@ Last activity: 2026-12-08 — Phase 28 execution started
 - [Phase 28]: Use MatFormFieldHarness floatingLabelText + getControl(MatInputHarness) and explicit TestHostComponent selectors to avoid dom-selector errors and NG0912 collisions.
 - [Phase 28]: Test DealModalService against real MatBottomSheet and MatDialog overlays using documentRootLoader(fixture) and createMockBreakpointObserver().
 - [Phase 28]: Select MatOptionHarness via documentRootLoader.getAllHarnesses(MatOptionHarness) instead of MatOptionHarness.with() to avoid dom-selector empty-selector errors in jsdom 30.
+- [Phase 28]: Closed @hestia/web 85/80/80/85 unit coverage, reconciled 26-row knip baseline, hardened check-build.mjs M3 ratchets, and passed all 9 monorepo CI gates
 
 ### Pending Todos
 
@@ -246,8 +248,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T16:42:30.995Z
-Stopped at: Completed 28-05-PLAN.md
+Last session: 2026-12-09T19:26:44.623Z
+Stopped at: Completed 28-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
