@@ -4,17 +4,17 @@ milestone: v3.1
 milestone_name: Strict Angular Material 3 UI (Phases 22-28)
 current_phase: 28
 current_phase_name: Verification, Test Hardening & CI Ratchets
-status: executing
-stopped_at: Completed 28-07-PLAN.md
-last_updated: "2026-12-09T19:40:19.982Z"
+status: verifying
+stopped_at: Completed 28-08-PLAN.md
+last_updated: "2026-12-23T02:15:03.331Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 28 execution started
-state_head: 5048ddb7bc07b2d6ca375e1c46777ab9d2e009a7
+state_head: 36fbe742cba97e581dbb134a9670da596c7183b7
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 29
-  completed_plans: 28
+  completed_plans: 29
   percent: 71
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 Phase: 28 (Verification, Test Hardening & CI Ratchets) — EXECUTING
 Plan: 8 of 8
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-08 — Phase 28 execution started
 
 ## Performance Metrics
@@ -111,6 +111,7 @@ Last activity: 2026-12-08 — Phase 28 execution started
 | Phase 28 P28-05 | 13 min | 2 tasks | 7 files |
 | Phase 28 P28-06 | 150m | 3 tasks | 54 files |
 | Phase 28 P28-07 | 11 min | 3 tasks | 10 files |
+| Phase 28 P08 | 75 min | 3 tasks | 51 files |
 
 ## Accumulated Context
 
@@ -227,6 +228,7 @@ Last activity: 2026-12-08 — Phase 28 execution started
 - [Phase 28]: Select MatOptionHarness via documentRootLoader.getAllHarnesses(MatOptionHarness) instead of MatOptionHarness.with() to avoid dom-selector empty-selector errors in jsdom 30.
 - [Phase 28]: Closed @hestia/web 85/80/80/85 unit coverage, reconciled 26-row knip baseline, hardened check-build.mjs M3 ratchets, and passed all 9 monorepo CI gates
 - [Phase 28]: Replaced 23 legacy React E2E specs with 7 Angular M3 journey specs (01-07), zero-exclusion axe-core overlay scoping, and desktop/mobile Playwright projects
+- [Phase 28]: 4-way WCAG 2.1 AA matrix (08) and full 29-test Playwright E2E + 10-gate CI suite passed with zero axe-core rule exclusions
 
 ### Pending Todos
 
@@ -250,8 +252,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-09T19:40:19.172Z
-Stopped at: Completed 28-07-PLAN.md
+Last session: 2026-12-23T02:15:03.115Z
+Stopped at: Completed 28-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
