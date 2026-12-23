@@ -19,7 +19,7 @@
     "@angular/core": "^19.2.0",
     "@angular/material": "^19.2.0",
     "@angular/platform-browser": "^19.2.0",
-    "@angular/router": "^19.2.0",
+    "@angular/router": "^20.3.33",
     "@angular/service-worker": "^19.2.0",
     "@hestia/matching": "workspace:*",
     "@hestia/recurrence": "workspace:*",
