@@ -11,6 +11,7 @@ Hestia is a self-hosted household-management PWA (grocery deals, shopping lists,
 - **v2.0 — Hestia Domain Migration and Rebrand (2026-11-02):** 5 phases, 23 plans, 21 requirements. Custom domain `hestia.aberrance.app` via Cloudflare Tunnel, full Hestia rebrand, GoTrue magic link authentication, RFC 8292 Web Push VAPID, edge caching & WAF rate limits, documentation modularization in `docs/`.
 - **v2.1 — Grocery & Deals Intelligence (2026-11-10):** 5 phases, 13 plans, 16 requirements. Flipp & Open Food Facts CDN delivery, derived original prices & discount badges, fast background deal ingestion, camera/manual barcode scanning for grocery list adding and checkout check-off, flexible meal planning with standalone custom items, and comprehensive unit, integration, and Playwright E2E test hardening with WCAG 2.1 AA accessibility audits.
 - **v3.0 — Material Design 3 Overhaul (2026-11-20):** 5 phases, 31 plans, 32 requirements. Completely overhauled frontend across all screens using Google Material Design 3 for Web (`@material/web@2.5.0`), static Warm Terracotta tonal CSS tokens, inline SVG Material Symbols Rounded registry, responsive window size classes (`NavigationBar` <600px, `NavigationRail` >=600px), single-h1 hierarchy in Top App Bar, persistent Undo snackbar queue, modal bottom sheets, pure semantic CSS replacing Tailwind CSS v4, Radix UI, and Lucide icons, with passing Vitest unit/DOM suites (881 tests), 24 Playwright E2E journeys (56 test cases), and light/dark WCAG 2.1 AA audits.
+- **v3.1 — Strict Angular Material 3 UI (2026-12-23):** 7 phases (22–28), 29 plans, 27 requirements. Rebuilt `apps/web` on Angular 19+ standalone architecture and official `@angular/material` M3 with Warm Terracotta Sass theming, zero bespoke `.css` files, inline SVG `MatIconRegistry`, TanStack Angular Query + `idb-keyval`, live Dashboard queries/mutations, full E2E Playwright overhaul (29/29 desktop/mobile tests) with 4-way zero-exclusion WCAG 2.1 AA matrix, and 58/58 unit/harness test files (377/377 tests).
 
 ## Current Milestone: v3.1 Strict Angular Material 3 UI
 
@@ -108,16 +109,18 @@ The application is securely reachable at `https://hestia.aberrance.app` with zer
 
 ### Validated (v3.1)
 
-- ✓ **FND-01**: Angular 19+ standalone PWA app shell (<200 KB gzipped) with `@angular/material` and Service Worker — Phase 22
-- ✓ **FND-02**: Warm Terracotta M3 Sass tonal palettes with light/dark `--mat-sys-*` tokens, component shape overrides, and Signal `ThemeService` — Phase 22
-- ✓ **FND-03**: In-memory Material Symbols Rounded SVG registry via `MatIconRegistry` with 48 icons and typed `IconName` — Phase 22
-- ✓ **FND-04**: TanStack Angular Query with IndexedDB cache persistence (`idb-keyval`), 5m staleTime, and online reconnect sync — Phase 22
+- ✓ **FND-01..04**: Angular 19+ standalone PWA (<350 KB gzipped), Warm Terracotta M3 Sass theming with zero `.css` files, inline SVG Material Symbols Rounded (`MatIconRegistry`), and TanStack Angular Query + `idb-keyval` — Phase 22
+- ✓ **NAV-01..04**: Adaptive NavigationBar/NavigationRail via `BreakpointObserver`, single-`<h1>` Top App Bar + household switcher, FIFO `MatSnackBar` Undo queue, and offline status pill/sheet — Phase 23
+- ✓ **AUTH-01..03**: Password sign-in/up, magic-link OTP verification, and isolated 3-step onboarding stepper — Phase 24
+- ✓ **DASH-01..02**: Live responsive 2x2 Dashboard wired to household services + quick-action primary FAB — Phase 24 (wired live at v3.1 closeout)
+- ✓ **LIST-01..04**: Store-grouped shopping lists, optimistic check-off + Undo, responsive Add/Edit modal, and full-screen Barcode Scanner HUD + Open Food Facts proxy — Phase 25
+- ✓ **DEAL-01..03**: Weekly flyers catalog & drill-down, debounced deal search & filter chips, discount badges, and one-tap list addition — Phase 26
+- ✓ **CORE-01..04**: 7-day meal planner & recipes, bills & recurrence, chores & rotation drag-drop, and household settings with Web Push & invites — Phase 27
+- ✓ **VERIFY-01..03**: 58/58 unit/harness test files (377/377 tests), 8 Angular M3 Playwright E2E specs (29/29 tests), and 4-way WCAG 2.1 AA accessibility matrix — Phase 28
 
 ### Active
 
-- Rebuild `apps/web` with Angular 19+ and `@angular/material` Material Design 3.
-- Standardize on official Angular Material components, tokens, and CDK layouts with zero bespoke CSS or ad-hoc HTML layout wrappers.
-- Port data layers, Supabase authentication, and API clients to Angular services.
+- Define next milestone goals via `/gsd-new-milestone`.
 - Deliver full feature parity across all screens (Dashboard, Lists, Deals, Meals, Bills, Chores, Settings) with automated unit and Playwright E2E verification.
 
 ### Out of Scope

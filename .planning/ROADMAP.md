@@ -6,7 +6,7 @@
 - ✅ **[v2.0 Hestia — Domain Migration and Rebrand](milestones/v2.0-ROADMAP.md)** — Phases 7-11 (shipped 2026-11-02)
 - ✅ **[v2.1 Grocery & Deals Intelligence](milestones/v2.1-ROADMAP.md)** — Phases 12-16 (shipped 2026-11-10)
 - ✅ **[v3.0 Material Design 3 Overhaul](milestones/v3.0-ROADMAP.md)** — Phases 17-21 (shipped 2026-11-20)
-- 🟡 **v3.1 Strict Angular Material 3 UI** — Phases 22-28 (in planning)
+- ✅ **[v3.1 Strict Angular Material 3 UI](milestones/v3.1-ROADMAP.md)** — Phases 22-28 (shipped 2026-12-23)
 
 ## Phases
 
@@ -166,8 +166,8 @@ Plans:
 
 Plans:
 - [x] 23-01-PLAN.md — Core Services, Auth Guard & Adaptive Shell Tracer Slice (`NAV-03`, `NAV-04`)
-- [ ] 23-02-PLAN.md — Adaptive Shell, Top Bar, Navigation & Household Switcher (`NAV-01`, `NAV-02`)
-- [ ] 23-03-PLAN.md — Offline Banner, Full Navigation Integration & Shell Verification (`NAV-04`)
+- [x] 23-02-PLAN.md — Adaptive Shell, Top Bar, Navigation & Household Switcher (`NAV-01`, `NAV-02`)
+- [x] 23-03-PLAN.md — Offline Banner, Full Navigation Integration & Shell Verification (`NAV-04`)
 
 **UI hint**: yes
 

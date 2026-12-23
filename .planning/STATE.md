@@ -11,10 +11,10 @@ last_activity_desc: Phase 28 complete
 state_head: 6c4fcc02f01f37eaece9cbe82b3f1861887ef77c
 progress:
   total_phases: 7
-  completed_phases: 5
+  completed_phases: 7
   total_plans: 29
   completed_plans: 29
-  percent: 71
+  percent: 100
 ---
 
 # Project State
@@ -258,4 +258,4 @@ Resume file: None
 
 ## Operator Next Steps
 
-- Proceed to Phase 27 (Meals, Bills, Chores & Household Settings) with /gsd-plan-phase 27
+- Milestone v3.1 blocker (`DASH-01`) fixed and orphaned artifacts removed; ready to close milestone v3.1 and open PR into `main`.
