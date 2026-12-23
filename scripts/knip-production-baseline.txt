@@ -1,4 +1,3 @@
-dependencies	apps/web/package.json	@angular/compiler
 dependencies	apps/web/package.json	@hestia/matching
 dependencies	apps/web/package.json	@hestia/recurrence
 dependencies	apps/web/package.json	@undecaf/barcode-detector-polyfill
@@ -66,4 +65,4 @@ types	packages/shared/src/api/recipes.ts	ParsedIngredient
 types	packages/shared/src/api/recipes.ts	ReadinessBucket
 types	packages/shared/src/api/users.ts	ChangeEmailRequest
 types	packages/shared/src/api/users.ts	ChangePasswordRequest
-total	68	-
+total	67	-
