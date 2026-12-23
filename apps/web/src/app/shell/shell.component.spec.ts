@@ -2,7 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { expect, vi } from 'vitest';
 import { provideAppInitializer, inject, signal, Component } from '@angular/core';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatIconRegistry } from '@angular/material/icon';
@@ -38,7 +37,6 @@ describe('ShellComponent', () => {
     TestBed.configureTestingModule({
       imports: [ShellComponent],
       providers: [
-        provideNoopAnimations(),
         provideRouter([
           {
             path: '',

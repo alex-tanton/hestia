@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { inject, provideAppInitializer, signal } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
@@ -36,7 +35,6 @@ describe('HouseholdSwitcherSheetComponent', () => {
     TestBed.configureTestingModule({
       imports: [HouseholdSwitcherSheetComponent],
       providers: [
-        provideNoopAnimations(),
         provideRouter([]),
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
