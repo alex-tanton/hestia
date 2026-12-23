@@ -76,7 +76,7 @@ test.describe('Households & Invites', () => {
       if (await joinCard.isVisible()) {
         await joinCard.click();
         await memberPage.getByRole('textbox', { name: /Invite Code/i }).fill(inviteCode);
-        await memberPage.getByRole('button', { name: /Join|Next/i }).click();
+        await memberPage.getByRole('button', { name: /Join Household Group/i }).click();
       }
     } finally {
       await context.close();

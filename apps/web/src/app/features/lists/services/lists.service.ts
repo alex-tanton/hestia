@@ -285,6 +285,11 @@ export class ListsService {
     mutationFn: async ({ listId, item }: { listId: string; item: CreateListItemRequest }) => {
       return this.api.post(`/api/lists/${listId}/items`, item, shoppingListDetailSchema);
     },
+    retry: (failureCount, err) => {
+      const isNetworkError =
+        err instanceof TypeError || (typeof navigator !== 'undefined' && !navigator.onLine);
+      return isNetworkError && failureCount < 3;
+    },
     onSuccess: (updatedDetail, { listId }) => {
       const hhId = this.household.activeHouseholdId();
       if (hhId) {
@@ -511,8 +516,9 @@ export class ListsService {
       }
       return response;
     } catch (err) {
-      const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
-      if (!isOffline && listKey && previousDetail) {
+      const isOfflineOrNetwork =
+        err instanceof TypeError || (typeof navigator !== 'undefined' && !navigator.onLine);
+      if (!isOfflineOrNetwork && listKey && previousDetail) {
         this.queryClient.setQueryData(listKey, previousDetail);
       }
       throw err;
@@ -557,8 +563,9 @@ export class ListsService {
     try {
       return await this.updateItemMutation.mutateAsync({ listId, itemId, body });
     } catch (err) {
-      const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
-      if (!isOffline && listKey && previousDetail) {
+      const isOfflineOrNetwork =
+        err instanceof TypeError || (typeof navigator !== 'undefined' && !navigator.onLine);
+      if (!isOfflineOrNetwork && listKey && previousDetail) {
         this.queryClient.setQueryData(listKey, previousDetail);
       }
       throw err;
@@ -630,8 +637,9 @@ export class ListsService {
     try {
       await this.deleteItemMutation.mutateAsync({ listId, itemId });
     } catch (err) {
-      const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
-      if (!isOffline && listKey && previousDetail) {
+      const isOfflineOrNetwork =
+        err instanceof TypeError || (typeof navigator !== 'undefined' && !navigator.onLine);
+      if (!isOfflineOrNetwork && listKey && previousDetail) {
         this.queryClient.setQueryData(listKey, previousDetail);
       }
       throw err;
