@@ -33,7 +33,7 @@ import type { DealScope, Flyer } from '@hestia/shared';
     <div class="flyers-catalog">
       <!-- Store Scope Filter Chips (D-14) -->
       <div class="scope-controls-row">
-        <mat-chip-set class="scope-chip-set" aria-label="Store scope filter">
+        <mat-chip-listbox class="scope-chip-set" aria-label="Store scope filter">
           <mat-chip-option
             [selected]="scope() === 'favorites'"
             (selectionChange)="onScopeChange('favorites', $event)"
@@ -46,7 +46,7 @@ import type { DealScope, Flyer } from '@hestia/shared';
           >
             All Stores
           </mat-chip-option>
-        </mat-chip-set>
+        </mat-chip-listbox>
       </div>
 
       <!-- Loading State: 3 Skeleton Cards (UI-SPEC) -->

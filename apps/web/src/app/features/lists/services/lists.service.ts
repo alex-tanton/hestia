@@ -61,7 +61,10 @@ export class ListsService {
 
   async resolveActiveListId(householdId: string): Promise<string | null> {
     const persisted = await this.loadPersistedListId(householdId);
-    if (persisted) return persisted;
+    if (persisted) {
+      this._activeListId.set(persisted);
+      return persisted;
+    }
 
     try {
       const lists = await this.api.get(

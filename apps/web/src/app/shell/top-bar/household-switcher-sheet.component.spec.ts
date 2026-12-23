@@ -33,6 +33,8 @@ describe('HouseholdSwitcherSheetComponent', () => {
           useValue: {
             activeHouseholdId: signal('hh-1'),
             activeHouseholdName: signal('Maple House'),
+            memberships: signal([]),
+            selectHousehold: vi.fn(() => Promise.resolve()),
           },
         },
       ],

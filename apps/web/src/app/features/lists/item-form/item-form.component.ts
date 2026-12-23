@@ -230,7 +230,7 @@ export class ItemFormAdapterImpl implements ItemFormAdapter {
         <!-- Field 2: Store Choice Chips (D-14) -->
         <div class="store-chips-section">
           <label class="section-label mat-label-medium">Store</label>
-          <mat-chip-set class="store-chip-set" aria-label="Select store">
+          <mat-chip-listbox class="store-chip-set" aria-label="Select store">
             <mat-chip-option
               [selected]="selectedStoreId() === null && !isOtherStoreSelected()"
               (selectionChange)="onSelectStore(null, 'Anywhere', $event)"
@@ -253,7 +253,7 @@ export class ItemFormAdapterImpl implements ItemFormAdapter {
             >
               + Other store
             </mat-chip-option>
-          </mat-chip-set>
+          </mat-chip-listbox>
 
           @if (isOtherStoreSelected()) {
             <mat-form-field appearance="outline" class="full-width other-store-field">

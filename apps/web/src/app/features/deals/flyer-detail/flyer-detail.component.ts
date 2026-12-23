@@ -79,7 +79,7 @@ export const FLYER_CATEGORIES = [
             }
           </div>
           <div class="banner-details">
-            <h1 class="merchant-display-title">{{ merchantName() }}</h1>
+            <h2 class="merchant-display-title">{{ merchantName() }}</h2>
             <div class="banner-meta-row">
               <span class="validity-pill">{{ validToText() }}</span>
               <span class="deal-count-badge">{{ totalDealsCount() }} deals</span>

@@ -20,5 +20,12 @@ export const authGuard: CanActivateFn = () => {
     return true;
   }
 
+  // Wait for async Supabase session hydration when status is still 'loading'
+  if (!auth.isInitialized()) {
+    return auth
+      .waitUntilInitialized()
+      .then(() => (auth.isAuthenticated() ? true : router.createUrlTree(['/auth'])));
+  }
+
   return router.createUrlTree(['/auth']);
 };

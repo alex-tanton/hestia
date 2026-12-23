@@ -47,6 +47,8 @@ describe('TopBarComponent', () => {
             activeHouseholdName: householdNameSignal,
             activeHouseholdId: signal('h-1'),
             activeHousehold: signal({ id: 'h-1', name: 'Our Family' }),
+            memberships: signal([]),
+            selectHousehold: () => Promise.resolve(),
           },
         },
         provideAppInitializer(() => {

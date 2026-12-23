@@ -82,7 +82,7 @@ const SEARCH_CATEGORIES = [
       <!-- Filter Controls Row (DEAL-02, D-04) -->
       <div class="filter-controls-row">
         <div class="chips-scroll-container">
-          <mat-chip-set class="search-chip-set" aria-label="Deal filters">
+          <mat-chip-listbox [multiple]="true" class="search-chip-set" aria-label="Deal filters">
             <!-- Store Scope Chips -->
             <mat-chip-option
               [selected]="scope() === 'favorites'"
@@ -106,7 +106,7 @@ const SEARCH_CATEGORIES = [
                 {{ cat }}
               </mat-chip-option>
             }
-          </mat-chip-set>
+          </mat-chip-listbox>
         </div>
 
         <!-- Tune Button with Active Filters Badge (D-04) -->

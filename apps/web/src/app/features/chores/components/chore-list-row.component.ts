@@ -64,7 +64,7 @@ function formatRecurrenceLabel(unit: RecurrenceUnit, interval: number): string {
         <mat-checkbox
           [checked]="item.isCompleted"
           [disabled]="isDisabled() || item.isCompleted"
-          [attr.aria-label]="checkboxAriaLabel()"
+          [aria-label]="checkboxAriaLabel()"
           (change)="onToggled()"
         ></mat-checkbox>
 

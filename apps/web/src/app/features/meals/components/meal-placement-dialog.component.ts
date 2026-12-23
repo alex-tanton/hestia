@@ -87,7 +87,7 @@ export interface RecipeOptionView {
         <mat-tab label="Quick Food">
           <div class="tab-body">
             <div class="suggestions-scroll">
-              <mat-chip-set aria-label="Quick food suggestions" class="suggestions-chip-set">
+              <mat-chip-listbox aria-label="Quick food suggestions" class="suggestions-chip-set">
                 @for (suggestion of suggestions; track suggestion) {
                   <mat-chip-option
                     [selected]="customTitle() === suggestion"
@@ -96,7 +96,7 @@ export interface RecipeOptionView {
                     {{ suggestion }}
                   </mat-chip-option>
                 }
-              </mat-chip-set>
+              </mat-chip-listbox>
             </div>
 
             <mat-form-field appearance="outline" class="full-width">

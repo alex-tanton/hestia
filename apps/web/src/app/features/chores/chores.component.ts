@@ -47,7 +47,7 @@ interface Unsubscribable {
     <div class="chores-view">
       <div class="chores-canvas">
         <header class="chores-header">
-          <h1 class="chores-title">Household Chores</h1>
+          <h2 class="chores-title">Household Chores</h2>
           <button mat-flat-button color="primary" type="button" (click)="openAddChore()">
             <mat-icon svgIcon="add"></mat-icon>
             Add Chore

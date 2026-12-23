@@ -1,6 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { QueryClient } from '@tanstack/angular-query';
+import { profileResponseSchema, type Membership } from '@hestia/shared';
 import { HOUSEHOLD_SCOPE } from '../../../lib/api/keys';
+import { ApiClientService } from '../api/api-client.service';
 
 export const ACTIVE_HOUSEHOLD_STORAGE_KEY = 'hestia-active-household';
 
@@ -12,18 +14,65 @@ export interface ActiveHousehold {
 @Injectable({ providedIn: 'root' })
 export class ActiveHouseholdService {
   private readonly queryClient = inject(QueryClient);
+  private readonly api = inject(ApiClientService, { optional: true });
   private readonly storageKey = ACTIVE_HOUSEHOLD_STORAGE_KEY;
 
   private readonly initial = this.getInitialState();
   private readonly _activeHouseholdId = signal<string | null>(this.initial.id);
   private readonly _activeHouseholdName = signal<string>(this.initial.name);
+  private readonly _memberships = signal<readonly Membership[]>([]);
 
   readonly activeHouseholdId = this._activeHouseholdId.asReadonly();
   readonly activeHouseholdName = this._activeHouseholdName.asReadonly();
+  readonly memberships = this._memberships.asReadonly();
   readonly activeHousehold = computed<ActiveHousehold | null>(() => {
     const id = this.activeHouseholdId();
     return id ? { id, name: this.activeHouseholdName() } : null;
   });
+
+  async hydrateFromServer(): Promise<void> {
+    if (!this.api) return;
+    try {
+      const profile = await this.api.get('/api/users/me', profileResponseSchema);
+      this._memberships.set(profile.memberships);
+
+      const target =
+        (profile.activeHouseholdId
+          ? profile.memberships.find((m) => m.householdId === profile.activeHouseholdId)
+          : undefined) ??
+        profile.memberships[0] ??
+        null;
+
+      if (!target) {
+        if (this._activeHouseholdId() !== null) {
+          this.clearHousehold();
+        }
+        return;
+      }
+
+      const prevId = this._activeHouseholdId();
+      if (prevId !== null && prevId !== target.householdId) {
+        this.queryClient.removeQueries({ queryKey: HOUSEHOLD_SCOPE });
+      }
+
+      this._activeHouseholdId.set(target.householdId);
+      this._activeHouseholdName.set(target.name);
+      this.persist(target.householdId, target.name);
+    } catch {
+      // Safe fallback when offline or unauthenticated
+    }
+  }
+
+  async selectHousehold(id: string, name: string): Promise<void> {
+    this.switchHousehold(id, name);
+    if (this.api) {
+      await this.api.put(
+        '/api/users/me/active-household',
+        { householdId: id },
+        profileResponseSchema,
+      );
+    }
+  }
 
   switchHousehold(id: string, name: string): void;
   switchHousehold(household: ActiveHousehold): void;
@@ -37,7 +86,10 @@ export class ActiveHouseholdService {
 
     this._activeHouseholdId.set(id);
     this._activeHouseholdName.set(name);
+    this.persist(id, name);
+  }
 
+  private persist(id: string, name: string): void {
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(this.storageKey, JSON.stringify({ id, name }));

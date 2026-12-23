@@ -74,6 +74,8 @@ describe('ShellComponent', () => {
             activeHouseholdName: signal('Our Family'),
             activeHouseholdId: signal('h-1'),
             activeHousehold: signal({ id: 'h-1', name: 'Our Family' }),
+            memberships: signal([]),
+            hydrateFromServer: vi.fn(() => Promise.resolve()),
           },
         },
         { provide: MatBottomSheet, useValue: { open: vi.fn() } },

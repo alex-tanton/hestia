@@ -32,9 +32,25 @@ export class AuthService {
   readonly isInitialized = computed(() => this.status() !== 'loading');
 
   private client: AuthClient | null = null;
+  private readonly initWaiters: (() => void)[] = [];
 
   constructor() {
     this.init();
+  }
+
+  waitUntilInitialized(): Promise<void> {
+    if (this.isInitialized()) {
+      return Promise.resolve();
+    }
+    return new Promise<void>((resolve) => {
+      this.initWaiters.push(resolve);
+    });
+  }
+
+  private resolveInitWaiters(): void {
+    while (this.initWaiters.length > 0) {
+      this.initWaiters.shift()?.();
+    }
   }
 
   private init(): void {
@@ -48,6 +64,9 @@ export class AuthService {
 
     this.client.subscribe((next) => {
       this._state.set(next);
+      if (next.status !== 'loading') {
+        this.resolveInitWaiters();
+      }
     });
 
     // D-23: Instant offline session check from local storage without network stall

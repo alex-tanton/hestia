@@ -67,14 +67,14 @@ export interface RecipeCardView {
           }
         </mat-form-field>
 
-        <mat-chip-set aria-label="Recipe filters" class="filter-chips">
+        <mat-chip-listbox aria-label="Recipe filters" class="filter-chips">
           <mat-chip-option [selected]="filterMode() === 'all'" (click)="filterMode.set('all')">
             All
           </mat-chip-option>
           <mat-chip-option [selected]="filterMode() === 'ready'" (click)="filterMode.set('ready')">
             Ready to cook
           </mat-chip-option>
-        </mat-chip-set>
+        </mat-chip-listbox>
       </div>
 
       @if (recipesQuery.isLoading()) {

@@ -1,10 +1,12 @@
 import {
   Component,
   ChangeDetectionStrategy,
+  ElementRef,
   inject,
   signal,
   computed,
   ViewChild,
+  type AfterViewInit,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
@@ -253,7 +255,11 @@ export const POPULAR_BANNERS: StoreBanner[] = [
                   </p>
                 </div>
               } @else {
-                <mat-chip-set class="store-chip-set" aria-label="Favorite store selection">
+                <mat-chip-listbox
+                  [multiple]="true"
+                  class="store-chip-set"
+                  aria-label="Favorite store selection"
+                >
                   @for (banner of filteredBanners(); track banner.id) {
                     <mat-chip-option
                       [selected]="isStoreSelected(banner.id)"
@@ -263,7 +269,7 @@ export const POPULAR_BANNERS: StoreBanner[] = [
                       {{ banner.name }}
                     </mat-chip-option>
                   }
-                </mat-chip-set>
+                </mat-chip-listbox>
               }
 
               <div class="step-nav-actions split-nav-actions">
@@ -616,13 +622,30 @@ export const POPULAR_BANNERS: StoreBanner[] = [
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class OnboardingComponent {
+export class OnboardingComponent implements AfterViewInit {
   readonly title = 'Welcome to Hestia';
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
   private readonly api = inject(ApiClientService);
   private readonly household = inject(ActiveHouseholdService);
   private readonly router = inject(Router);
 
   @ViewChild('stepper') readonly stepper?: MatStepper;
+
+  ngAfterViewInit(): void {
+    const host = this.elementRef.nativeElement as HTMLElement;
+    const stepperEl = host.querySelector('mat-stepper');
+    const headerContainer = host.querySelector('.mat-horizontal-stepper-header-container');
+    if (stepperEl && headerContainer) {
+      stepperEl.setAttribute('role', 'region');
+      stepperEl.setAttribute('aria-label', 'Onboarding steps');
+      stepperEl.removeAttribute('aria-orientation');
+      headerContainer.setAttribute('role', 'tablist');
+      headerContainer.setAttribute('aria-orientation', 'horizontal');
+      headerContainer.querySelectorAll('.mat-stepper-horizontal-line').forEach((line: Element) => {
+        line.setAttribute('role', 'presentation');
+      });
+    }
+  }
 
   readonly popularBanners = POPULAR_BANNERS;
   readonly householdChoice = signal<'create' | 'join'>('create');

@@ -87,9 +87,18 @@ import { OfflineStatusSheetComponent } from './offline-status-sheet.component';
           <mat-icon svgIcon="expand_more" class="expand-icon"></mat-icon>
         </button>
         <mat-menu #householdMenu="matMenu">
-          <button mat-menu-item disabled>
-            <span>No other households</span>
-          </button>
+          @if (otherHouseholds().length === 0) {
+            <button mat-menu-item disabled>
+              <span>No other households</span>
+            </button>
+          } @else {
+            @for (hh of otherHouseholds(); track hh.householdId) {
+              <button mat-menu-item (click)="switchToHousehold(hh.householdId, hh.name)">
+                <mat-icon svgIcon="home"></mat-icon>
+                <span>{{ hh.name }}</span>
+              </button>
+            }
+          }
           <a mat-menu-item routerLink="/settings">
             <mat-icon svgIcon="settings"></mat-icon>
             <span>Manage Household Group</span>
@@ -270,6 +279,16 @@ export class TopBarComponent {
     const custom = this.householdName();
     return custom ?? this.activeHousehold.activeHouseholdName();
   });
+
+  readonly otherHouseholds = computed(() => {
+    const currentId = this.activeHousehold.activeHouseholdId();
+    const list = this.activeHousehold.memberships();
+    return list.filter((m) => m.householdId !== currentId);
+  });
+
+  switchToHousehold(id: string, name: string): void {
+    void this.activeHousehold.selectHousehold(id, name);
+  }
 
   openHouseholdSwitcher(): void {
     if (this.isMobile()) {

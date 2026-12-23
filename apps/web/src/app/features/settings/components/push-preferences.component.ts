@@ -147,7 +147,7 @@ const PREFERENCE_GROUPS: NotificationPreferenceGroup[] = [
         @for (group of groups; track group.domain) {
           <div class="preference-group">
             <h3 class="group-heading">{{ group.domain }}</h3>
-            <mat-list class="preference-list">
+            <mat-list class="preference-list" role="list">
               @for (item of group.items; track item.type) {
                 <div class="preference-row" role="listitem">
                   <div class="preference-info">

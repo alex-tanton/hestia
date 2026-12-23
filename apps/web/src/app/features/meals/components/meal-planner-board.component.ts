@@ -96,7 +96,7 @@ interface Unsubscribable {
         <!-- Mobile Sticky Day-Jump Chips (<840px, D-01) -->
         @if (!isDesktop()) {
           <div class="day-jump-bar">
-            <mat-chip-set aria-label="Jump to day" class="day-jump-chips">
+            <mat-chip-listbox aria-label="Jump to day" class="day-jump-chips">
               @for (day of weekDays(); track day.date) {
                 <mat-chip-option
                   [selected]="selectedDayDate() === day.date"
@@ -105,7 +105,7 @@ interface Unsubscribable {
                   {{ day.shortDayName }}
                 </mat-chip-option>
               }
-            </mat-chip-set>
+            </mat-chip-listbox>
           </div>
         }
 
@@ -346,7 +346,7 @@ interface Unsubscribable {
     .empty-slot-prompt {
       font-size: 14px;
       font-style: italic;
-      opacity: 0.65;
+      color: var(--mat-sys-on-surface-variant, #53433e);
     }
 
     .empty-slot-icon {

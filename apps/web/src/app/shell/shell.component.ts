@@ -21,6 +21,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatRippleModule } from '@angular/material/core';
 import { TopBarComponent } from './top-bar/top-bar.component';
+import { ActiveHouseholdService } from '../core/household/active-household.service';
 import {
   NAV_DESTINATIONS,
   SETTINGS_DESTINATION,
@@ -323,6 +324,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   private readonly scrollDispatcher = inject(ScrollDispatcher);
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly activeHousehold = inject(ActiveHouseholdService, { optional: true });
 
   readonly destinations: readonly NavDestination[] = NAV_DESTINATIONS;
   readonly settingsDestination: NavDestination = SETTINGS_DESTINATION;
@@ -360,6 +362,7 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.updateTitle();
+    void this.activeHousehold?.hydrateFromServer();
 
     this.scrollSub = this.scrollDispatcher.scrolled().subscribe((scrollable) => {
       if (scrollable) {

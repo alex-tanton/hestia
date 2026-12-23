@@ -30,6 +30,7 @@ describe('AuthComponent', () => {
   let mockHousehold: {
     activeHouseholdId: ReturnType<typeof signal<string | null>>;
     switchHousehold: ReturnType<typeof vi.fn>;
+    hydrateFromServer: ReturnType<typeof vi.fn>;
   };
   let router: Router;
   let navigateSpy: ReturnType<typeof vi.spyOn>;
@@ -46,6 +47,7 @@ describe('AuthComponent', () => {
     mockHousehold = {
       activeHouseholdId: signal<string | null>(null),
       switchHousehold: vi.fn(),
+      hydrateFromServer: vi.fn(() => Promise.resolve()),
     };
 
     TestBed.configureTestingModule({

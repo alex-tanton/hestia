@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   type ActivatedRouteSnapshot,
@@ -15,7 +16,7 @@ describe('authGuard', () => {
       providers: [
         {
           provide: AuthService,
-          useValue: { isAuthenticated: () => true },
+          useValue: { isAuthenticated: () => true, isInitialized: () => true },
         },
         {
           provide: Router,
@@ -38,7 +39,7 @@ describe('authGuard', () => {
       providers: [
         {
           provide: AuthService,
-          useValue: { isAuthenticated: () => false },
+          useValue: { isAuthenticated: () => false, isInitialized: () => true },
         },
         {
           provide: Router,
@@ -60,7 +61,11 @@ describe('authGuard', () => {
       providers: [
         {
           provide: AuthService,
-          useValue: { isAuthenticated: () => false, setDevSession: setDevSessionSpy },
+          useValue: {
+            isAuthenticated: () => false,
+            isInitialized: () => true,
+            setDevSession: setDevSessionSpy,
+          },
         },
         {
           provide: Router,
@@ -80,5 +85,37 @@ describe('authGuard', () => {
     } finally {
       window.history.replaceState({}, '', '/');
     }
+  });
+
+  it('waits for isInitialized before resolving when auth state is loading', async () => {
+    const isInitialized = signal(false);
+    const isAuthenticated = signal(false);
+
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: AuthService,
+          useValue: {
+            isInitialized,
+            isAuthenticated,
+            waitUntilInitialized: () => {
+              isAuthenticated.set(true);
+              isInitialized.set(true);
+              return Promise.resolve();
+            },
+          },
+        },
+        {
+          provide: Router,
+          useValue: { createUrlTree: vi.fn() },
+        },
+      ],
+    });
+
+    const result = TestBed.runInInjectionContext(() =>
+      authGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+    );
+
+    await expect(Promise.resolve(result)).resolves.toBe(true);
   });
 });

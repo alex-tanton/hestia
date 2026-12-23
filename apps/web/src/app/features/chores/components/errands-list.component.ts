@@ -80,7 +80,7 @@ import { ChoresService } from '../services/chores.service';
             <div class="errand-row">
               <mat-checkbox
                 [checked]="false"
-                [attr.aria-label]="'Mark errand ' + errand.name + ' as completed'"
+                [aria-label]="'Mark errand ' + errand.name + ' as completed'"
                 (change)="onToggleErrand(errand)"
               ></mat-checkbox>
               <span class="errand-name">{{ errand.name }}</span>
@@ -99,7 +99,7 @@ import { ChoresService } from '../services/chores.service';
             <div class="errand-row errand-done">
               <mat-checkbox
                 [checked]="true"
-                [attr.aria-label]="'Mark errand ' + errand.name + ' as open'"
+                [aria-label]="'Mark errand ' + errand.name + ' as open'"
                 (change)="onToggleErrand(errand)"
               ></mat-checkbox>
               <span class="errand-name text-strikethrough">{{ errand.name }}</span>

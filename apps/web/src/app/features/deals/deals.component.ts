@@ -56,7 +56,7 @@ function formatRelativeTime(asOfDate: string | null | undefined): string {
       <div class="deals-canvas">
         <!-- Top Bar Context Area (D-16, NAV-02) -->
         <header class="deals-header">
-          <h1 class="deals-title">Grocery Deals & Flyers</h1>
+          <h2 class="deals-title">Grocery Deals & Flyers</h2>
           <div class="freshness-chip" [class.refreshing]="isRefreshing()" aria-live="polite">
             <mat-icon
               [svgIcon]="isRefreshing() ? 'sync' : 'schedule'"

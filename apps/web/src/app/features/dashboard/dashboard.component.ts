@@ -162,7 +162,7 @@ interface TeardownLogic {
                       <mat-checkbox
                         [checked]="false"
                         (change)="onCompleteChore(chore)"
-                        [attr.aria-label]="'Mark chore ' + chore.name + ' as complete'"
+                        [aria-label]="'Mark chore ' + chore.name + ' as complete'"
                         class="inline-checkbox"
                       >
                         <span class="checkbox-label-content">
@@ -263,7 +263,7 @@ interface TeardownLogic {
                       <mat-checkbox
                         [checked]="false"
                         (change)="onCheckoffItem(item)"
-                        [attr.aria-label]="'Check off ' + item.name + ' from grocery list'"
+                        [aria-label]="'Check off ' + item.name + ' from grocery list'"
                         class="inline-checkbox"
                       >
                         <span class="checkbox-label-content">

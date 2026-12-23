@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, inject } from '@angular/core';
 import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatListModule } from '@angular/material/list';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,9 +17,20 @@ import { ActiveHouseholdService } from '../../core/household/active-household.se
         <span class="active-name">{{ householdService.activeHouseholdName() }}</span>
       </div>
 
-      <div class="empty-guidance">
-        <p class="mat-body-medium guidance-text">No other households</p>
-      </div>
+      @if (otherHouseholds().length === 0) {
+        <div class="empty-guidance">
+          <p class="mat-body-medium guidance-text">No other households</p>
+        </div>
+      } @else {
+        <mat-action-list>
+          @for (hh of otherHouseholds(); track hh.householdId) {
+            <button mat-list-item (click)="switchToHousehold(hh.householdId, hh.name)">
+              <mat-icon matListItemIcon svgIcon="home"></mat-icon>
+              <span matListItemTitle>{{ hh.name }}</span>
+            </button>
+          }
+        </mat-action-list>
+      }
 
       <div class="sheet-actions">
         <button
@@ -82,6 +93,17 @@ export class HouseholdSwitcherSheetComponent {
   readonly householdService = inject(ActiveHouseholdService);
   private readonly bottomSheetRef = inject(MatBottomSheetRef<HouseholdSwitcherSheetComponent>);
   private readonly router = inject(Router);
+
+  readonly otherHouseholds = computed(() => {
+    const currentId = this.householdService.activeHouseholdId();
+    const list = this.householdService.memberships();
+    return list.filter((m) => m.householdId !== currentId);
+  });
+
+  switchToHousehold(id: string, name: string): void {
+    void this.householdService.selectHousehold(id, name);
+    this.bottomSheetRef.dismiss();
+  }
 
   async navigateToSettings(): Promise<void> {
     this.bottomSheetRef.dismiss();

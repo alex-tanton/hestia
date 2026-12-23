@@ -35,7 +35,7 @@ import type { ListItem } from '@hestia/shared';
         <!-- Item Checkbox (LIST-02, D-09) -->
         <mat-checkbox
           [checked]="item.status === 'bought'"
-          [attr.aria-label]="checkboxAriaLabel()"
+          [aria-label]="checkboxAriaLabel()"
           (change)="onCheckboxToggled()"
         >
         </mat-checkbox>

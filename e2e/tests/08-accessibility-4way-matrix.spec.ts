@@ -126,6 +126,7 @@ test.describe('4-Way WCAG 2.1 AA Accessibility Matrix', () => {
 
         for (const route of AUTHENTICATED_ROUTES) {
           await page.goto(route);
+          await expect(page).not.toHaveURL(/\/auth/);
           await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
           if (theme === 'dark') {
@@ -163,7 +164,10 @@ test.describe('4-Way WCAG 2.1 AA Accessibility Matrix', () => {
     // Desktop MatDialog (Add grocery item on /lists) + Tab focus trap + Escape
     await page.goto('/lists');
     await expect(page.getByRole('heading', { name: 'Shopping Lists', level: 1 })).toBeVisible();
-    await page.getByRole('button', { name: 'Add grocery item' }).click();
+    await expect(
+      page.getByRole('button', { name: /Switch active shopping list/i }),
+    ).not.toContainText('Shopping List');
+    await page.getByRole('button', { name: 'Add grocery item', exact: true }).click();
     const dialogOverlay = page.locator('.cdk-overlay-pane');
     await expect(dialogOverlay.locator('mat-dialog-container')).toBeVisible();
     await expectAccessible(page, 'Desktop MatDialog (Add grocery item)');
@@ -174,7 +178,10 @@ test.describe('4-Way WCAG 2.1 AA Accessibility Matrix', () => {
     // Mobile MatBottomSheet (Add grocery item on /lists) + Tab focus trap + Escape
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/lists');
-    await page.getByRole('button', { name: 'Add grocery item' }).click();
+    await expect(
+      page.getByRole('button', { name: /Switch active shopping list/i }),
+    ).not.toContainText('Shopping List');
+    await page.getByRole('button', { name: 'Add grocery item', exact: true }).click();
     const sheetOverlay = page.locator('.cdk-overlay-pane');
     await expect(sheetOverlay.locator('mat-bottom-sheet-container')).toBeVisible();
     await expectAccessible(page, 'Mobile MatBottomSheet (Add grocery item)');
@@ -184,9 +191,9 @@ test.describe('4-Way WCAG 2.1 AA Accessibility Matrix', () => {
 
     // MatSnackBar Undo toast live region
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.getByRole('button', { name: 'Add grocery item' }).click();
+    await page.getByRole('button', { name: 'Add grocery item', exact: true }).click();
     await dialogOverlay.getByLabel(/Item name|Name/i).fill('A11y Test Apples');
-    await dialogOverlay.getByRole('button', { name: /Save|Add item/i }).click();
+    await dialogOverlay.getByRole('button', { name: /Save|Add Grocery Item|Add item/i }).click();
     const snackbar = page.locator('mat-snack-bar-container');
     await expect(snackbar).toBeVisible();
     await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();

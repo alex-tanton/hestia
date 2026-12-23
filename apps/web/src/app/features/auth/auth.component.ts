@@ -593,6 +593,7 @@ export class AuthComponent implements OnInit, OnDestroy {
     try {
       if (this.mode() === 'signin') {
         await this.auth.signInWithPassword(email, password);
+        await this.household.hydrateFromServer();
       } else {
         await this.auth.signUp({ email, password });
       }
@@ -618,6 +619,7 @@ export class AuthComponent implements OnInit, OnDestroy {
 
     try {
       await this.auth.verifyOtp(this.email().trim(), code);
+      await this.household.hydrateFromServer();
       await this.router.navigate(['/dashboard']);
     } catch {
       this.errorMessage.set(

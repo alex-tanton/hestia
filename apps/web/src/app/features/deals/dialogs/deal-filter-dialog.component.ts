@@ -53,7 +53,7 @@ export interface DealFilterResult {
         <!-- Sort Order (D-04) -->
         <section class="filter-section">
           <label class="section-label">Sort By</label>
-          <mat-chip-set class="filter-chip-set" aria-label="Sort deals by">
+          <mat-chip-listbox class="filter-chip-set" aria-label="Sort deals by">
             <mat-chip-option
               [selected]="selectedSort() === 'relevance'"
               (selectionChange)="onSortChange('relevance', $event)"
@@ -66,13 +66,13 @@ export interface DealFilterResult {
             >
               Price: Low to High
             </mat-chip-option>
-          </mat-chip-set>
+          </mat-chip-listbox>
         </section>
 
         <!-- Store Scope (D-04, D-14) -->
         <section class="filter-section">
           <label class="section-label">Stores</label>
-          <mat-chip-set class="filter-chip-set" aria-label="Filter stores by scope">
+          <mat-chip-listbox class="filter-chip-set" aria-label="Filter stores by scope">
             <mat-chip-option
               [selected]="selectedScope() === 'favorites'"
               (selectionChange)="onScopeChange('favorites', $event)"
@@ -85,7 +85,7 @@ export interface DealFilterResult {
             >
               All Stores
             </mat-chip-option>
-          </mat-chip-set>
+          </mat-chip-listbox>
         </section>
 
         <!-- Price Bounds (D-04) -->
