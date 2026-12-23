@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v3.2
 milestone_name: Angular Upgrade & Live Polish
-current_phase: 29
-current_phase_name: Angular 21 Ecosystem Upgrade & Advisory Elimination
-status: executing
-stopped_at: Phase 28 complete — all phases complete
-last_updated: "2026-12-23T04:54:24.262Z"
-last_activity: 2026-12-22
-last_activity_desc: Milestone v3.2 started
-state_head: ee1e813c8f17671e0e0ccef6222eb4ff605cc947
+current_phase: 30
+current_phase_name: Theme Toggle, Live Nav Badges & Query-Key Cleanup
+status: planning
+stopped_at: Phase 29 complete, ready to plan Phase 30
+last_updated: "2026-12-23T16:18:13.451Z"
+last_activity: 2026-12-23
+last_activity_desc: Phase 29 complete, transitioned to Phase 30
+state_head: c70ea2fde6441411ff5b6805c1348e32c74409bc
 progress:
   total_phases: 3
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 2
-  completed_plans: 0
-  percent: 0
+  completed_plans: 2
+  percent: 33
 ---
 
 # Project State
@@ -25,19 +25,19 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** The application is securely reachable at `https://hestia.aberrance.app` with zero open router ports via Cloudflare Tunnel, features friction-free passwordless magic link authentication, delivers reliable mobile Web Push notifications, operates under the unified Hestia brand, provides intelligent grocery deal discovery with verified barcode scanning and flexible meal planning, and presents a calm, uncluttered Material Design 3 user experience across mobile and desktop.
-**Current focus:** Phase 28 — Verification, Test Hardening & CI Ratchets
+**Current focus:** Phase 29 — Angular 21 Ecosystem Upgrade & Advisory Elimination
 
 ## Current Position
 
-Phase: 29 (Angular 21 Ecosystem Upgrade & Advisory Elimination) — READY TO EXECUTE
-Plan: —
-Status: Ready to execute
-Last activity: 2026-12-22 — Milestone v3.2 started
+Phase: 30 — Theme Toggle, Live Nav Badges & Query-Key Cleanup
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-23 — Phase 29 complete, transitioned to Phase 30
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 58
+- Total plans completed: 60
 - Average duration: ~15 min
 - Total execution time: ~5.0 hrs
 
@@ -56,6 +56,7 @@ Last activity: 2026-12-22 — Milestone v3.2 started
 | 26 | 3 | ~60 min | ~20 min |
 | 27 | 5 | - | - |
 | 28 | 8 | - | - |
+| 29 | 2 | - | - |
 
 *Updated after each plan completion*
 **Per-Plan Metrics:**
@@ -254,7 +255,7 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-12-23T02:15:03.115Z
-Stopped at: Phase 28 complete — all phases complete
+Stopped at: Phase 29 complete, ready to plan Phase 30
 Resume file: None
 
 ## Operator Next Steps

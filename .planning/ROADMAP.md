@@ -22,7 +22,7 @@ See `.planning/MILESTONES.md` and `.planning/milestones/` for archived roadmaps,
 
 **Milestone Goal:** Upgrade `apps/web` from Angular 19 to Angular 21 to eliminate all 12 allowlisted Angular 19 EOL advisories, wire `ThemeService.setPreference()` to a Settings appearance toggle, wire live navigation badge counts in `ShellComponent`, and normalize `bills`/`chores` query-key inactive sentinels.
 
-- [ ] **Phase 29: Angular 21 Ecosystem Upgrade & Advisory Elimination** - Upgrade Angular 19 → 21 plus Material/CDK, TanStack Angular Query, and Vitest/AnalogJS toolchain; remove all 12 Angular 19 EOL advisories from `scripts/audit-allowlist.json`.
+- [x] **Phase 29: Angular 21 Ecosystem Upgrade & Advisory Elimination** - Upgrade Angular 19 → 21 plus Material/CDK, TanStack Angular Query, and Vitest/AnalogJS toolchain; remove all 12 Angular 19 EOL advisories from `scripts/audit-allowlist.json`. (completed 2026-12-23)
 - [ ] **Phase 30: Theme Toggle, Live Nav Badges & Query-Key Cleanup** - Add accessible Appearance toggle in Settings wired to `ThemeService.setPreference()`, drive `ShellComponent` `lists`/`hub` badges from live `HOUSEHOLD_SCOPE` queries, and normalize `bills`/`chores` inactive query-key sentinels.
 - [ ] **Phase 31: Angular 21 Verification, E2E & CI Ratchets** - Verify and harden unit/harness tests, Playwright E2E journeys, 4-way WCAG 2.1 AA matrix, bundle budgets, Knip, and full CI gates on Angular 21.
 
@@ -39,13 +39,13 @@ See `.planning/MILESTONES.md` and `.planning/milestones/` for archived roadmaps,
   3. All 12 Angular 19.x EOL GHSA entries are removed from `scripts/audit-allowlist.json` (only the 6 `domutils` entries remain), and the audit gate exits green with zero new allowlist entries.
   4. Existing unit tests boot and execute cleanly under the upgraded AnalogJS/Vitest runner.
 
-**Plans**: 2 plans
+**Plans**: 2/2 plans complete
 Plans:
 **Wave 1**
-- [ ] 29-01-PLAN.md — Upgrade `apps/web` to Angular 21 ecosystem, migrate runtime/TestBed/`DOCUMENT`/TanStack configs, stabilize `typecheck` & unit tests
+- [x] 29-01-PLAN.md — Upgrade `apps/web` to Angular 21 ecosystem, migrate runtime/TestBed/`DOCUMENT`/TanStack configs, stabilize `typecheck` & unit tests
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 29-02-PLAN.md — Verify M3 Sass theming & 350 KB build budget, remove 12 Angular 19 EOL GHSAs from `scripts/audit-allowlist.json`, pass coverage & CI hygiene gates
+- [x] 29-02-PLAN.md — Verify M3 Sass theming & 350 KB build budget, remove 12 Angular 19 EOL GHSAs from `scripts/audit-allowlist.json`, pass coverage & CI hygiene gates
 
 ### Phase 30: Theme Toggle, Live Nav Badges & Query-Key Cleanup
 
@@ -77,7 +77,7 @@ Plans:
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 29. Angular 21 Ecosystem Upgrade & Advisory Elimination | v3.2 | 0/2 | Not started | - |
+| 29. Angular 21 Ecosystem Upgrade & Advisory Elimination | v3.2 | 2/2 | Complete    | 2026-12-23 |
 | 30. Theme Toggle, Live Nav Badges & Query-Key Cleanup | v3.2 | 0/TBD | Not started | - |
 | 31. Angular 21 Verification, E2E & CI Ratchets | v3.2 | 0/TBD | Not started | - |
 

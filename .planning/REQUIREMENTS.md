@@ -9,10 +9,10 @@ Requirements for **v3.2 Angular Upgrade & Live Polish** (9 requirements across 3
 
 ### Angular Upgrade & Security Advisories
 
-- [ ] **UPG-01**: Upgrade `apps/web` core Angular packages (`@angular/core`, `@angular/common`, `@angular/compiler`, `@angular/compiler-cli`, `@angular/router`, `@angular/animations`, `@angular/platform-browser`, `@angular/platform-browser-dynamic`, `@angular/service-worker`, `@angular/build`, `@angular/cli`) from 19.x to 21.x (stepping through 20.x if required by migration schematics) with clean `pnpm install` and `tsc --noEmit`.
-- [ ] **UPG-02**: Upgrade aligned ecosystem packages (`@angular/material`, `@angular/cdk`, `@tanstack/angular-query-experimental`, `@analogjs/vite-plugin-angular`, `@analogjs/vitest-angular`, `@testing-library/angular`, `typescript`, `zone.js`) to Angular 21-compatible versions and resolve any breaking API or Material 3 Sass theming changes while keeping zero bespoke `.css` files and zero `::ng-deep`.
-- [ ] **UPG-03**: Update Angular 21 runtime/test configuration (`angular.json`, `vite.config`/`vitest.config`, `app.config.ts`, `tsconfig*.json`, `scripts/check-build.mjs`) so `pnpm --filter @hestia/web build` succeeds within the app-shell gzipped budget (≤350 KB, or documented baseline update only if Angular 21 runtime delta requires explicit sign-off).
-- [ ] **UPG-04**: Remove all 12 Angular 19.x EOL GHSA entries from `scripts/audit-allowlist.json` so only the 6 upstream `domutils`/`cheerio` entries remain, and pass the repository audit gate cleanly with zero new allowlist additions.
+- [x] **UPG-01**: Upgrade `apps/web` core Angular packages (`@angular/core`, `@angular/common`, `@angular/compiler`, `@angular/compiler-cli`, `@angular/router`, `@angular/animations`, `@angular/platform-browser`, `@angular/platform-browser-dynamic`, `@angular/service-worker`, `@angular/build`, `@angular/cli`) from 19.x to 21.x (stepping through 20.x if required by migration schematics) with clean `pnpm install` and `tsc --noEmit`.
+- [x] **UPG-02**: Upgrade aligned ecosystem packages (`@angular/material`, `@angular/cdk`, `@tanstack/angular-query-experimental`, `@analogjs/vite-plugin-angular`, `@analogjs/vitest-angular`, `@testing-library/angular`, `typescript`, `zone.js`) to Angular 21-compatible versions and resolve any breaking API or Material 3 Sass theming changes while keeping zero bespoke `.css` files and zero `::ng-deep`.
+- [x] **UPG-03**: Update Angular 21 runtime/test configuration (`angular.json`, `vite.config`/`vitest.config`, `app.config.ts`, `tsconfig*.json`, `scripts/check-build.mjs`) so `pnpm --filter @hestia/web build` succeeds within the app-shell gzipped budget (≤350 KB, or documented baseline update only if Angular 21 runtime delta requires explicit sign-off).
+- [x] **UPG-04**: Remove all 12 Angular 19.x EOL GHSA entries from `scripts/audit-allowlist.json` so only the 6 upstream `domutils`/`cheerio` entries remain, and pass the repository audit gate cleanly with zero new allowlist additions.
 
 ### Live Wiring & Polish
 
@@ -44,10 +44,10 @@ Deferred beyond v3.2:
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| UPG-01 | Phase 29 | Pending |
-| UPG-02 | Phase 29 | Pending |
-| UPG-03 | Phase 29 | Pending |
-| UPG-04 | Phase 29 | Pending |
+| UPG-01 | Phase 29 | Complete |
+| UPG-02 | Phase 29 | Complete |
+| UPG-03 | Phase 29 | Complete |
+| UPG-04 | Phase 29 | Complete |
 | POL-01 | Phase 30 | Pending |
 | POL-02 | Phase 30 | Pending |
 | POL-03 | Phase 30 | Pending |
