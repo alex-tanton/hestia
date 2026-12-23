@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { accessToken, billState, householdBillIds } from '../support/api.ts';
-import { openSettings, signIn } from '../support/app.ts';
+import {
+  expectDashboard,
+  openSettings,
+  signIn,
+  switchHousehold,
+  switcher,
+} from '../support/app.ts';
 import { expectAccessible } from '../support/axe.ts';
 import { queryValue } from '../support/db.ts';
 import { SEED } from '../support/env.ts';
@@ -85,5 +91,105 @@ test.describe('Meals, Bills, Chores & Settings', () => {
       await expect(toggles.first()).toBeVisible();
     }
     await expect(page.getByRole('button', { name: /Invite Member/i })).toBeVisible();
+  });
+
+  test('settings appearance theme toggle updates html.dark-theme and persists across reload', async ({
+    page,
+  }) => {
+    await signIn(page, SEED.alex.email);
+    await openSettings(page);
+
+    await expect(page.locator('mat-card.surface-card')).toHaveCount(6);
+    await expect(page.getByTestId('card-appearance')).toBeVisible();
+
+    const toggleGroup = page.getByTestId('appearance-toggle-group');
+    await expect(toggleGroup).toBeVisible();
+
+    const darkToggle = toggleGroup.getByRole('radio', { name: 'Dark' });
+    const lightToggle = toggleGroup.getByRole('radio', { name: 'Light' });
+    const systemToggle = toggleGroup.getByRole('radio', { name: 'System' });
+
+    await darkToggle.click();
+    await expect(page.locator('html')).toHaveClass(/dark-theme/);
+    expect(await page.evaluate(() => localStorage.getItem('hestia-theme'))).toBe('dark');
+    await expectAccessible(page, '/settings (Appearance dark)');
+
+    await page.reload();
+    await expect(page.getByTestId('appearance-toggle-group')).toBeVisible();
+    await expect(page.locator('html')).toHaveClass(/dark-theme/);
+    await expect(
+      page.getByTestId('appearance-toggle-group').getByRole('radio', { name: 'Dark' }),
+    ).toHaveAttribute('aria-checked', 'true');
+
+    await lightToggle.click();
+    await expect(page.locator('html')).not.toHaveClass(/dark-theme/);
+    expect(await page.evaluate(() => localStorage.getItem('hestia-theme'))).toBe('light');
+
+    await page.reload();
+    await expect(page.getByTestId('appearance-toggle-group')).toBeVisible();
+    await expect(page.locator('html')).not.toHaveClass(/dark-theme/);
+    await expect(
+      page.getByTestId('appearance-toggle-group').getByRole('radio', { name: 'Light' }),
+    ).toHaveAttribute('aria-checked', 'true');
+
+    await systemToggle.click();
+    expect(await page.evaluate(() => localStorage.getItem('hestia-theme'))).toBe('auto');
+  });
+
+  test('shell navigation renders live MatBadge counts and hides them on empty household', async ({
+    page,
+  }) => {
+    await signIn(page, SEED.alex.email);
+    await expectDashboard(page, SEED.oakStreet.name);
+
+    const viewport = page.viewportSize();
+    const isMobile = (viewport?.width ?? 1280) < 600;
+    const nav = page.locator(isMobile ? 'nav.bottom-nav-bar' : 'nav.nav-rail');
+    await expect(nav).toBeVisible();
+
+    const listsIndicator = nav.locator('a[aria-label="Lists"] .active-indicator');
+    const hubIndicator = nav.locator('a[aria-label="Hub"] .active-indicator');
+    await expect(listsIndicator).toBeVisible();
+    await expect(hubIndicator).toBeVisible();
+
+    await expect
+      .poll(async () => {
+        const [listsHidden, hubHidden] = await Promise.all([
+          listsIndicator.evaluate((el) => el.classList.contains('mat-badge-hidden')),
+          hubIndicator.evaluate((el) => el.classList.contains('mat-badge-hidden')),
+        ]);
+        return !listsHidden || !hubHidden;
+      })
+      .toBe(true);
+
+    const activeBadge = (await listsIndicator.evaluate(
+      (el) => !el.classList.contains('mat-badge-hidden'),
+    ))
+      ? listsIndicator
+      : hubIndicator;
+    const badgeText = (await activeBadge.locator('.mat-badge-content').textContent())?.trim() ?? '';
+    expect(badgeText).toMatch(/^[1-9]\d*$/);
+
+    await expectAccessible(page, 'Shell nav badges (Oak Street)');
+
+    const switchButton = switcher(page);
+    if (await switchButton.isVisible()) {
+      await switchButton.click();
+      const overlay = page.locator('.cdk-overlay-pane');
+      await expect(overlay).toBeVisible();
+      const emptyHouseOption = overlay
+        .getByRole('menuitem', { name: new RegExp(SEED.emptyHouse.name, 'i') })
+        .or(overlay.getByRole('button', { name: new RegExp(SEED.emptyHouse.name, 'i') }));
+      const hasEmptyHouse = (await emptyHouseOption.count()) > 0;
+      await page.keyboard.press('Escape');
+      await expect(overlay).toBeHidden();
+
+      if (hasEmptyHouse) {
+        await switchHousehold(page, SEED.emptyHouse.name);
+        await expect(listsIndicator).toHaveClass(/mat-badge-hidden/);
+        await expect(hubIndicator).toHaveClass(/mat-badge-hidden/);
+        await switchHousehold(page, SEED.oakStreet.name);
+      }
+    }
   });
 });
