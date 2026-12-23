@@ -86,7 +86,7 @@ describe('AuthService', () => {
     expect(mockAuthClient.getState).toHaveBeenCalled();
   });
 
-  it('updates signals reactively when auth state changes via client subscription', () => {
+  it('updates signals reactively when auth state changes via client subscription', async () => {
     TestBed.configureTestingModule({
       providers: [
         AuthService,
@@ -102,9 +102,14 @@ describe('AuthService', () => {
     expect(service.isInitialized()).toBe(false);
     expect(service.isAuthenticated()).toBe(false);
 
+    const waitPromise = service.waitUntilInitialized();
+
     // Simulate session resolution
     expect(subscriberCallback).not.toBeNull();
     subscriberCallback!({ status: 'signed-in', userId: 'user-789' });
+
+    await expect(waitPromise).resolves.toBeUndefined();
+    await expect(service.waitUntilInitialized()).resolves.toBeUndefined();
 
     expect(service.status()).toBe('signed-in');
     expect(service.userId()).toBe('user-789');

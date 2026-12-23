@@ -16,9 +16,23 @@ describe('HouseholdSwitcherSheetComponent', () => {
   let fixture: ComponentFixture<HouseholdSwitcherSheetComponent>;
   let loader: HarnessLoader;
   let mockSheetRef: { dismiss: ReturnType<typeof vi.fn> };
+  let mockSelectHousehold: ReturnType<typeof vi.fn>;
+  let membershipsSignal: ReturnType<
+    typeof signal<
+      {
+        householdId: string;
+        name: string;
+        role: string;
+        joinedAt: string;
+        memberCount: number;
+      }[]
+    >
+  >;
 
   beforeEach(() => {
     mockSheetRef = { dismiss: vi.fn() };
+    mockSelectHousehold = vi.fn(() => Promise.resolve());
+    membershipsSignal = signal([]);
     TestBed.configureTestingModule({
       imports: [HouseholdSwitcherSheetComponent],
       providers: [
@@ -33,8 +47,8 @@ describe('HouseholdSwitcherSheetComponent', () => {
           useValue: {
             activeHouseholdId: signal('hh-1'),
             activeHouseholdName: signal('Maple House'),
-            memberships: signal([]),
-            selectHousehold: vi.fn(() => Promise.resolve()),
+            memberships: membershipsSignal,
+            selectHousehold: mockSelectHousehold,
           },
         },
       ],
@@ -51,5 +65,34 @@ describe('HouseholdSwitcherSheetComponent', () => {
 
     expect(mockSheetRef.dismiss).toHaveBeenCalled();
     expect(navigateSpy).toHaveBeenCalledWith(['/settings']);
+  });
+
+  it('lists other households and switches when one is tapped', () => {
+    membershipsSignal.set([
+      {
+        householdId: 'hh-1',
+        name: 'Maple House',
+        role: 'admin',
+        joinedAt: '2026-01-01T00:00:00Z',
+        memberCount: 2,
+      },
+      {
+        householdId: 'hh-2',
+        name: 'Oak Street',
+        role: 'member',
+        joinedAt: '2026-01-02T00:00:00Z',
+        memberCount: 1,
+      },
+    ]);
+    fixture.detectChanges();
+
+    const optionBtn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'button[mat-list-item]',
+    );
+    expect(optionBtn?.textContent).toContain('Oak Street');
+    optionBtn?.click();
+
+    expect(mockSelectHousehold).toHaveBeenCalledWith('hh-2', 'Oak Street');
+    expect(mockSheetRef.dismiss).toHaveBeenCalled();
   });
 });

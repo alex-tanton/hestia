@@ -215,5 +215,6 @@ describe('TopBarComponent', () => {
     fixture.componentInstance.householdName = signal('SigHome');
     fixture.componentInstance.openHouseholdSwitcher();
     expect(fixture.componentInstance.displayHouseholdName()).toBe('SigHome');
+    fixture.componentInstance.switchToHousehold('h-2', 'Oak Street');
   });
 });

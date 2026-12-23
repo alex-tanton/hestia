@@ -56,12 +56,3 @@ export function extractOtpCode(email: InbucketMessageDetail): string {
   }
   return code;
 }
-
-export function extractConfirmationUrl(email: InbucketMessageDetail): string {
-  const match = /href="([^"]*\/auth\/v1\/verify[^"]*)"/.exec(email.body.html);
-  const url = match?.[1];
-  if (!url) {
-    throw new Error(`Could not find confirmation URL in email body: ${email.body.html}`);
-  }
-  return url.replace(/&amp;/g, '&');
-}

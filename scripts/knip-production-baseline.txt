@@ -66,5 +66,4 @@ types	packages/shared/src/api/recipes.ts	ParsedIngredient
 types	packages/shared/src/api/recipes.ts	ReadinessBucket
 types	packages/shared/src/api/users.ts	ChangeEmailRequest
 types	packages/shared/src/api/users.ts	ChangePasswordRequest
-types	packages/shared/src/api/users.ts	Membership
-total	69	-
+total	68	-

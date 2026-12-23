@@ -4,6 +4,7 @@ import { config, readClientConfig } from './config';
 describe('client config', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it('reads default environment configuration', () => {
@@ -37,5 +38,29 @@ describe('client config', () => {
     vi.stubEnv('HESTIA_PUBLIC_VAPID_KEY', 'default-vapid');
 
     expect(() => readClientConfig()).not.toThrow();
+  });
+
+  it('falls back to build-time __HESTIA_PUBLIC_*__ globals when env is absent', () => {
+    vi.stubGlobal('__HESTIA_PUBLIC_MAGIC_LINK_ENABLED__', 'true');
+    vi.stubGlobal('__HESTIA_PUBLIC_SUPABASE_ANON_KEY__', 'build-anon-key');
+    vi.stubGlobal('__HESTIA_PUBLIC_VAPID_KEY__', 'build-vapid-key');
+
+    const prevMagic = process.env['HESTIA_PUBLIC_MAGIC_LINK_ENABLED'];
+    const prevAnon = process.env['HESTIA_PUBLIC_SUPABASE_ANON_KEY'];
+    const prevVapid = process.env['HESTIA_PUBLIC_VAPID_KEY'];
+    delete process.env['HESTIA_PUBLIC_MAGIC_LINK_ENABLED'];
+    delete process.env['HESTIA_PUBLIC_SUPABASE_ANON_KEY'];
+    delete process.env['HESTIA_PUBLIC_VAPID_KEY'];
+
+    try {
+      const result = readClientConfig();
+      expect(result.magicLinkEnabled).toBe(true);
+      expect(result.supabaseAnonKey).toBe('build-anon-key');
+      expect(result.vapidPublicKey).toBe('build-vapid-key');
+    } finally {
+      if (prevMagic !== undefined) process.env['HESTIA_PUBLIC_MAGIC_LINK_ENABLED'] = prevMagic;
+      if (prevAnon !== undefined) process.env['HESTIA_PUBLIC_SUPABASE_ANON_KEY'] = prevAnon;
+      if (prevVapid !== undefined) process.env['HESTIA_PUBLIC_VAPID_KEY'] = prevVapid;
+    }
   });
 });

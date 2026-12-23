@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { QueryClient } from '@tanstack/angular-query';
 import { ActiveHouseholdService, ACTIVE_HOUSEHOLD_STORAGE_KEY } from './active-household.service';
+import { ApiClientService } from '../api/api-client.service';
 import { HOUSEHOLD_SCOPE } from '../../../lib/api/keys';
 
 describe('ActiveHouseholdService', () => {
@@ -112,5 +113,129 @@ describe('ActiveHouseholdService', () => {
     });
     service = TestBed.inject(ActiveHouseholdService);
     expect(service.activeHouseholdId()).toBeNull();
+  });
+
+  it('hydrates active household and memberships from /api/users/me', async () => {
+    const mockApi = {
+      get: vi.fn().mockResolvedValue({
+        id: 'u-1',
+        email: 'alex@example.com',
+        displayName: 'Alex',
+        timezone: 'America/New_York',
+        activeHouseholdId: 'hh-2',
+        quietHours: null,
+        householdBillReminders: true,
+        isServerOwner: true,
+        memberships: [
+          {
+            householdId: 'hh-1',
+            name: 'Oak Street',
+            role: 'admin',
+            joinedAt: '2026-01-01T00:00:00Z',
+            memberCount: 2,
+          },
+          {
+            householdId: 'hh-2',
+            name: 'Pine Cabin',
+            role: 'member',
+            joinedAt: '2026-01-02T00:00:00Z',
+            memberCount: 1,
+          },
+        ],
+      }),
+      put: vi.fn().mockResolvedValue({}),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        ActiveHouseholdService,
+        { provide: QueryClient, useValue: mockQueryClient },
+        { provide: ApiClientService, useValue: mockApi },
+      ],
+    });
+    service = TestBed.inject(ActiveHouseholdService);
+
+    await service.hydrateFromServer();
+
+    expect(service.activeHouseholdId()).toBe('hh-2');
+    expect(service.activeHouseholdName()).toBe('Pine Cabin');
+    expect(service.memberships()).toHaveLength(2);
+
+    await service.selectHousehold('hh-1', 'Oak Street');
+    expect(service.activeHouseholdId()).toBe('hh-1');
+    expect(mockApi.put).toHaveBeenCalledWith(
+      '/api/users/me/active-household',
+      { householdId: 'hh-1' },
+      expect.anything(),
+    );
+  });
+
+  it('clears household during hydrateFromServer when memberships list is empty', async () => {
+    localStorage.setItem(
+      ACTIVE_HOUSEHOLD_STORAGE_KEY,
+      JSON.stringify({ id: 'hh-123', name: 'Sunny Villa' }),
+    );
+    const mockApi = {
+      get: vi.fn().mockResolvedValue({
+        id: 'u-1',
+        email: 'alex@example.com',
+        displayName: 'Alex',
+        timezone: 'America/New_York',
+        activeHouseholdId: null,
+        quietHours: null,
+        householdBillReminders: true,
+        isServerOwner: false,
+        memberships: [],
+      }),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        ActiveHouseholdService,
+        { provide: QueryClient, useValue: mockQueryClient },
+        { provide: ApiClientService, useValue: mockApi },
+      ],
+    });
+    service = TestBed.inject(ActiveHouseholdService);
+
+    await service.hydrateFromServer();
+    expect(service.activeHouseholdId()).toBeNull();
+  });
+
+  it('falls back to first membership when activeHouseholdId is null during hydrateFromServer', async () => {
+    const mockApi = {
+      get: vi.fn().mockResolvedValue({
+        id: 'u-1',
+        email: 'alex@example.com',
+        displayName: 'Alex',
+        timezone: 'America/New_York',
+        activeHouseholdId: null,
+        quietHours: null,
+        householdBillReminders: true,
+        isServerOwner: false,
+        memberships: [
+          {
+            householdId: 'hh-9',
+            name: 'Maple House',
+            role: 'admin',
+            joinedAt: '2026-01-01T00:00:00Z',
+            memberCount: 1,
+          },
+        ],
+      }),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        ActiveHouseholdService,
+        { provide: QueryClient, useValue: mockQueryClient },
+        { provide: ApiClientService, useValue: mockApi },
+      ],
+    });
+    service = TestBed.inject(ActiveHouseholdService);
+
+    await service.hydrateFromServer();
+    expect(service.activeHouseholdId()).toBe('hh-9');
+    expect(service.activeHouseholdName()).toBe('Maple House');
   });
 });
