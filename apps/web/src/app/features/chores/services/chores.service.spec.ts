@@ -534,4 +534,29 @@ describe('ChoresService', () => {
     const undoCb = mockSnackbar.showUndo.mock.calls.at(-1)?.[1] as () => void;
     undoCb();
   });
+
+  it('uses inactive query-key sentinels outside HOUSEHOLD_SCOPE when activeHouseholdId is null', () => {
+    activeHouseholdIdSignal.set(null);
+
+    const membersQuery = service.getMembersQuery();
+    const choresQuery = service.getChoresQuery();
+    const errandsQuery = service.getErrandsQuery();
+    TestBed.tick();
+
+    expect(membersQuery.isFetching()).toBe(false);
+    expect(choresQuery.isFetching()).toBe(false);
+    expect(errandsQuery.isFetching()).toBe(false);
+
+    const keys = queryClient
+      .getQueryCache()
+      .getAll()
+      .map((entry) => entry.queryKey);
+
+    expect(keys).toContainEqual(['inactive-members']);
+    expect(keys).toContainEqual(['inactive-chores']);
+    expect(keys).toContainEqual(['inactive-errands']);
+    expect(
+      keys.filter((key) => key.includes('none') || (key[0] === 'household' && key[1] === 'none')),
+    ).toEqual([]);
+  });
 });

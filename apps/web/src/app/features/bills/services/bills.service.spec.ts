@@ -335,4 +335,26 @@ describe('BillsService', () => {
     mockApiClient.delete.mockResolvedValueOnce(undefined);
     await service.deleteBill(billId2);
   });
+
+  it('uses inactive query-key sentinels outside HOUSEHOLD_SCOPE when activeHouseholdId or billId is null', () => {
+    activeHouseholdIdSignal.set(null);
+
+    const billsQuery = service.getBillsQuery();
+    const detailQuery = service.getBillDetailQuery(null);
+    TestBed.tick();
+
+    expect(billsQuery.isFetching()).toBe(false);
+    expect(detailQuery.isFetching()).toBe(false);
+
+    const keys = queryClient
+      .getQueryCache()
+      .getAll()
+      .map((entry) => entry.queryKey);
+
+    expect(keys).toContainEqual(['inactive-bills']);
+    expect(keys).toContainEqual(['inactive-bill', '']);
+    expect(
+      keys.filter((key) => key.includes('none') || (key[0] === 'household' && key[1] === 'none')),
+    ).toEqual([]);
+  });
 });
