@@ -74,7 +74,13 @@ Plans:
   3. 4-way zero-exclusion WCAG 2.1 AA accessibility matrix passes with zero violations across light/dark and desktop/mobile.
   4. All monorepo CI gates (`typecheck`, `lint`, `format:check`, `build`, `knip`, `audit`, `repo-hygiene`) pass green.
 
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+**Wave 1**
+- [ ] 31-01-PLAN.md — Verify `@hestia/web` unit/harness coverage (85/80/80/85), non-web tests, and full monorepo CI ratchets on Angular 21 (VER-01, VER-02)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 31-02-PLAN.md — Extend `06-meals-bills-chores-settings.spec.ts` for Appearance toggle persistence & live nav badges, then pass full Playwright E2E and 4-way zero-exclusion WCAG 2.1 AA matrix (VER-02)
 
 ## Progress
 
