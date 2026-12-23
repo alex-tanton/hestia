@@ -117,7 +117,7 @@
     3. Chores list displays assignee chips, rotation drag-and-drop reordering, and completion toggle.
     4. Household settings page allows toggling Web Push notification preferences (`mat-slide-toggle`) and copying member invite links.
 
-- [ ] **Phase 28: Verification, Test Hardening & CI Ratchets**
+- [x] **Phase 28: Verification, Test Hardening & CI Ratchets** (completed 2026-12-22)
   - Goal: Harden the new Angular Material 3 frontend with full unit test coverage using component test harnesses, end-to-end Playwright journeys, and WCAG 2.1 AA accessibility audits.
   - Requirements: VERIFY-01, VERIFY-02, VERIFY-03
   - Success Criteria:
@@ -285,7 +285,7 @@ Plans:
   3. Automated accessibility audits confirm 100% WCAG 2.1 AA compliance across light and dark themes.
   4. Monorepo CI gates (typecheck, lint, test, build) pass cleanly.
 
-**Plans:** 8/8 plans executed
+**Plans:** 8/8 plans complete
 
 Plans:
 **Wave 1**
