@@ -2,7 +2,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { type HarnessLoader } from '@angular/cdk/testing';
 import { expect, vi } from 'vitest';
-import { provideAppInitializer, inject } from '@angular/core';
+import { provideAppInitializer, inject, signal, type WritableSignal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -17,15 +17,88 @@ import { MatMenuHarness } from '@angular/material/menu/testing';
 import { MatChipHarness } from '@angular/material/chips/testing';
 import { MatListItemHarness, MatNavListHarness } from '@angular/material/list/testing';
 import { DomSanitizer } from '@angular/platform-browser';
+import type { Bill, ListItem, MealPlanWeekResponse, ShoppingListDetail } from '@hestia/shared';
 import { DashboardComponent } from './dashboard.component';
 import { registerMaterialSymbols } from '../../core/icons/icon-registry';
-import { SnackbarService } from '../../core/feedback/snackbar.service';
+import { ActiveHouseholdService } from '../../core/household/active-household.service';
+import { MealsService, formatCalendarDate, getWeekSunday } from '../meals/services/meals.service';
+import { ChoresService, type ChoreView } from '../chores/services/chores.service';
+import { BillsService } from '../bills/services/bills.service';
+import { ListsService } from '../lists/services/lists.service';
 import { FAB_QUICK_ACTIONS } from './fab/fab-quick-actions';
 import { FabQuickActionsSheetComponent } from './fab/fab-quick-actions-sheet.component';
 import {
   createMockBreakpointObserver,
   type MockBreakpointController,
 } from '../../testing/breakpoint.mock';
+
+function getTodayIso(): string {
+  // Match DashboardComponent's real-clock local date calculation.
+  // eslint-disable-next-line no-restricted-syntax
+  const now = new Date();
+  return formatCalendarDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
+function makeChore(id: string, name: string, isOverdue = false): ChoreView {
+  return {
+    id,
+    householdId: 'hh-1',
+    name,
+    description: null,
+    category: 'cleaning',
+    assignedTo: null,
+    rotation: [],
+    currentTurn: null,
+    nextTurn: null,
+    dueDate: getTodayIso(),
+    recurrenceUnit: 'day',
+    interval: 1,
+    isOverdue,
+    lastCompletion: null,
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+    isCompleted: false,
+    currentAssigneeId: null,
+    currentAssigneeName: 'Unassigned',
+    nextAssigneeName: null,
+  } as unknown as ChoreView;
+}
+
+function makeBill(id: string, name: string, amountCents: number, isOverdue = false): Bill {
+  return {
+    id,
+    householdId: 'hh-1',
+    name,
+    amountCents,
+    recurrenceUnit: 'month',
+    interval: 1,
+    currentOccurrenceDate: '2026-12-28',
+    isOverdue,
+    isSubscription: false,
+    autopay: false,
+    archivedAt: null,
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+  } as unknown as Bill;
+}
+
+function makeListItem(id: string, itemName: string): ListItem {
+  return {
+    id,
+    listId: 'list-1',
+    itemName,
+    normalizedName: itemName.toLowerCase(),
+    quantity: null,
+    quantityNote: null,
+    merchantId: 'm-1',
+    status: 'needed',
+    source: 'manual',
+    priceCents: null,
+    addedBy: 'u-1',
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+  } as unknown as ListItem;
+}
 
 describe('DashboardComponent', () => {
   let fixture: ComponentFixture<DashboardComponent>;
@@ -34,22 +107,112 @@ describe('DashboardComponent', () => {
   let loader: HarnessLoader;
   let rootLoader: HarnessLoader;
   let mockBreakpointObserver: MockBreakpointController;
-  let mockSnackbarService: {
-    showUndo: ReturnType<typeof vi.fn>;
-    show: ReturnType<typeof vi.fn>;
-    dismiss: ReturnType<typeof vi.fn>;
-  };
+  let mealPlanSignal: WritableSignal<MealPlanWeekResponse | undefined>;
+  let overdueChoresSignal: WritableSignal<ChoreView[]>;
+  let todayChoresSignal: WritableSignal<ChoreView[]>;
+  let overdueBillsSignal: WritableSignal<Bill[]>;
+  let upcomingBillsSignal: WritableSignal<Bill[]>;
+  let activeListIdSignal: WritableSignal<string | null>;
+  let activeListDetailSignal: WritableSignal<ShoppingListDetail | undefined>;
+  let activeHouseholdIdSignal: WritableSignal<string | null>;
+  let completeChoreSpy: ReturnType<typeof vi.fn>;
+  let toggleItemBoughtSpy: ReturnType<typeof vi.fn>;
+  let resolveActiveListIdSpy: ReturnType<typeof vi.fn>;
   let router: Router;
   let navigateSpy: ReturnType<typeof vi.spyOn>;
 
+  const today = getTodayIso();
+  const weekSunday = getWeekSunday(today);
+
   beforeEach(async () => {
     mockBreakpointObserver = createMockBreakpointObserver('desktop');
+    activeHouseholdIdSignal = signal<string | null>('hh-1');
+    mealPlanSignal = signal<MealPlanWeekResponse | undefined>({
+      week: weekSunday,
+      entries: [
+        {
+          id: 'm-1',
+          householdId: 'hh-1',
+          recipeId: 'r-1',
+          recipeTitle: 'Mediterranean Grain Bowl',
+          customTitle: null,
+          readinessPercent: 100,
+          plannedDate: today,
+          mealType: 'dinner',
+          addedBy: 'u-1',
+          createdAt: '2026-12-01T00:00:00.000Z',
+        },
+        {
+          id: 'm-2',
+          householdId: 'hh-1',
+          recipeId: null,
+          recipeTitle: null,
+          customTitle: 'Avocado Toast & Poached Egg',
+          readinessPercent: null,
+          plannedDate: today,
+          mealType: 'breakfast',
+          addedBy: 'u-1',
+          createdAt: '2026-12-01T00:00:00.000Z',
+        },
+        {
+          id: 'm-3',
+          householdId: 'hh-1',
+          recipeId: 'r-2',
+          recipeTitle: 'Roasted Vegetable Soup',
+          customTitle: null,
+          readinessPercent: 80,
+          plannedDate: today,
+          mealType: 'lunch',
+          addedBy: 'u-1',
+          createdAt: '2026-12-01T00:00:00.000Z',
+        },
+      ],
+    });
+    overdueChoresSignal = signal<ChoreView[]>([
+      makeChore('c-1', 'Take out compost & recycling', true),
+    ]);
+    todayChoresSignal = signal<ChoreView[]>([
+      makeChore('c-2', 'Run dishwasher cycle'),
+      makeChore('c-3', 'Wipe down kitchen counters'),
+    ]);
+    overdueBillsSignal = signal<Bill[]>([]);
+    upcomingBillsSignal = signal<Bill[]>([
+      makeBill('b-1', 'Hydro Quebec Electricity', 8450),
+      makeBill('b-2', 'Internet Fiber 500', 6500),
+    ]);
+    activeListIdSignal = signal<string | null>('list-1');
+    activeListDetailSignal = signal<ShoppingListDetail | undefined>({
+      id: 'list-1',
+      householdId: 'hh-1',
+      name: 'Weekly Groceries',
+      archivedAt: null,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+      storeGroups: [
+        {
+          merchantId: 'm-1',
+          merchantName: 'Metro',
+          subtotalCents: 0,
+          unpricedCount: 2,
+          items: [
+            makeListItem('g-1', 'Organic Almond Milk'),
+            makeListItem('g-2', 'Sourdough Country Loaf'),
+          ],
+        },
+        {
+          merchantId: null,
+          merchantName: null,
+          subtotalCents: 0,
+          unpricedCount: 1,
+          items: [makeListItem('g-3', 'Fresh Basil & Mint')],
+        },
+      ],
+      bought: [],
+    } as unknown as ShoppingListDetail);
 
-    mockSnackbarService = {
-      showUndo: vi.fn(),
-      show: vi.fn(),
-      dismiss: vi.fn(),
-    };
+    completeChoreSpy = vi.fn().mockResolvedValue(undefined);
+    toggleItemBoughtSpy = vi.fn();
+    resolveActiveListIdSpy = vi.fn().mockResolvedValue('list-1');
 
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
@@ -62,13 +225,48 @@ describe('DashboardComponent', () => {
           { path: 'chores', component: DashboardComponent },
           { path: 'bills', component: DashboardComponent },
         ]),
+        { provide: BreakpointObserver, useValue: mockBreakpointObserver },
         {
-          provide: BreakpointObserver,
-          useValue: mockBreakpointObserver,
+          provide: ActiveHouseholdService,
+          useValue: { activeHouseholdId: activeHouseholdIdSignal.asReadonly() },
         },
         {
-          provide: SnackbarService,
-          useValue: mockSnackbarService,
+          provide: MealsService,
+          useValue: {
+            getMealPlanQuery: () => ({
+              data: mealPlanSignal,
+              isPending: signal(false),
+            }),
+          },
+        },
+        {
+          provide: ChoresService,
+          useValue: {
+            getChoresQuery: () => ({ isPending: signal(false) }),
+            overdueChores: overdueChoresSignal,
+            todayChores: todayChoresSignal,
+            completeChore: completeChoreSpy,
+          },
+        },
+        {
+          provide: BillsService,
+          useValue: {
+            getBillsQuery: () => ({ isPending: signal(false) }),
+            overdueBills: overdueBillsSignal,
+            upcomingBills: upcomingBillsSignal,
+          },
+        },
+        {
+          provide: ListsService,
+          useValue: {
+            activeListId: activeListIdSignal.asReadonly(),
+            activeListQuery: {
+              data: activeListDetailSignal,
+              isPending: signal(false),
+            },
+            resolveActiveListId: resolveActiveListIdSpy,
+            toggleItemBought: toggleItemBoughtSpy,
+          },
         },
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
@@ -132,8 +330,15 @@ describe('DashboardComponent', () => {
     expect(avatarIcons).toHaveLength(4);
   });
 
+  it('resolves active list id when household is active and no list is selected', () => {
+    activeListIdSignal.set(null);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    expect(resolveActiveListIdSpy).toHaveBeenCalledWith('hh-1');
+  });
+
   it('collapses category card into mini-status-banner when meals count is 0', async () => {
-    component.meals.set([]);
+    mealPlanSignal.set({ week: weekSunday, entries: [] });
     fixture.detectChanges();
 
     expect(
@@ -147,7 +352,8 @@ describe('DashboardComponent', () => {
   });
 
   it('collapses category card into completed mini-status-banner when chores count is 0', async () => {
-    component.chores.set([]);
+    overdueChoresSignal.set([]);
+    todayChoresSignal.set([]);
     fixture.detectChanges();
 
     expect(
@@ -161,7 +367,8 @@ describe('DashboardComponent', () => {
   });
 
   it('collapses category card into mini-status-banner when bills count is 0', async () => {
-    component.bills.set([]);
+    overdueBillsSignal.set([]);
+    upcomingBillsSignal.set([]);
     fixture.detectChanges();
 
     expect(
@@ -175,7 +382,7 @@ describe('DashboardComponent', () => {
   });
 
   it('collapses category card into mini-status-banner when grocery items count is 0', async () => {
-    component.groceryItems.set([]);
+    activeListDetailSignal.set(undefined);
     fixture.detectChanges();
 
     expect(
@@ -189,13 +396,21 @@ describe('DashboardComponent', () => {
   });
 
   it('caps visible items at 3 when more than 3 items exist in a category', async () => {
-    component.meals.set([
-      { id: '1', name: 'Meal 1', mealType: 'Breakfast' },
-      { id: '2', name: 'Meal 2', mealType: 'Lunch' },
-      { id: '3', name: 'Meal 3', mealType: 'Dinner' },
-      { id: '4', name: 'Meal 4', mealType: 'Snack' },
-      { id: '5', name: 'Meal 5', mealType: 'Dessert' },
-    ]);
+    mealPlanSignal.set({
+      week: weekSunday,
+      entries: [1, 2, 3, 4, 5].map((n) => ({
+        id: String(n),
+        householdId: 'hh-1',
+        recipeId: null,
+        recipeTitle: null,
+        customTitle: `Meal ${String(n)}`,
+        readinessPercent: null,
+        plannedDate: today,
+        mealType: 'dinner' as const,
+        addedBy: 'u-1',
+        createdAt: '2026-12-01T00:00:00.000Z',
+      })),
+    });
     fixture.detectChanges();
 
     expect(component.mealsCount()).toBe(5);
@@ -229,9 +444,8 @@ describe('DashboardComponent', () => {
     }
   });
 
-  it('checks off chore via MatCheckboxHarness and restores via Undo toast', async () => {
-    const initialChores = component.chores();
-    const choreToComplete = initialChores[0]!;
+  it('delegates chore completion via MatCheckboxHarness to ChoresService.completeChore', async () => {
+    const choreToComplete = component.chores()[0]!;
     expect(choreToComplete).toBeDefined();
 
     const choresCard = await loader.getHarness(MatCardHarness.with({ selector: '.chores-card' }));
@@ -240,23 +454,11 @@ describe('DashboardComponent', () => {
 
     await checkboxes[0]!.check();
 
-    expect(component.chores().find((c) => c.id === choreToComplete.id)).toBeUndefined();
-    expect(mockSnackbarService.showUndo).toHaveBeenCalledWith(
-      'Chore completed. Tap "Undo" to restore.',
-      expect.any(Function) as () => void,
-    );
-
-    const undoCalls = mockSnackbarService.showUndo.mock.calls as [string, () => void][];
-    const undoCallback = undoCalls[0]![1];
-    undoCallback();
-    fixture.detectChanges();
-
-    expect(component.chores().find((c) => c.id === choreToComplete.id)).toBeDefined();
+    expect(completeChoreSpy).toHaveBeenCalledWith(choreToComplete.raw);
   });
 
-  it('checks off grocery item via MatCheckboxHarness and restores via Undo toast', async () => {
-    const initialItems = component.groceryItems();
-    const itemToCheckoff = initialItems[0]!;
+  it('delegates grocery item check-off via MatCheckboxHarness to ListsService.toggleItemBought', async () => {
+    const itemToCheckoff = component.groceryItems()[0]!;
     expect(itemToCheckoff).toBeDefined();
 
     const groceriesCard = await loader.getHarness(
@@ -267,18 +469,7 @@ describe('DashboardComponent', () => {
 
     await checkboxes[0]!.check();
 
-    expect(component.groceryItems().find((i) => i.id === itemToCheckoff.id)).toBeUndefined();
-    expect(mockSnackbarService.showUndo).toHaveBeenCalledWith(
-      'Item checked off list. Tap "Undo" to restore.',
-      expect.any(Function) as () => void,
-    );
-
-    const undoCalls = mockSnackbarService.showUndo.mock.calls as [string, () => void][];
-    const undoCallback = undoCalls[0]![1];
-    undoCallback();
-    fixture.detectChanges();
-
-    expect(component.groceryItems().find((i) => i.id === itemToCheckoff.id)).toBeDefined();
+    expect(toggleItemBoughtSpy).toHaveBeenCalledWith('list-1', itemToCheckoff.raw);
   });
 
   it('renders primary FAB button with accessible aria-label and add icon', async () => {

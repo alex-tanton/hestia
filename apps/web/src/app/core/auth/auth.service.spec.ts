@@ -9,6 +9,7 @@ import {
   ACTIVE_HOUSEHOLD_STORAGE_KEY,
   DEV_AUTH_STORAGE_KEY,
 } from './auth.service';
+import { ActiveHouseholdService } from '../household/active-household.service';
 import { SnackbarService } from '../feedback/snackbar.service';
 import type { AuthClient, AuthState } from '../../../lib/auth/auth-client';
 import { PERSIST_KEY } from '../offline/query-persister';
@@ -163,6 +164,7 @@ describe('AuthService', () => {
   });
 
   it('executes complete deep cache purge, household clear, sign-out, and redirect (D-24)', async () => {
+    const clearHouseholdSpy = vi.fn();
     vi.mocked(mockAuthClient.getState).mockReturnValue({
       status: 'signed-in',
       userId: 'user-active-456',
@@ -176,6 +178,10 @@ describe('AuthService', () => {
         { provide: Router, useValue: mockRouter },
         { provide: QueryClient, useValue: mockQueryClient },
         { provide: SnackbarService, useValue: mockSnackbar },
+        {
+          provide: ActiveHouseholdService,
+          useValue: { clearHousehold: clearHouseholdSpy },
+        },
       ],
     });
 
@@ -183,6 +189,9 @@ describe('AuthService', () => {
     expect(service.isAuthenticated()).toBe(true);
 
     await service.purgeAndSignOut();
+
+    // 0. Resets in-memory ActiveHouseholdService signals
+    expect(clearHouseholdSpy).toHaveBeenCalledTimes(1);
 
     // 1. Clears in-memory query cache
     expect(mockQueryClient.clear).toHaveBeenCalledTimes(1);

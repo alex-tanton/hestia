@@ -17,7 +17,6 @@
     "apps/web/src/lib/offline/write-queue.ts",
     "apps/web/src/lib/password.ts",
     "apps/web/src/lib/push/notification-target.ts",
-    "apps/web/src/lib/push/notification-target.test.tsx",
     "apps/web/src/lib/use-install-prompt.ts",
     "apps/web/src/sw.ts",
     "apps/web/src/sw.test.ts",

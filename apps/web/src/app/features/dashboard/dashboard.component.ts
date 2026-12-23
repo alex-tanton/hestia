@@ -4,6 +4,7 @@ import {
   inject,
   signal,
   computed,
+  effect,
   type OnInit,
   type OnDestroy,
 } from '@angular/core';
@@ -17,8 +18,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatMenuModule } from '@angular/material/menu';
+import type { ListItem } from '@hestia/shared';
 import { COMPACT_BREAKPOINT } from '../../shell/shell.component';
-import { SnackbarService } from '../../core/feedback/snackbar.service';
+import { ActiveHouseholdService } from '../../core/household/active-household.service';
+import { MealsService, formatCalendarDate, getWeekSunday } from '../meals/services/meals.service';
+import { ChoresService, type ChoreView } from '../chores/services/chores.service';
+import { BillsService } from '../bills/services/bills.service';
+import { ListsService } from '../lists/services/lists.service';
 import { FAB_QUICK_ACTIONS, type FabQuickAction } from './fab/fab-quick-actions';
 import { FabQuickActionsSheetComponent } from './fab/fab-quick-actions-sheet.component';
 
@@ -32,6 +38,7 @@ export interface DashboardChore {
   id: string;
   name: string;
   dueText: string;
+  raw: ChoreView;
 }
 
 export interface DashboardBill {
@@ -45,6 +52,7 @@ export interface DashboardGroceryItem {
   id: string;
   name: string;
   store: string;
+  raw: ListItem;
 }
 
 interface TeardownLogic {
@@ -485,38 +493,98 @@ interface TeardownLogic {
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   private readonly breakpointObserver = inject(BreakpointObserver);
-  private readonly snackbar = inject(SnackbarService);
   private readonly bottomSheet = inject(MatBottomSheet);
   private readonly router = inject(Router);
+  private readonly household = inject(ActiveHouseholdService);
+  private readonly mealsService = inject(MealsService);
+  private readonly choresService = inject(ChoresService);
+  private readonly billsService = inject(BillsService);
+  private readonly listsService = inject(ListsService);
 
   readonly isMobile = signal<boolean>(false);
   private breakpointSub?: TeardownLogic;
 
   readonly quickActions = FAB_QUICK_ACTIONS;
 
-  // Reactive signals for category entities
-  readonly meals = signal<DashboardMeal[]>([
-    { id: 'm-1', name: 'Mediterranean Grain Bowl', mealType: 'Dinner' },
-    { id: 'm-2', name: 'Avocado Toast & Poached Egg', mealType: 'Breakfast' },
-    { id: 'm-3', name: 'Roasted Vegetable Soup', mealType: 'Lunch' },
-  ]);
+  private readonly todayIso = (() => {
+    const now = new Date();
+    return formatCalendarDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  })();
+  private readonly currentWeek = getWeekSunday(this.todayIso);
 
-  readonly chores = signal<DashboardChore[]>([
-    { id: 'c-1', name: 'Take out compost & recycling', dueText: 'Today' },
-    { id: 'c-2', name: 'Run dishwasher cycle', dueText: 'Today' },
-    { id: 'c-3', name: 'Wipe down kitchen counters', dueText: 'Tonight' },
-  ]);
+  // Live HOUSEHOLD_SCOPE queries (DASH-01)
+  private readonly mealPlanQuery = this.mealsService.getMealPlanQuery(this.currentWeek);
+  private readonly choresQuery = this.choresService.getChoresQuery();
+  private readonly billsQuery = this.billsService.getBillsQuery();
 
-  readonly bills = signal<DashboardBill[]>([
-    { id: 'b-1', name: 'Hydro Quebec Electricity', amount: 84.5, dueDate: 'Due in 3 days' },
-    { id: 'b-2', name: 'Internet Fiber 500', amount: 65.0, dueDate: 'Due Nov 30' },
-  ]);
+  constructor() {
+    effect(() => {
+      const hhId = this.household.activeHouseholdId();
+      if (hhId && !this.listsService.activeListId()) {
+        void this.listsService.resolveActiveListId(hhId);
+      }
+    });
+  }
 
-  readonly groceryItems = signal<DashboardGroceryItem[]>([
-    { id: 'g-1', name: 'Organic Almond Milk', store: 'Metro' },
-    { id: 'g-2', name: 'Sourdough Country Loaf', store: 'Super C' },
-    { id: 'g-3', name: 'Fresh Basil & Mint', store: 'Maxi' },
-  ]);
+  // Computed live slices for category entities
+  readonly meals = computed<DashboardMeal[]>(() => {
+    const entries = this.mealPlanQuery.data()?.entries ?? [];
+    return entries
+      .filter((entry) => entry.plannedDate === this.todayIso)
+      .map((entry) => ({
+        id: entry.id,
+        name: entry.recipeTitle ?? entry.customTitle ?? 'Planned meal',
+        mealType: entry.mealType.charAt(0).toUpperCase() + entry.mealType.slice(1),
+      }));
+  });
+
+  readonly chores = computed<DashboardChore[]>(() => {
+    const urgent = [...this.choresService.overdueChores(), ...this.choresService.todayChores()];
+    return urgent.map((chore) => ({
+      id: chore.id,
+      name: chore.name,
+      dueText: chore.isOverdue ? 'Overdue' : 'Today',
+      raw: chore,
+    }));
+  });
+
+  readonly bills = computed<DashboardBill[]>(() => {
+    const due = [...this.billsService.overdueBills(), ...this.billsService.upcomingBills()];
+    return due.map((bill) => ({
+      id: bill.id,
+      name: bill.name,
+      amount: bill.amountCents / 100,
+      dueDate: bill.isOverdue ? 'Overdue' : `Due ${bill.currentOccurrenceDate}`,
+    }));
+  });
+
+  readonly groceryItems = computed<DashboardGroceryItem[]>(() => {
+    const detail = this.listsService.activeListQuery.data();
+    if (!detail) return [];
+    const items: DashboardGroceryItem[] = [];
+    for (const group of detail.storeGroups) {
+      for (const item of group.items) {
+        if (item.status === 'needed') {
+          items.push({
+            id: item.id,
+            name: item.itemName,
+            store: group.merchantName ?? 'Anywhere',
+            raw: item,
+          });
+        }
+      }
+    }
+    return items;
+  });
+
+  // Expose query loading status for diagnostics / accessibility
+  readonly isLoading = computed(
+    () =>
+      this.mealPlanQuery.isPending() ||
+      this.choresQuery.isPending() ||
+      this.billsQuery.isPending() ||
+      this.listsService.activeListQuery.isPending(),
+  );
 
   // Computed counts
   readonly mealsCount = computed(() => this.meals().length);
@@ -542,35 +610,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   onCompleteChore(chore: DashboardChore): void {
-    const originalIndex = this.chores().findIndex((c) => c.id === chore.id);
-    this.chores.update((list) => list.filter((c) => c.id !== chore.id));
-    this.snackbar.showUndo('Chore completed. Tap "Undo" to restore.', () => {
-      this.chores.update((list) => {
-        const next = [...list];
-        if (originalIndex >= 0 && originalIndex <= next.length) {
-          next.splice(originalIndex, 0, chore);
-        } else {
-          next.unshift(chore);
-        }
-        return next;
-      });
-    });
+    void this.choresService.completeChore(chore.raw);
   }
 
   onCheckoffItem(item: DashboardGroceryItem): void {
-    const originalIndex = this.groceryItems().findIndex((i) => i.id === item.id);
-    this.groceryItems.update((list) => list.filter((i) => i.id !== item.id));
-    this.snackbar.showUndo('Item checked off list. Tap "Undo" to restore.', () => {
-      this.groceryItems.update((list) => {
-        const next = [...list];
-        if (originalIndex >= 0 && originalIndex <= next.length) {
-          next.splice(originalIndex, 0, item);
-        } else {
-          next.unshift(item);
-        }
-        return next;
-      });
-    });
+    const listId = this.listsService.activeListId();
+    if (!listId) return;
+    this.listsService.toggleItemBought(listId, item.raw);
   }
 
   onFabClick(): void {

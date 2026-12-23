@@ -1,10 +1,14 @@
-import { Injectable, InjectionToken, signal, computed, inject } from '@angular/core';
+import { Injectable, InjectionToken, Injector, signal, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { QueryClient } from '@tanstack/angular-query';
 import { del } from 'idb-keyval';
 import { config } from '../config/config';
 import { PERSIST_KEY } from '../offline/query-persister';
 import { SnackbarService } from '../feedback/snackbar.service';
+import {
+  ACTIVE_HOUSEHOLD_STORAGE_KEY,
+  ActiveHouseholdService,
+} from '../household/active-household.service';
 import {
   loadSupabaseClient,
   createAuthClient,
@@ -14,7 +18,7 @@ import {
 import type { SignupRequest } from '@hestia/shared';
 
 export const AUTH_CLIENT = new InjectionToken<AuthClient>('AUTH_CLIENT');
-export const ACTIVE_HOUSEHOLD_STORAGE_KEY = 'hestia-active-household';
+export { ACTIVE_HOUSEHOLD_STORAGE_KEY };
 export const DEV_AUTH_STORAGE_KEY = 'hestia-dev-auth';
 
 @Injectable({ providedIn: 'root' })
@@ -22,6 +26,7 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly queryClient = inject(QueryClient);
   private readonly snackbar = inject(SnackbarService);
+  private readonly injector = inject(Injector);
   private readonly injectedClient = inject(AUTH_CLIENT, { optional: true });
 
   private readonly _state = signal<AuthState>({ status: 'loading', userId: null });
@@ -133,7 +138,9 @@ export class AuthService {
   }
 
   async purgeAndSignOut(): Promise<void> {
-    // D-24: Deep cache purge & redirect
+    // D-24: Deep cache purge, household signal reset & redirect
+    const activeHousehold = this.injector.get(ActiveHouseholdService, null, { optional: true });
+    activeHousehold?.clearHousehold();
     this.queryClient.clear();
     await del(PERSIST_KEY);
     try {

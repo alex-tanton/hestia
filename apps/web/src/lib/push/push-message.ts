@@ -25,12 +25,6 @@ export interface PushMessage {
   householdId: string | undefined;
 }
 
-export interface ClickMessage {
-  type: typeof NOTIFICATION_CLICK_MESSAGE;
-  url: string;
-  householdId: string | undefined;
-}
-
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -59,14 +53,4 @@ export function parsePushMessage(text: string | null | undefined): PushMessage |
   const household =
     typeof householdId === 'string' && GUID.test(householdId) ? householdId : undefined;
   return { title, body, url: safePath(url), householdId: household };
-}
-
-/** Reads the message a worker posts on a tap. Anything else on the channel is not ours. */
-export function parseClickMessage(data: unknown): ClickMessage | undefined {
-  if (typeof data !== 'object' || data === null) return undefined;
-  const { type, url, householdId } = data as Record<string, unknown>;
-  if (type !== NOTIFICATION_CLICK_MESSAGE) return undefined;
-  const household =
-    typeof householdId === 'string' && GUID.test(householdId) ? householdId : undefined;
-  return { type: NOTIFICATION_CLICK_MESSAGE, url: safePath(url), householdId: household };
 }

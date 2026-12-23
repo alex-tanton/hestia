@@ -111,13 +111,12 @@ for (const [path, content] of contents) {
   }
 }
 
-// M3 architectural ratchets: zero bespoke .css outside styles/reset.css, zero non-theme .scss outside styles/, zero ::ng-deep.
+// M3 architectural ratchets: zero bespoke .css files, zero non-theme .scss outside styles/, zero ::ng-deep.
 const SRC = join(WEB, 'src');
-const ALLOWED_RESET_CSS = join(SRC, 'styles', 'reset.css');
 const STYLES_DIR = join(SRC, 'styles');
 for (const filePath of walk(SRC)) {
-  if (filePath.endsWith('.css') && filePath !== ALLOWED_RESET_CSS) {
-    fail(`Unexpected .css file outside styles/reset.css: ${filePath}`);
+  if (filePath.endsWith('.css')) {
+    fail(`Unexpected .css file found in src/: ${filePath}`);
   }
   if (filePath.endsWith('.scss') && !filePath.startsWith(STYLES_DIR)) {
     fail(`Unexpected non-theme .scss file outside src/styles/: ${filePath}`);
