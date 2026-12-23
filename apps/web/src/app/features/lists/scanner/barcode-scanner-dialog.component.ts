@@ -383,7 +383,8 @@ export type BarcodeScannerResult =
     }
 
     .manual-tab-btn {
-      color: var(--mat-sys-primary, #ffb59d);
+      color: #ffb59d;
+      --mdc-text-button-label-text-color: #ffb59d;
     }
 
     .manual-input-container {

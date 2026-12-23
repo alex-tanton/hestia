@@ -220,7 +220,7 @@ describe('AuthComponent', () => {
     expect(await loader.getAllHarnesses(MatProgressSpinnerHarness)).toHaveLength(0);
   });
 
-  it('submitting with valid credentials calls AuthService.signUp in signup mode and routes to /dashboard', async () => {
+  it('submitting with valid credentials calls AuthService.signUp in signup mode and routes to /onboarding', async () => {
     const fixture = TestBed.createComponent(AuthComponent);
     fixture.detectChanges();
     const loader = TestbedHarnessEnvironment.loader(fixture);
@@ -250,7 +250,7 @@ describe('AuthComponent', () => {
       email: 'newuser@example.com',
       password: 'NewPassword123!',
     });
-    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/onboarding']);
   });
 
   it('displays persistent inline error banner inside card with role="alert" when auth fails (D-04)', async () => {

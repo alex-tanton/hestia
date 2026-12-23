@@ -16,10 +16,10 @@ test.describe('Dashboard & Quick Actions FAB', () => {
 
     if (isMobile) {
       // Bottom Navigation Bar on <600px
-      await expect(page.getByRole('navigation', { name: /Main navigation/i })).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Mobile Navigation' })).toBeVisible();
     } else {
       // Permanent Navigation Rail on >=600px
-      await expect(page.getByRole('navigation', { name: /Main navigation/i })).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Desktop Navigation' })).toBeVisible();
     }
 
     // Verify all 4 dashboard sections exist (card or mini-status banner)
@@ -33,10 +33,11 @@ test.describe('Dashboard & Quick Actions FAB', () => {
       .locator('.dashboard-card mat-checkbox input[type="checkbox"]')
       .first();
     if (await firstCheckbox.isVisible()) {
-      await firstCheckbox.check();
+      await firstCheckbox.click();
       const undoBtn = page.getByRole('button', { name: 'Undo' });
       await expect(undoBtn).toBeVisible();
       await undoBtn.click();
+      await expect(undoBtn).toBeHidden();
     }
 
     // Open primary Quick Actions FAB (MatBottomSheet on mobile, MatMenu on desktop)
@@ -44,7 +45,7 @@ test.describe('Dashboard & Quick Actions FAB', () => {
     await expect(fab).toBeVisible();
     await fab.click();
 
-    const overlay = page.locator('.cdk-overlay-pane');
+    const overlay = page.locator('.cdk-overlay-pane').filter({ hasText: 'Add Grocery Item' });
     await expect(overlay).toBeVisible();
     await expectAccessible(page, 'Dashboard FAB quick actions overlay');
 
@@ -56,9 +57,10 @@ test.describe('Dashboard & Quick Actions FAB', () => {
 
     await expect(overlay.getByText('Add Grocery Item')).toBeVisible();
     await expect(overlay.getByText('Log Chore')).toBeVisible();
-    await expect(overlay.getByText('Plan Meal')).toBeVisible();
-    await expect(overlay.getByText('Record Bill')).toBeVisible();
+    await expect(overlay.getByText('Plan a Meal')).toBeVisible();
+    await expect(overlay.getByText('Record Bill Payment')).toBeVisible();
 
+    await overlay.locator('button, a, [tabindex]').first().focus();
     await page.keyboard.press('Escape');
     await expect(overlay).toBeHidden();
   });

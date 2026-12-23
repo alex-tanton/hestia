@@ -15,7 +15,10 @@ test.describe('Shopping Lists, Barcode Scanner & Offline Sync', () => {
     await expectAccessible(page, '/lists');
 
     // Open Add Item modal (MatBottomSheet on <600px, MatDialog on >=600px)
-    const fab = page.getByRole('button', { name: 'Add grocery item' });
+    await expect(
+      page.getByRole('button', { name: /Switch active shopping list/i }),
+    ).not.toContainText('Shopping List');
+    const fab = page.getByRole('button', { name: 'Add grocery item', exact: true });
     await expect(fab).toBeVisible();
     await fab.click();
 
@@ -24,7 +27,7 @@ test.describe('Shopping Lists, Barcode Scanner & Offline Sync', () => {
     await expectAccessible(page, 'Add grocery item modal');
 
     await modal.getByLabel(/Item name|Name/i).fill('Organic Oat Milk');
-    await modal.getByRole('button', { name: /Save|Add item/i }).click();
+    await modal.getByRole('button', { name: /Save|Add Grocery Item|Add item/i }).click();
 
     // Optimistic add triggers Undo toast
     await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
@@ -62,16 +65,17 @@ test.describe('Shopping Lists, Barcode Scanner & Offline Sync', () => {
     request,
   }) => {
     await signIn(page, SEED.alex.email);
-    await openList(page, 'Groceries');
+    await openList(page, 'This Week');
     await waitForServiceWorker(page);
 
     const listId = queryValue(
-      `SELECT id::text FROM public.shopping_lists WHERE name = 'Groceries' LIMIT 1`,
+      `SELECT id::text FROM public.shopping_list WHERE name = 'This Week' LIMIT 1`,
     );
     const token = await accessToken(request, SEED.alex.email);
     const idempotencyBody = {
+      source: 'manual',
       id: '11111111-1111-4111-8111-111111111111',
-      name: 'Idempotent Sourdough',
+      itemName: 'Idempotent Sourdough',
     };
 
     // First and second replay with identical client id must succeed / be idempotent
@@ -85,11 +89,11 @@ test.describe('Shopping Lists, Barcode Scanner & Offline Sync', () => {
     await page.getByRole('button', { name: 'Add grocery item' }).click();
     const modal = page.locator('.cdk-overlay-pane');
     await modal.getByLabel(/Item name|Name/i).fill('Offline Almond Butter');
-    await modal.getByRole('button', { name: /Save|Add item/i }).click();
+    await modal.getByRole('button', { name: /Save|Add Grocery Item|Add item/i }).click();
 
     await expect(page.getByRole('button', { name: 'View offline sync status' })).toBeVisible();
 
     await context.setOffline(false);
-    await expect(page.getByText('Offline Almond Butter')).toBeVisible();
+    await expect(page.getByText('Offline Almond Butter').first()).toBeVisible();
   });
 });

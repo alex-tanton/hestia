@@ -43,7 +43,7 @@ test.describe('Meals, Bills, Chores & Settings', () => {
     await expectAccessible(page, '/bills');
 
     const oakId = queryValue(
-      `SELECT id::text FROM public.households WHERE name = '${SEED.oakStreet.name}'`,
+      `SELECT id::text FROM public.household WHERE name = '${SEED.oakStreet.name}'`,
     );
     const token = await accessToken(request, SEED.alex.email);
     const billIds = await householdBillIds(request, token, oakId);

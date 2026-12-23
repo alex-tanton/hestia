@@ -208,11 +208,7 @@ export const POPULAR_BANNERS: StoreBanner[] = [
                   class="step-cta-btn"
                 >
                   @if (isSubmitting()) {
-                    <mat-progress-spinner
-                      mode="indeterminate"
-                      diameter="20"
-                      class="btn-spinner"
-                    ></mat-progress-spinner>
+                    <span>Saving...</span>
                   } @else {
                     <span>{{
                       householdChoice() === 'create'
@@ -292,11 +288,7 @@ export const POPULAR_BANNERS: StoreBanner[] = [
                     class="step-cta-btn"
                   >
                     @if (isSubmitting()) {
-                      <mat-progress-spinner
-                        mode="indeterminate"
-                        diameter="20"
-                        class="btn-spinner"
-                      ></mat-progress-spinner>
+                      <span>Saving...</span>
                     } @else {
                       <span>Continue to Summary</span>
                     }

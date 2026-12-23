@@ -14,16 +14,19 @@ test.describe('Deals & Weekly Flyers', () => {
     ).toBeVisible();
     await expectAccessible(page, '/deals (Deal Search)');
 
-    // Primary Tabs: Deal Search | Weekly Flyers
-    const dealSearchTab = page.getByRole('tab', { name: 'Deal Search' });
-    const weeklyFlyersTab = page.getByRole('tab', { name: 'Weekly Flyers' });
-    await expect(dealSearchTab).toBeVisible();
+    // Primary Tabs: Flyers | Search Deals
+    const weeklyFlyersTab = page.getByRole('tab', { name: 'Flyers' });
+    const dealSearchTab = page.getByRole('tab', { name: 'Search Deals' });
     await expect(weeklyFlyersTab).toBeVisible();
+    await expect(dealSearchTab).toBeVisible();
+
+    await dealSearchTab.click();
+    await expectAccessible(page, '/deals (Search Deals)');
 
     // Search and filter chips
     const searchInput = page
-      .getByRole('searchbox', { name: /Search/i })
-      .or(page.getByLabel(/Search deals/i))
+      .getByRole('searchbox')
+      .or(page.getByRole('textbox', { name: /Search deals|Search/i }))
       .first();
     if (await searchInput.isVisible()) {
       await searchInput.fill('milk');

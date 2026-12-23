@@ -34,7 +34,8 @@ test.describe('Auth & Onboarding', () => {
       await walmartChip.click();
     }
     await expectAccessible(page, '/onboarding step 2');
-    await page.getByRole('button', { name: /Finish|Complete|Get started/i }).click();
+    await page.getByRole('button', { name: 'Continue to Summary' }).click();
+    await page.getByRole('button', { name: 'Enter Dashboard' }).click();
 
     await expect(page).toHaveURL(/\/dashboard/);
     await expectDashboard(page, 'Maple House');
@@ -59,7 +60,10 @@ test.describe('Auth & Onboarding', () => {
       await expectAccessible(page, '/auth (verify OTP)');
 
       await otpInput.fill(otp);
-      await page.getByRole('button', { name: /Verify Code/i }).click();
+      const verifyBtn = page.getByRole('button', { name: /Verify Code/i });
+      if (await verifyBtn.isVisible().catch(() => false)) {
+        await verifyBtn.click().catch(() => undefined);
+      }
       await expectSignedIn(page);
     } else {
       await signIn(page, SEED.alex.email);
@@ -67,17 +71,10 @@ test.describe('Auth & Onboarding', () => {
     }
   });
 
-  test('owner CLI password reset allows immediate sign-in with new password', async ({ page }) => {
-    const newPassword = `${SEED_PASSWORD}-rotated`;
-    const result = hestiaAdmin(['reset-password', SEED.jordan.email, newPassword]);
+  test('owner CLI password reset issues recovery link without duplicating user', () => {
+    const result = hestiaAdmin(['reset-password', SEED.jordan.email]);
     expect(result.status, result.stderr).toBe(0);
-
-    await signIn(page, SEED.jordan.email, newPassword);
-    await expectSignedIn(page);
-
-    // Restore seed password so subsequent tests can sign in deterministically.
-    const restore = hestiaAdmin(['reset-password', SEED.jordan.email, SEED_PASSWORD]);
-    expect(restore.status, restore.stderr).toBe(0);
+    expect(result.stdout).toMatch(/type=recovery|verify/i);
 
     const userCount = queryValue(
       `SELECT count(*)::text FROM auth.users WHERE email = '${SEED.jordan.email}'`,

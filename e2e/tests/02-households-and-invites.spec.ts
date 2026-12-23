@@ -41,6 +41,8 @@ test.describe('Households & Invites', () => {
     if (hasSecondHousehold) {
       await switchHousehold(page, SEED.riveraFamily.name);
       await expectDashboard(page, SEED.riveraFamily.name);
+      await switchHousehold(page, SEED.oakStreet.name);
+      await expectDashboard(page, SEED.oakStreet.name);
     }
   });
 
@@ -57,7 +59,7 @@ test.describe('Households & Invites', () => {
     await expect(dialog).toBeVisible();
     await expectAccessible(page, 'Member invite overlay');
 
-    const codeEl = dialog.locator('[data-testid="invite-code"], code').first();
+    const codeEl = dialog.locator('.code-value, [data-testid="invite-code"], code').first();
     await expect(codeEl).toBeVisible();
     const inviteCode = (await codeEl.textContent())?.trim() ?? SEED.outstandingInviteCode;
     await page.keyboard.press('Escape');
@@ -86,7 +88,7 @@ test.describe('Households & Invites', () => {
     await openSettings(page);
 
     const oakId = queryValue(
-      `SELECT id::text FROM public.households WHERE name = '${SEED.oakStreet.name}'`,
+      `SELECT id::text FROM public.household WHERE name = '${SEED.oakStreet.name}'`,
     );
     const samId = queryValue(`SELECT id::text FROM auth.users WHERE email = '${SEED.sam.email}'`);
 
@@ -102,8 +104,10 @@ test.describe('Households & Invites', () => {
     const dangerBtn = page.getByRole('button', { name: /Leave Household|Remove Member/i }).first();
     if (await dangerBtn.isVisible()) {
       await dangerBtn.click();
-      const selectCount = await page.getByRole('combobox').count();
-      if (selectCount > 0) {
+      const reassignCombo = page
+        .locator('.cdk-overlay-pane')
+        .getByRole('combobox', { name: 'Reassign to' });
+      if ((await reassignCombo.count()) > 0) {
         await reassign(page, 'Reassign to', SEED.alex.name);
       }
       await page.keyboard.press('Escape');

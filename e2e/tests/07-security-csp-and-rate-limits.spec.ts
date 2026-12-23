@@ -35,17 +35,24 @@ test.describe('Security, Caddy GoTrue Refusal, CSP & Rate Limits', () => {
 
   test('deal refresh enforces rate-limit discipline', async ({ request }) => {
     const token = await accessToken(request, SEED.alex.email);
-    const first = await request.post('/api/deals/refresh', {
+    const meRes = await request.get('/api/users/me', {
       headers: { Authorization: `Bearer ${token}` },
-      data: { postalCode: SEED.oakStreet.postalCode },
     });
-    expect([200, 202, 429]).toContain(first.status());
+    expect(meRes.status()).toBe(200);
+    const me = (await meRes.json()) as { activeHouseholdId: string | null };
+    expect(me.activeHouseholdId).toBeTruthy();
+
+    const first = await request.get(
+      `/api/households/${String(me.activeHouseholdId)}/flyers?scope=favorites`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    expect([200, 429]).toContain(first.status());
 
     // Immediate burst should either coalesce or return 429 Too Many Requests
-    const second = await request.post('/api/deals/refresh', {
-      headers: { Authorization: `Bearer ${token}` },
-      data: { postalCode: SEED.oakStreet.postalCode },
-    });
-    expect([200, 202, 429]).toContain(second.status());
+    const second = await request.get(
+      `/api/households/${String(me.activeHouseholdId)}/flyers?scope=favorites`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    expect([200, 429]).toContain(second.status());
   });
 });

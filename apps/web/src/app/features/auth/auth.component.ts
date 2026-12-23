@@ -594,10 +594,11 @@ export class AuthComponent implements OnInit, OnDestroy {
       if (this.mode() === 'signin') {
         await this.auth.signInWithPassword(email, password);
         await this.household.hydrateFromServer();
+        await this.router.navigate(['/dashboard']);
       } else {
         await this.auth.signUp({ email, password });
+        await this.router.navigate(['/onboarding']);
       }
-      await this.router.navigate(['/dashboard']);
     } catch (err: unknown) {
       let msg = 'Authentication failed.';
       if (err && typeof err === 'object') {
