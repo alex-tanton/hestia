@@ -22,8 +22,8 @@ Requirements for **v3.2 Angular Upgrade & Live Polish** (9 requirements across 3
 
 ### Verification & CI Ratchets
 
-- [ ] **VER-01**: All `@hestia/web` unit and component harness test suites pass on Angular 21 (including new tests for Settings theme toggle, live nav badge counts, and inactive query-key sentinels) while maintaining or exceeding coverage thresholds (85/80/80/85).
-- [ ] **VER-02**: Full Playwright E2E suite (desktop + mobile) and 4-way zero-exclusion WCAG 2.1 AA matrix pass on Angular 21 (including theme toggle persistence and live badge verification), alongside all monorepo CI gates (typecheck, lint, format:check, build, knip, audit, repo-hygiene).
+- [x] **VER-01**: All `@hestia/web` unit and component harness test suites pass on Angular 21 (including new tests for Settings theme toggle, live nav badge counts, and inactive query-key sentinels) while maintaining or exceeding coverage thresholds (85/80/80/85).
+- [x] **VER-02**: Full Playwright E2E suite (desktop + mobile) and 4-way zero-exclusion WCAG 2.1 AA matrix pass on Angular 21 (including theme toggle persistence and live badge verification), alongside all monorepo CI gates (typecheck, lint, format:check, build, knip, audit, repo-hygiene).
 
 ## Future Requirements
 
@@ -51,8 +51,8 @@ Deferred beyond v3.2:
 | POL-01 | Phase 30 | Complete |
 | POL-02 | Phase 30 | Complete |
 | POL-03 | Phase 30 | Complete |
-| VER-01 | Phase 31 | Pending |
-| VER-02 | Phase 31 | Pending |
+| VER-01 | Phase 31 | Complete |
+| VER-02 | Phase 31 | Complete |
 
 **Coverage:**
 - v3.2 requirements: 9 total

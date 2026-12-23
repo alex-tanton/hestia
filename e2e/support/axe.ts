@@ -6,13 +6,15 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 /**
  * Injects a global style tag suppressing CSS transitions and animations test-wide so sheets and
- * dialogs settle instantaneously without timing flakes per D-11.
+ * dialogs settle instantaneously without timing flakes per D-11. Uses 1ms rather than 0s so
+ * Chromium still dispatches animationend/transitionend events expected by Angular Material 21
+ * overlay exit handlers (e.g. MatBottomSheetContainer).
  */
 export async function disableAnimations(page: Page): Promise<void> {
   await page
     .addStyleTag({
       content:
-        '*, *::before, *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition-duration: 0s !important; transition-delay: 0s !important; }',
+        '*, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0s !important; transition-duration: 1ms !important; transition-delay: 0s !important; }',
     })
     .catch(() => undefined);
 }

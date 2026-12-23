@@ -24,7 +24,7 @@ See `.planning/MILESTONES.md` and `.planning/milestones/` for archived roadmaps,
 
 - [x] **Phase 29: Angular 21 Ecosystem Upgrade & Advisory Elimination** - Upgrade Angular 19 → 21 plus Material/CDK, TanStack Angular Query, and Vitest/AnalogJS toolchain; remove all 12 Angular 19 EOL advisories from `scripts/audit-allowlist.json`. (completed 2026-12-23)
 - [x] **Phase 30: Theme Toggle, Live Nav Badges & Query-Key Cleanup** - Add accessible Appearance toggle in Settings wired to `ThemeService.setPreference()`, drive `ShellComponent` `lists`/`hub` badges from live `HOUSEHOLD_SCOPE` queries, and normalize `bills`/`chores` inactive query-key sentinels. (completed 2026-12-23)
-- [ ] **Phase 31: Angular 21 Verification, E2E & CI Ratchets** - Verify and harden unit/harness tests, Playwright E2E journeys, 4-way WCAG 2.1 AA matrix, bundle budgets, Knip, and full CI gates on Angular 21.
+- [x] **Phase 31: Angular 21 Verification, E2E & CI Ratchets** - Verify and harden unit/harness tests, Playwright E2E journeys, 4-way WCAG 2.1 AA matrix, bundle budgets, Knip, and full CI gates on Angular 21. (completed 2026-12-23)
 
 ## Phase Details
 
@@ -74,13 +74,13 @@ Plans:
   3. 4-way zero-exclusion WCAG 2.1 AA accessibility matrix passes with zero violations across light/dark and desktop/mobile.
   4. All monorepo CI gates (`typecheck`, `lint`, `format:check`, `build`, `knip`, `audit`, `repo-hygiene`) pass green.
 
-**Plans**: 2 plans
+**Plans**: 2/2 plans complete
 Plans:
 **Wave 1**
-- [ ] 31-01-PLAN.md — Verify `@hestia/web` unit/harness coverage (85/80/80/85), non-web tests, and full monorepo CI ratchets on Angular 21 (VER-01, VER-02)
+- [x] 31-01-PLAN.md — Verify `@hestia/web` unit/harness coverage (85/80/80/85), non-web tests, and full monorepo CI ratchets on Angular 21 (VER-01, VER-02)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 31-02-PLAN.md — Extend `06-meals-bills-chores-settings.spec.ts` for Appearance toggle persistence & live nav badges, then pass full Playwright E2E and 4-way zero-exclusion WCAG 2.1 AA matrix (VER-02)
+- [x] 31-02-PLAN.md — Extend `06-meals-bills-chores-settings.spec.ts` for Appearance toggle persistence & live nav badges, then pass full Playwright E2E and 4-way zero-exclusion WCAG 2.1 AA matrix (VER-02)
 
 ## Progress
 
@@ -88,7 +88,7 @@ Plans:
 |-------|-----------|----------------|--------|-----------|
 | 29. Angular 21 Ecosystem Upgrade & Advisory Elimination | v3.2 | 2/2 | Complete    | 2026-12-23 |
 | 30. Theme Toggle, Live Nav Badges & Query-Key Cleanup | v3.2 | 1/1 | Complete    | 2026-12-23 |
-| 31. Angular 21 Verification, E2E & CI Ratchets | v3.2 | 0/TBD | Not started | - |
+| 31. Angular 21 Verification, E2E & CI Ratchets | v3.2 | 2/2 | Complete    | 2026-12-23 |
 
 ---
 *Roadmap updated: 2026-12-22 for v3.2 Angular Upgrade & Live Polish*

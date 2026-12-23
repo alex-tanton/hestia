@@ -16,13 +16,13 @@
     {
       "number": "31",
       "name": "Angular 21 Verification, E2E & CI Ratchets",
-      "status": "pending"
+      "status": "complete"
     }
   ],
   "next": {
-    "command": "/gsd-progress --next",
-    "label": "Advance to the next step (plan phase 31)",
-    "reason": "Phase 31 of 3 — needs a plan"
+    "command": "/gsd-new-milestone",
+    "label": "Start a new milestone",
+    "reason": "All phases complete — start a new milestone"
   },
-  "updated_at": "2026-12-23T17:09:24.532Z"
+  "updated_at": "2026-12-23T19:35:02.896Z"
 }
