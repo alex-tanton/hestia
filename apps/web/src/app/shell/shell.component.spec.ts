@@ -13,6 +13,9 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { ShellComponent } from './shell.component';
 import { registerMaterialSymbols } from '../core/icons/icon-registry';
 import { ActiveHouseholdService } from '../core/household/active-household.service';
+import { ListsService } from '../features/lists/services/lists.service';
+import { ChoresService } from '../features/chores/services/chores.service';
+import { BillsService } from '../features/bills/services/bills.service';
 import { OfflineQueueService, type SyncStatus } from '../core/offline/offline-queue.service';
 import {
   createMockBreakpointObserver,
@@ -30,9 +33,26 @@ class TestRouteComponent {
 describe('ShellComponent', () => {
   let mockBreakpointObserver: MockBreakpointController;
   let router: Router;
+  const activeHouseholdIdSignal = signal<string | null>('h-1');
+  const listsDataSignal = signal<{ outstandingCount: number }[]>([]);
+  const overdueChoresSignal = signal<{ id: string }[]>([]);
+  const todayChoresSignal = signal<{ id: string }[]>([]);
+  const overdueBillsSignal = signal<{ id: string }[]>([]);
+  const upcomingBillsSignal = signal<{ currentOccurrenceDate: string }[]>([]);
+  const getChoresQuerySpy = vi.fn();
+  const getBillsQuerySpy = vi.fn();
+  const todayIso = '2026-12-23';
 
   beforeEach(() => {
     mockBreakpointObserver = createMockBreakpointObserver('desktop');
+    activeHouseholdIdSignal.set('h-1');
+    listsDataSignal.set([]);
+    overdueChoresSignal.set([]);
+    todayChoresSignal.set([]);
+    overdueBillsSignal.set([]);
+    upcomingBillsSignal.set([]);
+    getChoresQuerySpy.mockClear();
+    getBillsQuerySpy.mockClear();
 
     TestBed.configureTestingModule({
       imports: [ShellComponent],
@@ -70,10 +90,35 @@ describe('ShellComponent', () => {
           provide: ActiveHouseholdService,
           useValue: {
             activeHouseholdName: signal('Our Family'),
-            activeHouseholdId: signal('h-1'),
+            activeHouseholdId: activeHouseholdIdSignal.asReadonly(),
             activeHousehold: signal({ id: 'h-1', name: 'Our Family' }),
             memberships: signal([]),
             hydrateFromServer: vi.fn(() => Promise.resolve()),
+          },
+        },
+        {
+          provide: ListsService,
+          useValue: {
+            householdListsQuery: {
+              data: listsDataSignal.asReadonly(),
+            },
+          },
+        },
+        {
+          provide: ChoresService,
+          useValue: {
+            overdueChores: overdueChoresSignal.asReadonly(),
+            todayChores: todayChoresSignal.asReadonly(),
+            getTodayIso: () => todayIso,
+            getChoresQuery: getChoresQuerySpy,
+          },
+        },
+        {
+          provide: BillsService,
+          useValue: {
+            overdueBills: overdueBillsSignal.asReadonly(),
+            upcomingBills: upcomingBillsSignal.asReadonly(),
+            getBillsQuery: getBillsQuerySpy,
           },
         },
         { provide: MatBottomSheet, useValue: { open: vi.fn() } },
@@ -195,10 +240,13 @@ describe('ShellComponent', () => {
     expect(contentContainer!.tagName.toLowerCase()).toBe('main');
   });
 
-  it('shows MatBadge when pending count is greater than zero and hides when zero (D-07)', async () => {
+  it('derives live MatBadge counts from HOUSEHOLD_SCOPE queries, hides at zero, and resets on household switch or sign-out (POL-02, D-07)', async () => {
     const fixture = TestBed.createComponent(ShellComponent);
     fixture.detectChanges();
     const loader = TestbedHarnessEnvironment.loader(fixture);
+
+    expect(getChoresQuerySpy).toHaveBeenCalledTimes(1);
+    expect(getBillsQuerySpy).toHaveBeenCalledTimes(1);
 
     const component = fixture.componentInstance;
     expect(component.getBadgeCount('lists')).toBeNull();
@@ -209,11 +257,20 @@ describe('ShellComponent', () => {
       expect(await badge.isHidden()).toBe(true);
     }
 
-    component.badgeCounts.set({ lists: 3, hub: 0 });
+    // Populate active lists and due/overdue chores & bills (including one far-future bill to exclude)
+    listsDataSignal.set([{ outstandingCount: 2 }, { outstandingCount: 3 }]);
+    overdueChoresSignal.set([{ id: 'c-1' }]);
+    todayChoresSignal.set([{ id: 'c-2' }, { id: 'c-3' }]);
+    overdueBillsSignal.set([{ id: 'b-1' }]);
+    upcomingBillsSignal.set([
+      { currentOccurrenceDate: todayIso },
+      { currentOccurrenceDate: '2026-12-20' },
+      { currentOccurrenceDate: '2027-01-15' },
+    ]);
     fixture.detectChanges();
 
-    expect(component.getBadgeCount('lists')).toBe(3);
-    expect(component.getBadgeCount('hub')).toBeNull();
+    expect(component.getBadgeCount('lists')).toBe(5);
+    expect(component.getBadgeCount('hub')).toBe(6);
 
     const updatedBadges = await loader.getAllHarnesses(MatBadgeHarness);
     const visibleTexts: string[] = [];
@@ -222,12 +279,32 @@ describe('ShellComponent', () => {
         visibleTexts.push(await badge.getText());
       }
     }
-    expect(visibleTexts).toEqual(['3']);
+    expect(visibleTexts).toEqual(['5', '6']);
+
+    // Sign-out immediately zeroes badges even if stale source signals remain populated
+    activeHouseholdIdSignal.set(null);
+    fixture.detectChanges();
+    expect(component.getBadgeCount('lists')).toBeNull();
+    expect(component.getBadgeCount('hub')).toBeNull();
+
+    const signedOutBadges = await loader.getAllHarnesses(MatBadgeHarness);
+    for (const badge of signedOutBadges) {
+      expect(await badge.isHidden()).toBe(true);
+    }
+
+    // Switching to another household shows the new household's counts cleanly
+    activeHouseholdIdSignal.set('h-2');
+    listsDataSignal.set([{ outstandingCount: 1 }]);
+    overdueChoresSignal.set([]);
+    todayChoresSignal.set([]);
+    overdueBillsSignal.set([]);
+    upcomingBillsSignal.set([{ currentOccurrenceDate: '2027-02-01' }]);
+    fixture.detectChanges();
+
+    expect(component.getBadgeCount('lists')).toBe(1);
+    expect(component.getBadgeCount('hub')).toBeNull();
 
     expect(component.getBadgeCount(undefined)).toBeNull();
-    component.badgeCounts.set({ lists: 4, hub: 0 });
-    expect(component.getBadgeCount('lists')).toBe(4);
-    expect(component.getBadgeCount('hub')).toBeNull();
     component.onCanvasScroll({ target: { scrollTop: 20 } } as unknown as Event);
     expect(component.isElevated()).toBe(true);
     component.onCanvasScroll({ target: { scrollTop: 0 } } as unknown as Event);
