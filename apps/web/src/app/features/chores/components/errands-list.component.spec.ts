@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { inject, provideAppInitializer, signal } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -71,7 +70,6 @@ describe('ErrandsListComponent', () => {
     TestBed.configureTestingModule({
       imports: [ErrandsListComponent],
       providers: [
-        provideNoopAnimations(),
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),

@@ -1,6 +1,5 @@
 import { vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import type { HarnessLoader } from '@angular/cdk/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
@@ -61,7 +60,6 @@ describe('DealDetailModalComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DealDetailModalComponent],
       providers: [
-        provideNoopAnimations(),
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),

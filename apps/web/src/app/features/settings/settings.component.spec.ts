@@ -1,7 +1,6 @@
 import { vi } from 'vitest';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { inject, provideAppInitializer, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { MatIconRegistry } from '@angular/material/icon';
@@ -218,7 +217,6 @@ describe('SettingsComponent', () => {
       imports: [SettingsComponent],
       providers: [
         provideRouter([]),
-        provideNoopAnimations(),
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),

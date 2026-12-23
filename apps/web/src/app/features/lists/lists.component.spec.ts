@@ -3,7 +3,6 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { type HarnessLoader } from '@angular/cdk/testing';
 import { expect, vi } from 'vitest';
 import { provideAppInitializer, inject, signal } from '@angular/core';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatIconRegistry } from '@angular/material/icon';
@@ -163,7 +162,6 @@ describe('ListsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ListsComponent],
       providers: [
-        provideNoopAnimations(),
         provideRouter([{ path: 'lists', component: ListsComponent }]),
         { provide: ActivatedRoute, useValue: mockActivatedRoute },
         { provide: BreakpointObserver, useValue: mockBreakpointObserver },

@@ -1,6 +1,5 @@
 import { vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import type { HarnessLoader } from '@angular/cdk/testing';
 import { MatChipOptionHarness } from '@angular/material/chips/testing';
@@ -42,7 +41,6 @@ describe('DealFilterDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DealFilterDialogComponent],
       providers: [
-        provideNoopAnimations(),
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),

@@ -2,7 +2,6 @@ import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { expect, vi } from 'vitest';
 import { provideAppInitializer, inject } from '@angular/core';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatIconRegistry } from '@angular/material/icon';
 import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
@@ -47,7 +46,6 @@ describe('ListItemRowComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ListItemRowComponent],
       providers: [
-        provideNoopAnimations(),
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),

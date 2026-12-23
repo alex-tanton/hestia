@@ -1,6 +1,5 @@
 import { vi } from 'vitest';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal, provideAppInitializer, inject } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -92,7 +91,6 @@ describe('ChoreFormDialogComponent', () => {
     TestBed.configureTestingModule({
       imports: [ChoreFormDialogComponent],
       providers: [
-        provideNoopAnimations(),
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),

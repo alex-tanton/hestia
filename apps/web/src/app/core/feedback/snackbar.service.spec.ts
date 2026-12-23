@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { type HarnessLoader } from '@angular/cdk/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatSnackBarHarness } from '@angular/material/snack-bar/testing';
 import { expect, vi } from 'vitest';
@@ -24,7 +24,10 @@ describe('SnackbarService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [SnackbarHostComponent, MatSnackBarModule],
-      providers: [provideNoopAnimations(), SnackbarService],
+      providers: [
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+        SnackbarService,
+      ],
     });
 
     fixture = TestBed.createComponent(SnackbarHostComponent);

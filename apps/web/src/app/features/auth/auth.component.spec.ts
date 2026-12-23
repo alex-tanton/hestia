@@ -10,7 +10,6 @@ import { MatInputHarness } from '@angular/material/input/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatProgressSpinnerHarness } from '@angular/material/progress-spinner/testing';
 import { DomSanitizer } from '@angular/platform-browser';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { AuthComponent } from './auth.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { ActiveHouseholdService } from '../../core/household/active-household.service';
@@ -53,7 +52,6 @@ describe('AuthComponent', () => {
     TestBed.configureTestingModule({
       imports: [AuthComponent],
       providers: [
-        provideNoopAnimations(),
         provideRouter([]),
         { provide: AuthService, useValue: mockAuth },
         { provide: ActiveHouseholdService, useValue: mockHousehold },

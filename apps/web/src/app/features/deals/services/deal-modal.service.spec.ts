@@ -1,6 +1,5 @@
 import { Component, provideAppInitializer, inject } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import type { HarnessLoader } from '@angular/cdk/testing';
@@ -64,7 +63,6 @@ describe('DealModalService', () => {
     await TestBed.configureTestingModule({
       imports: [DealModalTestHostComponent, MatBottomSheetModule, MatDialogModule],
       providers: [
-        provideNoopAnimations(),
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),
