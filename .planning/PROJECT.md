@@ -12,18 +12,11 @@ Hestia is a self-hosted household-management PWA (grocery deals, shopping lists,
 - **v2.1 — Grocery & Deals Intelligence (2026-11-10):** 5 phases, 13 plans, 16 requirements. Flipp & Open Food Facts CDN delivery, derived original prices & discount badges, fast background deal ingestion, camera/manual barcode scanning for grocery list adding and checkout check-off, flexible meal planning with standalone custom items, and comprehensive unit, integration, and Playwright E2E test hardening with WCAG 2.1 AA accessibility audits.
 - **v3.0 — Material Design 3 Overhaul (2026-11-20):** 5 phases, 31 plans, 32 requirements. Completely overhauled frontend across all screens using Google Material Design 3 for Web (`@material/web@2.5.0`), static Warm Terracotta tonal CSS tokens, inline SVG Material Symbols Rounded registry, responsive window size classes (`NavigationBar` <600px, `NavigationRail` >=600px), single-h1 hierarchy in Top App Bar, persistent Undo snackbar queue, modal bottom sheets, pure semantic CSS replacing Tailwind CSS v4, Radix UI, and Lucide icons, with passing Vitest unit/DOM suites (881 tests), 24 Playwright E2E journeys (56 test cases), and light/dark WCAG 2.1 AA audits.
 - **v3.1 — Strict Angular Material 3 UI (2026-12-23):** 7 phases (22–28), 29 plans, 27 requirements. Rebuilt `apps/web` on Angular 19+ standalone architecture and official `@angular/material` M3 with Warm Terracotta Sass theming, zero bespoke `.css` files, inline SVG `MatIconRegistry`, TanStack Angular Query + `idb-keyval`, live Dashboard queries/mutations, full E2E Playwright overhaul (29/29 desktop/mobile tests) with 4-way zero-exclusion WCAG 2.1 AA matrix, and 58/58 unit/harness test files (377/377 tests).
+- **v3.2 — Angular Upgrade & Live Polish (2026-12-23):** 3 phases (29–31), 5 plans, 9 requirements. Upgraded `apps/web` from Angular 19.2.x → 21.2.28 (with Material/CDK 21.2.14, stable `@tanstack/angular-query` 5.108.9, `@analogjs/*` 3.2.1, `typescript` ~5.9.3), removed all 12 Angular 19 EOL GHSAs from `scripts/audit-allowlist.json` (6 `domutils` remain), added accessible Settings Appearance toggle (`System`/`Light`/`Dark`) wired to `ThemeService.setPreference()`, wired live `ShellComponent` `lists`/`hub` `MatBadge` counts from `HOUSEHOLD_SCOPE` queries, normalized `bills`/`chores` `['inactive-*']` query-key sentinels, and passed 58/58 unit/harness files (380/380 tests, 93.59%/80.77%/91.14%/94.88%), 33/33 Playwright E2E tests (desktop + mobile, 4-way zero-exclusion WCAG 2.1 AA), 311.3 KB gzipped shell budget, and all monorepo CI gates.
 
-## Current Milestone: v3.2 Angular Upgrade & Live Polish
+## Next Milestone
 
-**Goal:** Upgrade `apps/web` from Angular 19 to Angular 21 (with aligned `@angular/material`, `@tanstack/angular-query-experimental`, and Vitest/AnalogJS tooling) to eliminate all 12 allowlisted Angular 19 EOL security advisories, wire `ThemeService.setPreference()` to a Settings appearance toggle, wire live navigation badge counts in `ShellComponent`, and normalize `bills`/`chores` query-key inactive sentinels.
-
-**Target features:**
-- Upgrade Angular ecosystem in `apps/web` from 19.x → 21.x (`@angular/*`, `@angular/material`, `@angular/cdk`, `@angular/build`, `@angular/cli`, `@angular/service-worker`, `zone.js` or zoneless compat, `typescript`, `@tanstack/angular-query-experimental`, `@analogjs/*`, `@testing-library/angular`)
-- Remove all 12 Angular 19 EOL GHSA entries from `scripts/audit-allowlist.json` and pass `pnpm audit` + full CI gate
-- Wire `ThemeService.setPreference()` (`auto` / `light` / `dark`) to an accessible Material 3 Appearance control in Settings
-- Wire live `ShellComponent.badgeCounts` (`lists` and `hub`) from `HOUSEHOLD_SCOPE` queries (`ListsService`, `ChoresService`, `BillsService`)
-- Normalize query-key fallbacks in `bills.service.ts` and `chores.service.ts` (`hhId ?? 'none'` → `['inactive-*']`) to match all other household services
-- Re-verify full unit/harness suites, Playwright E2E suite, 4-way WCAG 2.1 AA matrix, and build bundle budgets on Angular 21
+Run `/gsd-new-milestone` to define scope, requirements, and roadmap for the next milestone.
 
 ## Core Value
 
@@ -112,13 +105,21 @@ The application is securely reachable at `https://hestia.aberrance.app` with zer
 - ✓ **CORE-01..04**: 7-day meal planner & recipes, bills & recurrence, chores & rotation drag-drop, and household settings with Web Push & invites — Phase 27
 - ✓ **VERIFY-01..03**: 58/58 unit/harness test files (377/377 tests), 8 Angular M3 Playwright E2E specs (29/29 tests), and 4-way WCAG 2.1 AA accessibility matrix — Phase 28
 
+### Validated (v3.2)
+
+- ✓ **UPG-01**: Upgraded `apps/web` core Angular packages from 19.2.x to 21.2.28 with explicit `@angular/forms: ^21.2.28` and isolated local `typescript ~5.9.3` — Phase 29
+- ✓ **UPG-02**: Upgraded aligned ecosystem packages (`@angular/material`/`cdk` 21.2.14, stable `@tanstack/angular-query` 5.108.9, `@analogjs/*` 3.2.1, `@testing-library/angular` 19.7.0, `zone.js` ~0.16.4) with zero bespoke `.css` files and zero `::ng-deep` — Phase 29
+- ✓ **UPG-03**: Migrated runtime/test configs (`app.config.ts`, `test-setup.ts`, `DOCUMENT` imports, `TestBed.tick()`, `MATERIAL_ANIMATIONS`) and verified 303.3–311.3 KB gzipped app shell within 350 KB budget — Phases 29 & 30
+- ✓ **UPG-04**: Removed all 12 Angular 19.x EOL GHSA entries from `scripts/audit-allowlist.json` (only 6 upstream `domutils` entries remain) — Phase 29
+- ✓ **POL-01**: Accessible Material 3 `Appearance` toggle (`System`/`Light`/`Dark`) in Settings wired to `ThemeService.setPreference()` with immediate `html.dark-theme` toggle and `localStorage` persistence — Phase 30
+- ✓ **POL-02**: Live `ShellComponent` `lists` and `hub` `MatBadge` counts derived from `HOUSEHOLD_SCOPE` queries, hidden at zero, and reset cleanly on household switch or sign-out — Phase 30
+- ✓ **POL-03**: Normalized `bills.service.ts` and `chores.service.ts` inactive query-key sentinels from `hhId ?? 'none'` to `['inactive-*']` — Phase 30
+- ✓ **VER-01**: All 58 `@hestia/web` unit/harness test files (380/380 tests) pass above 85/80/80/85 coverage thresholds (93.59% / 80.77% / 91.14% / 94.88%) plus all non-web workspace test suites — Phase 31
+- ✓ **VER-02**: Full 33-test Playwright E2E suite (21 desktop + 12 mobile) and 4-way zero-exclusion WCAG 2.1 AA matrix pass on Angular 21 alongside all monorepo CI gates — Phase 31
+
 ### Active
 
-- Upgrade `apps/web` from Angular 19 → 21 and remove all 12 Angular 19 EOL allowlist entries (`UPG-01..04`).
-- Wire `ThemeService.setPreference()` to a Settings appearance toggle (`POL-01`).
-- Wire live navigation badge counts in `ShellComponent` from household queries (`POL-02`).
-- Normalize `bills.service.ts` and `chores.service.ts` query-key inactive sentinels (`POL-03`).
-- Re-verify unit, harness, E2E, WCAG 2.1 AA, bundle size, and CI gates on Angular 21 (`VER-01..02`).
+- (None yet — define in next milestone via `/gsd-new-milestone`)
 
 ### Out of Scope
 
@@ -130,10 +131,10 @@ The application is securely reachable at `https://hestia.aberrance.app` with zer
 
 ## Context
 
-- Brownfield monorepo with 21 completed and archived phases across v1.0, v2.0, v2.1, and v3.0.
+- Brownfield monorepo with 31 completed phases across v1.0, v2.0, v2.1, v3.0, v3.1, and v3.2.
 - Custom domain `hestia.aberrance.app` active under Cloudflare Tunnel.
 - pnpm workspace with Fastify backend service in `apps/service` and shared packages in `packages/*`.
-- Web frontend (`apps/web`) transitioning to Angular 19+ and `@angular/material` for strict, uncompromising Material Design 3 without custom CSS styles or HTML hacks.
+- Web frontend (`apps/web`) runs on Angular 21.2.28 and `@angular/material` 21.2.14 for strict Material Design 3 with Warm Terracotta Sass theming, zero bespoke `.css` files, zero `::ng-deep`, and stable `@tanstack/angular-query` 5.108.9.
 
 ## Constraints
 
@@ -166,6 +167,10 @@ The application is securely reachable at `https://hestia.aberrance.app` with zer
 | Angular 19 standalone architecture with official Angular Material 3 Sass theming (`mat.theme`, `mat.system-level-colors`) | Eliminates bespoke CSS and enforces strict Material Design 3 token compliance across all components | Validated — Phase 22 |
 | In-memory SVG registry via `MatIconRegistry` and `DomSanitizer` for Material Symbols Rounded | Zero external CDN requests, zero font FOIT/FOUT, typed icon name safety | Validated — Phase 22 |
 | TanStack Angular Query with `idb-keyval` persister and Angular Signals integration | Seamless offline cache persistence and reactive state management in Angular 19 | Validated — Phase 22 |
+| Explicit `@angular/forms: ^21.2.28` + local `typescript ~5.9.3` in `apps/web` | Prevented transitive `@angular/forms@20.x` peer mismatch and isolated Angular 21 compiler from root TS 6.0.3 | Validated — Phase 29 |
+| Remove deprecated `provideAnimationsAsync()`/`provideNoopAnimations()` in favor of `MATERIAL_ANIMATIONS` | Satisfied ESLint `@typescript-eslint/no-deprecated` under `--max-warnings=0` while keeping jsdom overlay assertions instant | Validated — Phase 29 |
+| `['inactive-*']` query-key sentinels & `activeHouseholdId()`-gated `computed()` badges | Kept unauthenticated queries outside `HOUSEHOLD_SCOPE` and guaranteed clean badge reset on switch/sign-out | Validated — Phase 30 |
+| `animation-duration: 1ms` in `e2e/support/axe.ts` `disableAnimations()` | Ensured Chromium still emits `animationend` so Angular Material 21 `MatBottomSheetContainer.exit()` detaches reliably | Validated — Phase 31 |
 
 ## Evolution
 
@@ -185,4 +190,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-22 after starting milestone v3.2*
+*Last updated: 2026-12-23 after v3.2 milestone*
