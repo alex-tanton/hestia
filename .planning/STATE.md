@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v3.2
 milestone_name: Angular Upgrade & Live Polish
-current_phase: 30
-current_phase_name: Theme Toggle, Live Nav Badges & Query-Key Cleanup
-status: executing
-stopped_at: Phase 29 complete, ready to plan Phase 30
-last_updated: "2026-12-23T16:57:38.322Z"
+current_phase: 31
+current_phase_name: Angular 21 Verification, E2E & CI Ratchets
+status: planning
+stopped_at: Phase 30 complete, ready to plan Phase 31
+last_updated: "2026-12-23T17:09:24.391Z"
 last_activity: 2026-12-23
-last_activity_desc: Phase 29 complete, transitioned to Phase 30
-state_head: bcb538a6f78c11892d162f19132fb0b8ce0f42f6
+last_activity_desc: Phase 30 complete, transitioned to Phase 31
+state_head: 4e8f257ae6c56b15a28e0508ae14e49b95187ae6
 progress:
   total_phases: 3
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 3
-  completed_plans: 2
-  percent: 33
+  completed_plans: 3
+  percent: 67
 ---
 
 # Project State
@@ -25,19 +25,19 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** The application is securely reachable at `https://hestia.aberrance.app` with zero open router ports via Cloudflare Tunnel, features friction-free passwordless magic link authentication, delivers reliable mobile Web Push notifications, operates under the unified Hestia brand, provides intelligent grocery deal discovery with verified barcode scanning and flexible meal planning, and presents a calm, uncluttered Material Design 3 user experience across mobile and desktop.
-**Current focus:** Phase 29 — Angular 21 Ecosystem Upgrade & Advisory Elimination
+**Current focus:** Phase 30 — Theme Toggle, Live Nav Badges & Query-Key Cleanup
 
 ## Current Position
 
-Phase: 30 (Theme Toggle, Live Nav Badges & Query-Key Cleanup) — READY TO EXECUTE
+Phase: 31 — Angular 21 Verification, E2E & CI Ratchets
 Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-23 — Phase 29 complete, transitioned to Phase 30
+Status: Ready to plan
+Last activity: 2026-12-23 — Phase 30 complete, transitioned to Phase 31
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 60
+- Total plans completed: 61
 - Average duration: ~15 min
 - Total execution time: ~5.0 hrs
 
@@ -57,6 +57,7 @@ Last activity: 2026-12-23 — Phase 29 complete, transitioned to Phase 30
 | 27 | 5 | - | - |
 | 28 | 8 | - | - |
 | 29 | 2 | - | - |
+| 30 | 1 | - | - |
 
 *Updated after each plan completion*
 **Per-Plan Metrics:**
@@ -255,7 +256,7 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-12-23T02:15:03.115Z
-Stopped at: Phase 29 complete, ready to plan Phase 30
+Stopped at: Phase 30 complete, ready to plan Phase 31
 Resume file: None
 
 ## Operator Next Steps

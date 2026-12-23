@@ -16,9 +16,9 @@ Requirements for **v3.2 Angular Upgrade & Live Polish** (9 requirements across 3
 
 ### Live Wiring & Polish
 
-- [ ] **POL-01**: User can manually select Appearance (`System` / `Light` / `Dark`) in Settings via an accessible Material 3 control wired directly to `ThemeService.setPreference()`, persisting across reloads and immediately toggling `dark-theme` without page refresh.
-- [ ] **POL-02**: `ShellComponent` displays live navigation badge counts for `lists` (active unbought item count) and `hub` (due/overdue chores and bills count) derived from `HOUSEHOLD_SCOPE` queries, hiding badges when zero and resetting cleanly on household switch or sign-out.
-- [ ] **POL-03**: `bills.service.ts` and `chores.service.ts` replace `hhId ?? 'none'` query-key fallbacks with `['inactive-*']` sentinels matching the rest of `apps/web`'s household services, preventing accidental cross-household or unauthenticated cache key collisions.
+- [x] **POL-01**: User can manually select Appearance (`System` / `Light` / `Dark`) in Settings via an accessible Material 3 control wired directly to `ThemeService.setPreference()`, persisting across reloads and immediately toggling `dark-theme` without page refresh.
+- [x] **POL-02**: `ShellComponent` displays live navigation badge counts for `lists` (active unbought item count) and `hub` (due/overdue chores and bills count) derived from `HOUSEHOLD_SCOPE` queries, hiding badges when zero and resetting cleanly on household switch or sign-out.
+- [x] **POL-03**: `bills.service.ts` and `chores.service.ts` replace `hhId ?? 'none'` query-key fallbacks with `['inactive-*']` sentinels matching the rest of `apps/web`'s household services, preventing accidental cross-household or unauthenticated cache key collisions.
 
 ### Verification & CI Ratchets
 
@@ -48,9 +48,9 @@ Deferred beyond v3.2:
 | UPG-02 | Phase 29 | Complete |
 | UPG-03 | Phase 29 | Complete |
 | UPG-04 | Phase 29 | Complete |
-| POL-01 | Phase 30 | Pending |
-| POL-02 | Phase 30 | Pending |
-| POL-03 | Phase 30 | Pending |
+| POL-01 | Phase 30 | Complete |
+| POL-02 | Phase 30 | Complete |
+| POL-03 | Phase 30 | Complete |
 | VER-01 | Phase 31 | Pending |
 | VER-02 | Phase 31 | Pending |
 

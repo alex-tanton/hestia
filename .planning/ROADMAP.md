@@ -23,7 +23,7 @@ See `.planning/MILESTONES.md` and `.planning/milestones/` for archived roadmaps,
 **Milestone Goal:** Upgrade `apps/web` from Angular 19 to Angular 21 to eliminate all 12 allowlisted Angular 19 EOL advisories, wire `ThemeService.setPreference()` to a Settings appearance toggle, wire live navigation badge counts in `ShellComponent`, and normalize `bills`/`chores` query-key inactive sentinels.
 
 - [x] **Phase 29: Angular 21 Ecosystem Upgrade & Advisory Elimination** - Upgrade Angular 19 → 21 plus Material/CDK, TanStack Angular Query, and Vitest/AnalogJS toolchain; remove all 12 Angular 19 EOL advisories from `scripts/audit-allowlist.json`. (completed 2026-12-23)
-- [ ] **Phase 30: Theme Toggle, Live Nav Badges & Query-Key Cleanup** - Add accessible Appearance toggle in Settings wired to `ThemeService.setPreference()`, drive `ShellComponent` `lists`/`hub` badges from live `HOUSEHOLD_SCOPE` queries, and normalize `bills`/`chores` inactive query-key sentinels.
+- [x] **Phase 30: Theme Toggle, Live Nav Badges & Query-Key Cleanup** - Add accessible Appearance toggle in Settings wired to `ThemeService.setPreference()`, drive `ShellComponent` `lists`/`hub` badges from live `HOUSEHOLD_SCOPE` queries, and normalize `bills`/`chores` inactive query-key sentinels. (completed 2026-12-23)
 - [ ] **Phase 31: Angular 21 Verification, E2E & CI Ratchets** - Verify and harden unit/harness tests, Playwright E2E journeys, 4-way WCAG 2.1 AA matrix, bundle budgets, Knip, and full CI gates on Angular 21.
 
 ## Phase Details
@@ -58,10 +58,10 @@ Plans:
   3. `bills.service.ts` and `chores.service.ts` use `['inactive-*']` query-key sentinels instead of `hhId ?? 'none'`, matching all other household services.
   4. Unit and component harness specs verify theme toggle behavior, live badge derivation/reset, and inactive sentinel query keys.
 
-**Plans**: 1 plan
+**Plans**: 1/1 plans complete
 Plans:
 **Wave 1**
-- [ ] 30-01-PLAN.md — Normalize `bills`/`chores` inactive query-key sentinels (POL-03), add Settings Appearance toggle wired to `ThemeService.setPreference()` (POL-01), and wire live `ShellComponent` `lists`/`hub` nav badges (POL-02)
+- [x] 30-01-PLAN.md — Normalize `bills`/`chores` inactive query-key sentinels (POL-03), add Settings Appearance toggle wired to `ThemeService.setPreference()` (POL-01), and wire live `ShellComponent` `lists`/`hub` nav badges (POL-02)
 
 ### Phase 31: Angular 21 Verification, E2E & CI Ratchets
 
@@ -81,7 +81,7 @@ Plans:
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 29. Angular 21 Ecosystem Upgrade & Advisory Elimination | v3.2 | 2/2 | Complete    | 2026-12-23 |
-| 30. Theme Toggle, Live Nav Badges & Query-Key Cleanup | v3.2 | 0/TBD | Not started | - |
+| 30. Theme Toggle, Live Nav Badges & Query-Key Cleanup | v3.2 | 1/1 | Complete    | 2026-12-23 |
 | 31. Angular 21 Verification, E2E & CI Ratchets | v3.2 | 0/TBD | Not started | - |
 
 ---

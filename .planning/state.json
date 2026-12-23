@@ -1,48 +1,28 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v3.2",
+  "milestone": "v3.2 — Angular Upgrade & Live Polish",
   "phases": [
     {
-      "number": "22",
-      "name": "Angular 19 & Material Design 3 Foundation",
+      "number": "29",
+      "name": "Angular 21 Ecosystem Upgrade & Advisory Elimination",
       "status": "complete"
     },
     {
-      "number": "23",
-      "name": "Core Services, Auth & Adaptive Shell",
+      "number": "30",
+      "name": "Theme Toggle, Live Nav Badges & Query-Key Cleanup",
       "status": "complete"
     },
     {
-      "number": "24",
-      "name": "Authentication, Onboarding & Dashboard",
-      "status": "complete"
-    },
-    {
-      "number": "25",
-      "name": "Shopping Lists & Barcode Scanner",
-      "status": "complete"
-    },
-    {
-      "number": "26",
-      "name": "Grocery Deals & Flyers",
-      "status": "complete"
-    },
-    {
-      "number": "27",
-      "name": "Meals, Bills, Chores & Household Settings",
-      "status": "complete"
-    },
-    {
-      "number": "28",
-      "name": "Verification, Test Hardening & CI Ratchets",
-      "status": "complete"
+      "number": "31",
+      "name": "Angular 21 Verification, E2E & CI Ratchets",
+      "status": "pending"
     }
   ],
   "next": {
-    "command": "/gsd-discuss-phase",
-    "label": "Discuss the first phase",
-    "reason": "Project initialized — plan your first phase"
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step (plan phase 31)",
+    "reason": "Phase 31 of 3 — needs a plan"
   },
-  "updated_at": "2026-12-23T04:46:19.893Z"
+  "updated_at": "2026-12-23T17:09:24.532Z"
 }
