@@ -58,7 +58,10 @@ Plans:
   3. `bills.service.ts` and `chores.service.ts` use `['inactive-*']` query-key sentinels instead of `hhId ?? 'none'`, matching all other household services.
   4. Unit and component harness specs verify theme toggle behavior, live badge derivation/reset, and inactive sentinel query keys.
 
-**Plans**: TBD
+**Plans**: 1 plan
+Plans:
+**Wave 1**
+- [ ] 30-01-PLAN.md — Normalize `bills`/`chores` inactive query-key sentinels (POL-03), add Settings Appearance toggle wired to `ThemeService.setPreference()` (POL-01), and wire live `ShellComponent` `lists`/`hub` nav badges (POL-02)
 
 ### Phase 31: Angular 21 Verification, E2E & CI Ratchets
 
