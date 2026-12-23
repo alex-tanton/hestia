@@ -188,7 +188,7 @@ Every CI job in `.github/workflows/ci.yml` `[VERIFIED: .github/workflows/ci.yml:
 | `hygiene` (knip baseline) | `node scripts/check-knip-baseline.mjs` | Compares `pnpm --silent knip:production --reporter json` against `scripts/knip-production-baseline.txt` (`total	67	-`) — fails on new OR stale rows `[VERIFIED: scripts/check-knip-baseline.mjs:1-178]`, `[VERIFIED: scripts/knip-production-baseline.txt:68]` |
 | `hygiene` (jscpd) | `pnpm jscpd` | `jscpd --fail-on-empty`, max 2% duplication `[VERIFIED: package.json:23]`, `[VERIFIED: .github/workflows/ci.yml:162-164]` |
 | `hygiene` (audit) | `node scripts/audit-prod.mjs` | Runs `pnpm audit --prod --json` against `scripts/audit-allowlist.json` (6 `domutils` / `cheerio@1.2.0` entries expiring `2027-03-31`, 0 Angular entries) `[VERIFIED: scripts/audit-prod.mjs:1-123]`, `[VERIFIED: scripts/audit-allowlist.json:1-40]` |
-| `hygiene` (repo hygiene) | `node scripts/check-repo-hygiene.mjs` | Checks tracked-but-ignored files, executable script modes (`100755`), CRLF/mixed line endings, legacy `"hearth"`, and retired ingress terms `[VERIFIED: scripts/check-repo-hygiene.mjs:1-250]` |
+| `hygiene` (repo hygiene) | `node scripts/check-repo-hygiene.mjs` | Checks tracked-but-ignored files, executable script modes (`100755`), CRLF/mixed line endings, legacy product name, and retired ingress terms `[VERIFIED: scripts/check-repo-hygiene.mjs:1-250]` |
 | `hygiene` (migrations) | `node scripts/check-migrations-append-only.mjs --base "$BASE_SHA"` | Ensures `supabase/migrations/` is append-only (`A` status only) vs base commit `[VERIFIED: scripts/check-migrations-append-only.mjs:1-90]` |
 
 ## 5. Prior Phase 30 Handoffs & Open Notes
