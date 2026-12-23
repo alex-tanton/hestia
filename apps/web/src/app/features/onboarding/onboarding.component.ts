@@ -199,6 +199,14 @@ export const POPULAR_BANNERS: StoreBanner[] = [
               </div>
 
               <div class="step-nav-actions">
+                @if (isSubmitting()) {
+                  <mat-progress-spinner
+                    mode="indeterminate"
+                    diameter="20"
+                    aria-label="Creating household"
+                    class="btn-spinner"
+                  ></mat-progress-spinner>
+                }
                 <button
                   mat-flat-button
                   color="primary"
