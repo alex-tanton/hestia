@@ -29,6 +29,7 @@ See `.planning/MILESTONES.md` and `.planning/milestones/` for archived roadmaps,
 ## Phase Details
 
 ### Phase 29: Angular 21 Ecosystem Upgrade & Advisory Elimination
+
 **Goal**: Move `apps/web` cleanly onto Angular 21 and aligned ecosystem packages with zero Angular EOL advisories remaining in `scripts/audit-allowlist.json`.
 **Depends on**: Milestone v3.1 (Phase 28)
 **Requirements**: UPG-01, UPG-02, UPG-03, UPG-04
@@ -37,9 +38,17 @@ See `.planning/MILESTONES.md` and `.planning/milestones/` for archived roadmaps,
   2. `pnpm --filter @hestia/web build` succeeds with zero bespoke `.css` files, zero `::ng-deep`, intact Warm Terracotta M3 Sass theming, and app-shell gzipped bundle within budget.
   3. All 12 Angular 19.x EOL GHSA entries are removed from `scripts/audit-allowlist.json` (only the 6 `domutils` entries remain), and the audit gate exits green with zero new allowlist entries.
   4. Existing unit tests boot and execute cleanly under the upgraded AnalogJS/Vitest runner.
-**Plans**: TBD
+
+**Plans**: 2 plans
+Plans:
+**Wave 1**
+- [ ] 29-01-PLAN.md — Upgrade `apps/web` to Angular 21 ecosystem, migrate runtime/TestBed/`DOCUMENT`/TanStack configs, stabilize `typecheck` & unit tests
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 29-02-PLAN.md — Verify M3 Sass theming & 350 KB build budget, remove 12 Angular 19 EOL GHSAs from `scripts/audit-allowlist.json`, pass coverage & CI hygiene gates
 
 ### Phase 30: Theme Toggle, Live Nav Badges & Query-Key Cleanup
+
 **Goal**: Close the remaining v3.1 live-wiring and consistency polish items across Settings, Shell navigation, and household query keys.
 **Depends on**: Phase 29
 **Requirements**: POL-01, POL-02, POL-03
@@ -48,9 +57,11 @@ See `.planning/MILESTONES.md` and `.planning/milestones/` for archived roadmaps,
   2. `ShellComponent` displays live `lists` and `hub` badge counts derived from `HOUSEHOLD_SCOPE` queries, hides badges when count is 0, and resets cleanly when switching households or signing out.
   3. `bills.service.ts` and `chores.service.ts` use `['inactive-*']` query-key sentinels instead of `hhId ?? 'none'`, matching all other household services.
   4. Unit and component harness specs verify theme toggle behavior, live badge derivation/reset, and inactive sentinel query keys.
+
 **Plans**: TBD
 
 ### Phase 31: Angular 21 Verification, E2E & CI Ratchets
+
 **Goal**: Prove end-to-end stability, accessibility, coverage, and CI ratchet compliance on Angular 21 with the new theme toggle and live navigation badges.
 **Depends on**: Phase 30
 **Requirements**: VER-01, VER-02
@@ -59,13 +70,14 @@ See `.planning/MILESTONES.md` and `.planning/milestones/` for archived roadmaps,
   2. Full Playwright E2E suite (desktop + mobile) passes on Angular 21, including verification of Settings theme toggle persistence and live navigation badge rendering.
   3. 4-way zero-exclusion WCAG 2.1 AA accessibility matrix passes with zero violations across light/dark and desktop/mobile.
   4. All monorepo CI gates (`typecheck`, `lint`, `format:check`, `build`, `knip`, `audit`, `repo-hygiene`) pass green.
+
 **Plans**: TBD
 
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 29. Angular 21 Ecosystem Upgrade & Advisory Elimination | v3.2 | 0/TBD | Not started | - |
+| 29. Angular 21 Ecosystem Upgrade & Advisory Elimination | v3.2 | 0/2 | Not started | - |
 | 30. Theme Toggle, Live Nav Badges & Query-Key Cleanup | v3.2 | 0/TBD | Not started | - |
 | 31. Angular 21 Verification, E2E & CI Ratchets | v3.2 | 0/TBD | Not started | - |
 
