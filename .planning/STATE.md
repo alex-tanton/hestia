@@ -1,20 +1,16 @@
 ---
 gsd_state_version: "1.0"
-milestone: v3.1
-milestone_name: Strict Angular Material 3 UI (Phases 22-28)
-current_phase: 28
-status: completed
-stopped_at: Phase 28 complete — all phases complete
-last_updated: "2026-12-23T02:20:04.299Z"
+milestone: v3.2
+milestone_name: Angular Upgrade & Live Polish
+status: planning
+last_updated: "2026-12-23T04:46:19.888Z"
 last_activity: 2026-12-22
-last_activity_desc: Phase 28 complete
-state_head: 6c4fcc02f01f37eaece9cbe82b3f1861887ef77c
 progress:
-  total_phases: 7
-  completed_phases: 7
-  total_plans: 29
-  completed_plans: 29
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -28,10 +24,10 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 ## Current Position
 
-Phase: 28
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-12-22 — Phase 28 complete
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-12-22 — Milestone v3.2 started
 
 ## Performance Metrics
 

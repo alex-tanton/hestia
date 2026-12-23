@@ -13,23 +13,17 @@ Hestia is a self-hosted household-management PWA (grocery deals, shopping lists,
 - **v3.0 — Material Design 3 Overhaul (2026-11-20):** 5 phases, 31 plans, 32 requirements. Completely overhauled frontend across all screens using Google Material Design 3 for Web (`@material/web@2.5.0`), static Warm Terracotta tonal CSS tokens, inline SVG Material Symbols Rounded registry, responsive window size classes (`NavigationBar` <600px, `NavigationRail` >=600px), single-h1 hierarchy in Top App Bar, persistent Undo snackbar queue, modal bottom sheets, pure semantic CSS replacing Tailwind CSS v4, Radix UI, and Lucide icons, with passing Vitest unit/DOM suites (881 tests), 24 Playwright E2E journeys (56 test cases), and light/dark WCAG 2.1 AA audits.
 - **v3.1 — Strict Angular Material 3 UI (2026-12-23):** 7 phases (22–28), 29 plans, 27 requirements. Rebuilt `apps/web` on Angular 19+ standalone architecture and official `@angular/material` M3 with Warm Terracotta Sass theming, zero bespoke `.css` files, inline SVG `MatIconRegistry`, TanStack Angular Query + `idb-keyval`, live Dashboard queries/mutations, full E2E Playwright overhaul (29/29 desktop/mobile tests) with 4-way zero-exclusion WCAG 2.1 AA matrix, and 58/58 unit/harness test files (377/377 tests).
 
-## Current Milestone: v3.1 Strict Angular Material 3 UI
+## Current Milestone: v3.2 Angular Upgrade & Live Polish
 
-**Goal:** Rebuild Hestia's web frontend using Angular 19+ and official Angular Material 3 (`@angular/material`), avoiding bespoke CSS and custom HTML hacks in favor of standardized MD3 components, layout primitives, and theme tokens.
+**Goal:** Upgrade `apps/web` from Angular 19 to Angular 21 (with aligned `@angular/material`, `@tanstack/angular-query-experimental`, and Vitest/AnalogJS tooling) to eliminate all 12 allowlisted Angular 19 EOL security advisories, wire `ThemeService.setPreference()` to a Settings appearance toggle, wire live navigation badge counts in `ShellComponent`, and normalize `bills`/`chores` query-key inactive sentinels.
 
 **Target features:**
-- Angular 19+ and Angular Material 3 setup in `apps/web` (integrated with monorepo pnpm workspace, TypeScript, and PWA setup)
-- Port data layer, Supabase authentication, and API clients to Angular services / `@tanstack/angular-query-experimental`
-- Implement adaptive MD3 shell (Top App Bar, Navigation Bar on mobile, Navigation Rail on desktop/tablet)
-- Rebuild feature screens using purely Angular Material components (Cards, Lists, Chips, Dialogs, Bottom Sheets, Form Controls, Tables, Snackbars):
-  - Dashboard & Onboarding/Auth
-  - Shopping Lists & Barcode Scanner integration
-  - Grocery Deals & Flyers
-  - Meals & Recipe Planner
-  - Bills & Recurring Subscriptions
-  - Chores & Rotation History
-  - Household Settings & Notifications
-- Comprehensive test coverage with Angular component harnesses and Playwright E2E suites
+- Upgrade Angular ecosystem in `apps/web` from 19.x → 21.x (`@angular/*`, `@angular/material`, `@angular/cdk`, `@angular/build`, `@angular/cli`, `@angular/service-worker`, `zone.js` or zoneless compat, `typescript`, `@tanstack/angular-query-experimental`, `@analogjs/*`, `@testing-library/angular`)
+- Remove all 12 Angular 19 EOL GHSA entries from `scripts/audit-allowlist.json` and pass `pnpm audit` + full CI gate
+- Wire `ThemeService.setPreference()` (`auto` / `light` / `dark`) to an accessible Material 3 Appearance control in Settings
+- Wire live `ShellComponent.badgeCounts` (`lists` and `hub`) from `HOUSEHOLD_SCOPE` queries (`ListsService`, `ChoresService`, `BillsService`)
+- Normalize query-key fallbacks in `bills.service.ts` and `chores.service.ts` (`hhId ?? 'none'` → `['inactive-*']`) to match all other household services
+- Re-verify full unit/harness suites, Playwright E2E suite, 4-way WCAG 2.1 AA matrix, and build bundle budgets on Angular 21
 
 ## Core Value
 
@@ -120,8 +114,11 @@ The application is securely reachable at `https://hestia.aberrance.app` with zer
 
 ### Active
 
-- Define next milestone goals via `/gsd-new-milestone`.
-- Deliver full feature parity across all screens (Dashboard, Lists, Deals, Meals, Bills, Chores, Settings) with automated unit and Playwright E2E verification.
+- Upgrade `apps/web` from Angular 19 → 21 and remove all 12 Angular 19 EOL allowlist entries (`UPG-01..04`).
+- Wire `ThemeService.setPreference()` to a Settings appearance toggle (`POL-01`).
+- Wire live navigation badge counts in `ShellComponent` from household queries (`POL-02`).
+- Normalize `bills.service.ts` and `chores.service.ts` query-key inactive sentinels (`POL-03`).
+- Re-verify unit, harness, E2E, WCAG 2.1 AA, bundle size, and CI gates on Angular 21 (`VER-01..02`).
 
 ### Out of Scope
 
@@ -188,4 +185,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-24 after Phase 22*
+*Last updated: 2026-12-22 after starting milestone v3.2*
