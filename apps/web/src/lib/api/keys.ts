@@ -39,6 +39,43 @@ export const queryKeys = {
     [...HOUSEHOLD_SCOPE, householdId, 'bill', billId] as const,
   subscriptions: (householdId: string) =>
     [...HOUSEHOLD_SCOPE, householdId, 'subscriptions'] as const,
+  flyers: (householdId: string, scope: string) =>
+    [...HOUSEHOLD_SCOPE, householdId, 'flyers', scope] as const,
+  flyerItems: (
+    householdId: string,
+    flyerId: string,
+    category?: string,
+    sort?: string,
+    page?: number,
+  ) =>
+    [
+      ...HOUSEHOLD_SCOPE,
+      householdId,
+      'flyer-items',
+      flyerId,
+      category ?? 'all',
+      sort ?? 'relevance',
+      String(page ?? 1),
+    ] as const,
+  dealSearch: (
+    householdId: string,
+    query: string,
+    scope: string,
+    category?: string,
+    sort?: string,
+    page?: number,
+  ) =>
+    [
+      ...HOUSEHOLD_SCOPE,
+      householdId,
+      'deal-search',
+      query,
+      scope,
+      category ?? 'all',
+      sort ?? 'relevance',
+      String(page ?? 1),
+    ] as const,
+  merchants: (householdId: string) => [...HOUSEHOLD_SCOPE, householdId, 'merchants'] as const,
   deepHealth: ['health', 'deep'] as const,
   /**
    * The caller's notification preferences. They belong to the user, not a household (a weekly meal

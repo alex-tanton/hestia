@@ -1,38 +1,48 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v3.0 — Material Design 3 Overhaul",
+  "milestone": "v3.1 — Strict Angular Material 3 UI (Phases 22-28)",
   "phases": [
     {
-      "number": "17",
-      "name": "MD3 Foundation, Token Pipeline & UI Primitives",
+      "number": "22",
+      "name": "Angular 19 & Material Design 3 Foundation",
       "status": "complete"
     },
     {
-      "number": "18",
-      "name": "Adaptive MD3 Navigation Shell & Route Chrome",
+      "number": "23",
+      "name": "Core Services, Auth & Adaptive Shell",
       "status": "complete"
     },
     {
-      "number": "19",
-      "name": "Entry, Dashboard & Grocery Ecosystem Screens",
+      "number": "24",
+      "name": "Authentication, Onboarding & Dashboard",
       "status": "complete"
     },
     {
-      "number": "20",
-      "name": "Meals, Bills, Chores & Settings Screens",
+      "number": "25",
+      "name": "Shopping Lists & Barcode Scanner",
       "status": "complete"
     },
     {
-      "number": "21",
-      "name": "Legacy Stack Cleanup & Full Verification",
+      "number": "26",
+      "name": "Grocery Deals & Flyers",
+      "status": "complete"
+    },
+    {
+      "number": "27",
+      "name": "Meals, Bills, Chores & Household Settings",
+      "status": "complete"
+    },
+    {
+      "number": "28",
+      "name": "Verification, Test Hardening & CI Ratchets",
       "status": "complete"
     }
   ],
   "next": {
-    "command": "/gsd-progress",
-    "label": "Show progress",
-    "reason": "Unsure of state — showing progress"
+    "command": "/gsd-new-milestone",
+    "label": "Start a new milestone",
+    "reason": "All phases complete — start a new milestone"
   },
-  "updated_at": "2026-11-20T16:31:27.087Z"
+  "updated_at": "2026-12-23T02:20:04.415Z"
 }

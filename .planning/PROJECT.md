@@ -11,6 +11,25 @@ Hestia is a self-hosted household-management PWA (grocery deals, shopping lists,
 - **v2.0 — Hestia Domain Migration and Rebrand (2026-11-02):** 5 phases, 23 plans, 21 requirements. Custom domain `hestia.aberrance.app` via Cloudflare Tunnel, full Hestia rebrand, GoTrue magic link authentication, RFC 8292 Web Push VAPID, edge caching & WAF rate limits, documentation modularization in `docs/`.
 - **v2.1 — Grocery & Deals Intelligence (2026-11-10):** 5 phases, 13 plans, 16 requirements. Flipp & Open Food Facts CDN delivery, derived original prices & discount badges, fast background deal ingestion, camera/manual barcode scanning for grocery list adding and checkout check-off, flexible meal planning with standalone custom items, and comprehensive unit, integration, and Playwright E2E test hardening with WCAG 2.1 AA accessibility audits.
 - **v3.0 — Material Design 3 Overhaul (2026-11-20):** 5 phases, 31 plans, 32 requirements. Completely overhauled frontend across all screens using Google Material Design 3 for Web (`@material/web@2.5.0`), static Warm Terracotta tonal CSS tokens, inline SVG Material Symbols Rounded registry, responsive window size classes (`NavigationBar` <600px, `NavigationRail` >=600px), single-h1 hierarchy in Top App Bar, persistent Undo snackbar queue, modal bottom sheets, pure semantic CSS replacing Tailwind CSS v4, Radix UI, and Lucide icons, with passing Vitest unit/DOM suites (881 tests), 24 Playwright E2E journeys (56 test cases), and light/dark WCAG 2.1 AA audits.
+- **v3.1 — Strict Angular Material 3 UI (2026-12-23):** 7 phases (22–28), 29 plans, 27 requirements. Rebuilt `apps/web` on Angular 19+ standalone architecture and official `@angular/material` M3 with Warm Terracotta Sass theming, zero bespoke `.css` files, inline SVG `MatIconRegistry`, TanStack Angular Query + `idb-keyval`, live Dashboard queries/mutations, full E2E Playwright overhaul (29/29 desktop/mobile tests) with 4-way zero-exclusion WCAG 2.1 AA matrix, and 58/58 unit/harness test files (377/377 tests).
+
+## Current Milestone: v3.1 Strict Angular Material 3 UI
+
+**Goal:** Rebuild Hestia's web frontend using Angular 19+ and official Angular Material 3 (`@angular/material`), avoiding bespoke CSS and custom HTML hacks in favor of standardized MD3 components, layout primitives, and theme tokens.
+
+**Target features:**
+- Angular 19+ and Angular Material 3 setup in `apps/web` (integrated with monorepo pnpm workspace, TypeScript, and PWA setup)
+- Port data layer, Supabase authentication, and API clients to Angular services / `@tanstack/angular-query-experimental`
+- Implement adaptive MD3 shell (Top App Bar, Navigation Bar on mobile, Navigation Rail on desktop/tablet)
+- Rebuild feature screens using purely Angular Material components (Cards, Lists, Chips, Dialogs, Bottom Sheets, Form Controls, Tables, Snackbars):
+  - Dashboard & Onboarding/Auth
+  - Shopping Lists & Barcode Scanner integration
+  - Grocery Deals & Flyers
+  - Meals & Recipe Planner
+  - Bills & Recurring Subscriptions
+  - Chores & Rotation History
+  - Household Settings & Notifications
+- Comprehensive test coverage with Angular component harnesses and Playwright E2E suites
 
 ## Core Value
 
@@ -88,25 +107,36 @@ The application is securely reachable at `https://hestia.aberrance.app` with zer
 - ✓ **MD3-SCREENS**: Overhauled all application screens for minimal, clutter-free MD3 visual hierarchy and improved flow of control — Phases 18–20
 - ✓ **MD3-VERIFY**: Updated frontend unit, component, and Playwright E2E suites plus WCAG 2.1 AA audits, Knip, JSCPD, and CI gates to pass on the overhauled MD3 frontend — Phase 21
 
+### Validated (v3.1)
+
+- ✓ **FND-01..04**: Angular 19+ standalone PWA (<350 KB gzipped), Warm Terracotta M3 Sass theming with zero `.css` files, inline SVG Material Symbols Rounded (`MatIconRegistry`), and TanStack Angular Query + `idb-keyval` — Phase 22
+- ✓ **NAV-01..04**: Adaptive NavigationBar/NavigationRail via `BreakpointObserver`, single-`<h1>` Top App Bar + household switcher, FIFO `MatSnackBar` Undo queue, and offline status pill/sheet — Phase 23
+- ✓ **AUTH-01..03**: Password sign-in/up, magic-link OTP verification, and isolated 3-step onboarding stepper — Phase 24
+- ✓ **DASH-01..02**: Live responsive 2x2 Dashboard wired to household services + quick-action primary FAB — Phase 24 (wired live at v3.1 closeout)
+- ✓ **LIST-01..04**: Store-grouped shopping lists, optimistic check-off + Undo, responsive Add/Edit modal, and full-screen Barcode Scanner HUD + Open Food Facts proxy — Phase 25
+- ✓ **DEAL-01..03**: Weekly flyers catalog & drill-down, debounced deal search & filter chips, discount badges, and one-tap list addition — Phase 26
+- ✓ **CORE-01..04**: 7-day meal planner & recipes, bills & recurrence, chores & rotation drag-drop, and household settings with Web Push & invites — Phase 27
+- ✓ **VERIFY-01..03**: 58/58 unit/harness test files (377/377 tests), 8 Angular M3 Playwright E2E specs (29/29 tests), and 4-way WCAG 2.1 AA accessibility matrix — Phase 28
+
 ### Active
 
-(None — execute `/gsd-new-milestone` to start next version)
+- Define next milestone goals via `/gsd-new-milestone`.
+- Deliver full feature parity across all screens (Dashboard, Lists, Deals, Meals, Bills, Chores, Settings) with automated unit and Playwright E2E verification.
 
 ### Out of Scope
 
 - Multi-tenant household segregation outside existing RLS schema (remains single household or small family circle).
 - Rewriting database migration history (migrations remain append-only).
-- Replacing Fastify/Vite/Postgres core tech stack.
+- Replacing Fastify/Postgres core backend tech stack.
 - Complex federated OAuth providers (retaining email/password + magic link auth).
-- Unstable `@material/web/labs/*` components (used custom MD3 light-DOM primitives instead).
-- Google Fonts external webfont loading (violates offline-first PWA CSP; using pure inline SVGs).
+- Custom bespoke CSS stylesheet authoring or proprietary non-MD3 HTML element layouts.
 
 ## Context
 
-- Brownfield codebase with 21 completed and archived phases across v1.0, v2.0, v2.1, and v3.0.
+- Brownfield monorepo with 21 completed and archived phases across v1.0, v2.0, v2.1, and v3.0.
 - Custom domain `hestia.aberrance.app` active under Cloudflare Tunnel.
-- pnpm workspace (TypeScript 6, Node 24, React 19.3, Vite 8.3, React Router 8.4, TanStack Query 5).
-- Frontend fully converted to Google Material Design 3 (`@material/web@2.5.0`), custom Warm Terracotta tonal CSS tokens, and Material Symbols Rounded inline SVG registry. Tailwind CSS, Radix UI, and Lucide icons completely removed.
+- pnpm workspace with Fastify backend service in `apps/service` and shared packages in `packages/*`.
+- Web frontend (`apps/web`) transitioning to Angular 19+ and `@angular/material` for strict, uncompromising Material Design 3 without custom CSS styles or HTML hacks.
 
 ## Constraints
 
@@ -136,6 +166,9 @@ The application is securely reachable at `https://hestia.aberrance.app` with zer
 | Modular CSS architecture with domain stylesheets and semantic CSS classes | Replaces Tailwind utility class churn with structured, scoped CSS | Validated — Phase 21 |
 | Commit-pinned inline SVG Material Symbols Rounded registry (`Icon.tsx`) | Zero font network overhead, zero runtime CSS injection, strict CSP compliance | Validated — Phases 17 & 21 |
 | Single-slot persistent FIFO snackbar queue with 4000ms duration and persistent error/Undo | Prevents toast notification stacking while guaranteeing user feedback for critical mutations | Validated — Phases 17 & 19 |
+| Angular 19 standalone architecture with official Angular Material 3 Sass theming (`mat.theme`, `mat.system-level-colors`) | Eliminates bespoke CSS and enforces strict Material Design 3 token compliance across all components | Validated — Phase 22 |
+| In-memory SVG registry via `MatIconRegistry` and `DomSanitizer` for Material Symbols Rounded | Zero external CDN requests, zero font FOIT/FOUT, typed icon name safety | Validated — Phase 22 |
+| TanStack Angular Query with `idb-keyval` persister and Angular Signals integration | Seamless offline cache persistence and reactive state management in Angular 19 | Validated — Phase 22 |
 
 ## Evolution
 
@@ -155,4 +188,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-20 after v3.0 milestone*
+*Last updated: 2026-11-24 after Phase 22*

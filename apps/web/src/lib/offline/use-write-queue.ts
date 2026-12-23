@@ -1,7 +1,6 @@
 import { onlineManager, useMutationState, useQueryClient } from '@tanstack/react-query';
 import { persistQueryClientSave } from '@tanstack/react-query-persist-client';
 import { useEffect, useRef } from 'react';
-import { useToast } from '../../components/ui/Toast.tsx';
 import { useApi, useFlushPersister } from '../api/api-context.tsx';
 import { pluralize } from '../format.ts';
 import {
@@ -19,17 +18,20 @@ import {
   type ListWriteVariables,
 } from './write-queue.ts';
 
+export type QueueNoticeHandler = (notice: {
+  variant: 'success' | 'error' | 'info';
+  message: string;
+}) => void;
+
 /**
  * Wires the queue into the running app: its defaults, its notices, the drop of a write that has
  * failed for good, and the reconnect summary: on reconnect the queue replays and the banner is
- * replaced by a 4-second success toast stating how many changes synced. Mounted once, inside the
- * shell's toast provider.
+ * replaced by a 4-second success toast stating how many changes synced.
  */
-export function useWriteQueue(): void {
+export function useWriteQueue(onNotice?: QueueNoticeHandler): void {
   const queryClient = useQueryClient();
   const api = useApi();
   const flushPersister = useFlushPersister();
-  const toast = useToast();
   const isRegistered = useRef<boolean | null>(null);
 
   /*
@@ -46,9 +48,9 @@ export function useWriteQueue(): void {
   useEffect(
     () =>
       subscribeToQueueNotices((notice) => {
-        toast({ variant: notice.variant, message: notice.message });
+        onNotice?.(notice);
       }),
-    [toast],
+    [onNotice],
   );
 
   const watched = useRef(new Set<number>());

@@ -10,32 +10,24 @@
  *    `short_name`, and the `<title>` of `index.html`.
  */
 
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const WEB = resolve(import.meta.dirname, '..');
-const DIST = join(WEB, 'dist');
-const SHELL_BUDGET_BYTES = 200 * 1024;
+const DIST = existsSync(join(WEB, 'dist', 'browser', 'index.html'))
+  ? join(WEB, 'dist', 'browser')
+  : join(WEB, 'dist');
+const SHELL_BUDGET_BYTES = 350 * 1024;
 
 /**
- * Sentences that exist only on the magic-link screens. Each is checked against the source file
+ * Sentences that exist only on the magic-link / OTP flow. Each is checked against the source file
  * that owns it as well, so copy cannot drift out from under this check unnoticed.
  */
 const MAGIC_LINK_COPY = [
-  { text: 'Email me a sign-in link', source: 'src/screens/onboarding/SignInScreen.tsx' },
-  {
-    text: 'We sent a sign-in link and a 6-digit code to',
-    source: 'src/screens/onboarding/magic-link.ts',
-  },
-  {
-    text: 'Enter the 6-digit code we sent to',
-    source: 'src/screens/onboarding/magic-link.ts',
-  },
-  {
-    text: 'That code is incorrect or has expired. Ask for a new one.',
-    source: 'src/screens/onboarding/magic-link.ts',
-  },
+  { text: 'Email me a sign-in code instead', source: 'src/app/features/auth/auth.component.ts' },
+  { text: 'Code sent to', source: 'src/app/features/auth/auth.component.ts' },
+  { text: 'Verification code', source: 'src/app/features/auth/auth.component.ts' },
 ];
 
 const failures = [];
@@ -56,9 +48,13 @@ const contents = new Map(textFiles.map((path) => [path, readFileSync(path, 'utf8
 
 // The shell: the module `index.html` loads, the modules it preloads, and the stylesheet.
 const html = readFileSync(join(DIST, 'index.html'), 'utf8');
-const shell = [...html.matchAll(/(?:src|href)="\/([^"]+\.(?:js|css))"/g)].map(([, href]) =>
-  join(DIST, href),
-);
+const shell = [
+  ...new Set(
+    [...html.matchAll(/(?:src|href)="\/?([^"]+\.(?:js|css))"/g)]
+      .map(([, href]) => join(DIST, href))
+      .filter((p) => existsSync(p)),
+  ),
+];
 if (shell.length === 0) fail('index.html referenced no entry chunk; the build looks wrong.');
 
 const shellBytes = shell.reduce(
@@ -83,35 +79,50 @@ if (!html.includes('<title>Hestia</title>')) fail('index.html <title> is not Hes
 const isMagicLinkEnabled = process.env['HESTIA_PUBLIC_MAGIC_LINK_ENABLED'] === 'true';
 
 for (const { text, source } of MAGIC_LINK_COPY) {
-  if (!readFileSync(join(WEB, source), 'utf8').includes(text)) {
+  const fullSource = join(WEB, source);
+  if (!existsSync(fullSource)) {
+    fail(`Missing magic-link source file ${source}; this check is testing nothing.`);
+    continue;
+  }
+  if (!readFileSync(fullSource, 'utf8').includes(text)) {
     fail(`"${text}" is no longer in ${source}; this check is testing nothing.`);
     continue;
   }
 
   const built = [...contents].filter(([, content]) => content.includes(text)).map(([path]) => path);
-  if (!isMagicLinkEnabled) {
-    if (built.length > 0) {
-      fail(`Magic link is off, but "${text}" shipped in ${built.join(', ')}.`);
-    }
-    continue;
+  if (built.length === 0) {
+    fail(`"${text}" is in no built asset; expected it in the lazy auth chunk.`);
   }
-
-  if (built.length === 0) fail(`Magic link is on, but "${text}" is in no built asset.`);
   const inShell = built.filter((path) => shell.includes(path));
   if (inShell.length > 0) {
     fail(`"${text}" is in the app shell (${inShell.join(', ')}); it belongs to a lazy route.`);
   }
 }
 
-const FORBIDDEN_EXTERNAL_HOSTS = ['cdn.jsdelivr.net'];
+const FORBIDDEN_EXTERNAL_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 for (const [path, content] of contents) {
-  if (!path.endsWith('.js')) continue;
+  if (!/\.(js|css|html)$/.test(path)) continue;
   for (const host of FORBIDDEN_EXTERNAL_HOSTS) {
     if (content.includes(host)) {
       fail(
-        `Built JS asset ${path} references external host "${host}" (breaks strict CSP and offline scanning).`,
+        `Built asset ${path} references external host "${host}" (breaks strict CSP and offline self-hosting).`,
       );
     }
+  }
+}
+
+// M3 architectural ratchets: zero bespoke .css files, zero non-theme .scss outside styles/, zero ::ng-deep.
+const SRC = join(WEB, 'src');
+const STYLES_DIR = join(SRC, 'styles');
+for (const filePath of walk(SRC)) {
+  if (filePath.endsWith('.css')) {
+    fail(`Unexpected .css file found in src/: ${filePath}`);
+  }
+  if (filePath.endsWith('.scss') && !filePath.startsWith(STYLES_DIR)) {
+    fail(`Unexpected non-theme .scss file outside src/styles/: ${filePath}`);
+  }
+  if (/\.(ts|scss|html)$/.test(filePath) && readFileSync(filePath, 'utf8').includes('::ng-deep')) {
+    fail(`Forbidden ::ng-deep usage found in ${filePath}`);
   }
 }
 

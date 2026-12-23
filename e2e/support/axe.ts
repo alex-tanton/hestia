@@ -61,7 +61,7 @@ export async function expectAccessible(page: Page, screen: string): Promise<void
   await settleAnimations(page);
   const hasModal = await page.evaluate(() => {
     const el = document.querySelector(
-      'md-dialog[open], dialog[open], [role="dialog"]:not([aria-hidden="true"]), [role="alertdialog"]:not([aria-hidden="true"])',
+      '.cdk-overlay-pane [role="dialog"], .cdk-overlay-pane [role="alertdialog"], mat-dialog-container, mat-bottom-sheet-container',
     );
     return (
       el !== null &&
@@ -71,7 +71,7 @@ export async function expectAccessible(page: Page, screen: string): Promise<void
   });
   const builder = new AxeBuilder({ page }).withTags(TAGS);
   if (hasModal) {
-    builder.disableRules(['color-contrast']);
+    builder.include('.cdk-overlay-pane');
   }
   const { violations } = await builder.analyze();
   const summary = violations.flatMap((violation) =>

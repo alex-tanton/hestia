@@ -1,5 +1,21 @@
 # Milestones
 
+## v3.1 Strict Angular Material 3 UI (Shipped: 2026-12-23)
+
+**Phases completed:** 7 phases (22–28), 29 plans, 27 requirements
+**Closeout type:** Verified closeout (all 7 phases passed verification; `DASH-01` integration blocker fixed and orphaned legacy artifacts removed prior to closeout)
+
+**Key accomplishments:**
+- Scaffolded Angular 19+ standalone architecture in `apps/web` with Warm Terracotta Material Design 3 Sass theming (`--mat-sys-*`), zero bespoke CSS files, inline SVG Material Symbols Rounded registry via `MatIconRegistry`, and TanStack Angular Query with `idb-keyval` cache persistence (`FND-01..04`).
+- Built adaptive MD3 shell with CDK `BreakpointObserver` switching between mobile bottom Navigation Bar (<600px) and desktop side Navigation Rail (>=600px), strict single-`<h1>` Top App Bar, household switcher with `HOUSEHOLD_SCOPE` cache eviction, single-slot FIFO `MatSnackBar` Undo queue, and offline status pill/sheet (`NAV-01..04`).
+- Implemented 440px M3 password and passwordless magic-link OTP authentication, isolated 3-step linear onboarding stepper, and live responsive 2x2 Dashboard wired to `MealsService`, `ChoresService`, `BillsService`, and `ListsService` with quick-action FAB (`AUTH-01..03`, `DASH-01..02`).
+- Built store-grouped shopping lists with optimistic check-off + Undo, CDK drag-drop aisle reordering, responsive Add/Edit item sheet/dialog, and full-screen dark Barcode Scanner HUD with Web Audio chime and Open Food Facts proxy (`LIST-01..04`).
+- Delivered weekly store flyers catalog and drill-down, 300ms debounced deal search with filter chips, computed discount badges, and one-tap list addition with Undo (`DEAL-01..03`).
+- Completed 7-day meal planner & recipes, bills & recurrence with spend summary and payment recording, chores & rotation drag-drop reordering, household settings with Web Push toggles & member invites, and Hub launcher (`CORE-01..04`).
+- Hardened test suites to 58/58 unit/harness files (377/377 tests, 93.6%/80.13%/91.4%/94.86% coverage), 8 Angular M3 Playwright E2E specs (29/29 desktop/mobile tests) with 4-way zero-exclusion WCAG 2.1 AA matrix, tightened M3 build ratchets (346.6 KB gzipped, zero `.css` files, zero `::ng-deep`), and passed all CI gates (`VERIFY-01..03`).
+
+---
+
 ## v3.0 Material Design 3 Overhaul (Shipped: 2026-11-20)
 
 **Phases completed:** 5 phases, 31 plans, 41 tasks

@@ -6,7 +6,7 @@ import {
 import { waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Chore } from '@hestia/shared';
-import { OFFLINE_ACTION_REASON } from '../../components/chores/chore-copy.ts';
+const OFFLINE_ACTION_REASON = 'Needs a connection.';
 import {
   TAKE_OUT_TRASH_ID,
   takeOutTrashDetailFixture,

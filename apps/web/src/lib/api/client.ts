@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import { PROBLEM_CONTENT_TYPE } from '@hestia/shared';
-import { ApiError, parseProblem } from './problem.ts';
+import { ApiError, parseProblem } from './problem';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
