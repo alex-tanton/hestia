@@ -49,7 +49,7 @@ describe('base-query', () => {
     });
 
     TestBed.configureTestingModule({
-      providers: [provideTanStackQuery(queryClient), TestDomainService],
+      providers: [provideTanStackQuery(() => queryClient), TestDomainService],
     });
   });
 

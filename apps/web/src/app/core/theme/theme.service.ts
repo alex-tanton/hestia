@@ -1,5 +1,4 @@
-import { Injectable, signal, effect, inject } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, Injectable, signal, effect, inject } from '@angular/core';
 
 export type ThemePreference = 'light' | 'dark' | 'auto';
 

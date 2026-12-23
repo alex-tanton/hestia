@@ -1,13 +1,11 @@
+import '@angular/compiler';
 import '@analogjs/vitest-angular/setup-zone';
+import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed';
 import { getTestBed } from '@angular/core/testing';
-import {
-  BrowserDynamicTestingModule,
-  platformBrowserDynamicTesting,
-} from '@angular/platform-browser-dynamic/testing';
 import '@testing-library/jest-dom/vitest';
 import { vi, type MockInstance } from 'vitest';
 
-getTestBed().initTestEnvironment(BrowserDynamicTestingModule, platformBrowserDynamicTesting());
+setupTestBed({ zoneless: false });
 
 let consoleErrorSpy: MockInstance | null = null;
 let consoleWarnSpy: MockInstance | null = null;

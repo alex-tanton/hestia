@@ -3,16 +3,12 @@ import {
   DestroyRef,
   PLATFORM_ID,
   inject,
+  makeEnvironmentProviders,
   provideEnvironmentInitializer,
   signal,
-  type Provider,
 } from '@angular/core';
-import {
-  QueryClient,
-  provideIsRestoring,
-  queryFeature,
-  type PersistQueryClientFeature,
-} from '@tanstack/angular-query';
+import { QueryClient, type QueryFeature } from '@tanstack/angular-query';
+import { provideIsRestoring, queryFeature } from '@tanstack/angular-query/internal';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import {
   persistQueryClientRestore,
@@ -71,40 +67,40 @@ export interface PersistQueryClientUserOptions {
 
 export type WithPersistQueryClientFn = () => PersistQueryClientUserOptions;
 
-export function withPersistQueryClient(
-  optionsFactory: WithPersistQueryClientFn,
-): PersistQueryClientFeature {
+export function withPersistQueryClient(optionsFactory: WithPersistQueryClientFn): QueryFeature {
   const isRestoring = signal(true);
 
-  return queryFeature('PersistQueryClient', [
-    provideIsRestoring(isRestoring.asReadonly()),
-    provideEnvironmentInitializer(() => {
-      if (!isPlatformBrowser(inject(PLATFORM_ID))) {
-        isRestoring.set(false);
-        return;
-      }
-      const destroyRef = inject(DestroyRef);
-      const queryClient = inject(QueryClient);
-      const { onSuccess, onError, persistOptions } = optionsFactory();
-      const options = {
-        queryClient,
-        ...persistOptions,
-      };
-      let isDestroyed = false;
-      destroyRef.onDestroy(() => {
-        isDestroyed = true;
-      });
-      persistQueryClientRestore(options as unknown as PersistedQueryClientRestoreOptions)
-        .then(() => onSuccess?.())
-        .catch(() => onError?.())
-        .finally(() => {
-          if (isDestroyed) return;
+  return queryFeature(
+    makeEnvironmentProviders([
+      provideIsRestoring(() => isRestoring.asReadonly()),
+      provideEnvironmentInitializer(() => {
+        if (!isPlatformBrowser(inject(PLATFORM_ID))) {
           isRestoring.set(false);
-          const cleanup = persistQueryClientSubscribe(
-            options as unknown as PersistedQueryClientSaveOptions,
-          );
-          destroyRef.onDestroy(cleanup);
+          return;
+        }
+        const destroyRef = inject(DestroyRef);
+        const queryClient = inject(QueryClient);
+        const { onSuccess, onError, persistOptions } = optionsFactory();
+        const options = {
+          queryClient,
+          ...persistOptions,
+        };
+        let isDestroyed = false;
+        destroyRef.onDestroy(() => {
+          isDestroyed = true;
         });
-    }) as unknown as Provider,
-  ]);
+        persistQueryClientRestore(options as unknown as PersistedQueryClientRestoreOptions)
+          .then(() => onSuccess?.())
+          .catch(() => onError?.())
+          .finally(() => {
+            if (isDestroyed) return;
+            isRestoring.set(false);
+            const cleanup = persistQueryClientSubscribe(
+              options as unknown as PersistedQueryClientSaveOptions,
+            );
+            destroyRef.onDestroy(cleanup);
+          });
+      }),
+    ]),
+  );
 }

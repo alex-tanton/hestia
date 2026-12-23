@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { DOCUMENT } from '@angular/common';
 import { ThemeService, type ThemePreference } from './theme.service';
 
 describe('ThemeService', () => {
@@ -41,7 +41,7 @@ describe('ThemeService', () => {
   it('applies dark-theme class to documentElement when preference is set to dark', () => {
     service = TestBed.inject(ThemeService);
     service.setPreference('dark');
-    TestBed.flushEffects();
+    TestBed.tick();
 
     expect(service.isDark()).toBe(true);
     expect(mockHtml.classList.contains('dark-theme')).toBe(true);
@@ -51,11 +51,11 @@ describe('ThemeService', () => {
   it('removes dark-theme class when preference is set to light', () => {
     service = TestBed.inject(ThemeService);
     service.setPreference('dark');
-    TestBed.flushEffects();
+    TestBed.tick();
     expect(mockHtml.classList.contains('dark-theme')).toBe(true);
 
     service.setPreference('light');
-    TestBed.flushEffects();
+    TestBed.tick();
     expect(service.isDark()).toBe(false);
     expect(mockHtml.classList.contains('dark-theme')).toBe(false);
     expect(localStorage.getItem('hestia-theme')).toBe('light');
