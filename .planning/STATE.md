@@ -1,42 +1,42 @@
 ---
 gsd_state_version: "1.0"
-milestone: v3.1
-milestone_name: Strict Angular Material 3 UI (Phases 22-28)
-current_phase: 28
-status: completed
-stopped_at: Phase 28 complete — all phases complete
-last_updated: "2026-12-23T02:20:04.299Z"
-last_activity: 2026-12-22
-last_activity_desc: Phase 28 complete
-state_head: 6c4fcc02f01f37eaece9cbe82b3f1861887ef77c
+milestone: v3.2
+milestone_name: Angular Upgrade & Live Polish
+status: Awaiting next milestone
+stopped_at: Phase 31 complete — all phases complete
+last_updated: "2026-12-23T23:32:31.559Z"
+last_activity: 2026-12-23
+last_activity_desc: Milestone v3.2 completed and archived
+state_head: 1a7b657868e2b152a48897e8dfdda87cc945888e
 progress:
-  total_phases: 7
-  completed_phases: 7
-  total_plans: 29
-  completed_plans: 29
+  total_phases: 3
+  completed_phases: 3
+  total_plans: 5
+  completed_plans: 5
   percent: 100
+current_phase: 31
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-24)
+See: .planning/PROJECT.md (updated 2026-12-23)
 
 **Core value:** The application is securely reachable at `https://hestia.aberrance.app` with zero open router ports via Cloudflare Tunnel, features friction-free passwordless magic link authentication, delivers reliable mobile Web Push notifications, operates under the unified Hestia brand, provides intelligent grocery deal discovery with verified barcode scanning and flexible meal planning, and presents a calm, uncluttered Material Design 3 user experience across mobile and desktop.
-**Current focus:** Phase 28 — Verification, Test Hardening & CI Ratchets
+**Current focus:** Planning next milestone (`/gsd-new-milestone`)
 
 ## Current Position
 
-Phase: 28
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-12-22 — Phase 28 complete
+Phase: Milestone v3.2 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-23 — Milestone v3.2 completed and archived
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 58
+- Total plans completed: 63
 - Average duration: ~15 min
 - Total execution time: ~5.0 hrs
 
@@ -55,6 +55,9 @@ Last activity: 2026-12-22 — Phase 28 complete
 | 26 | 3 | ~60 min | ~20 min |
 | 27 | 5 | - | - |
 | 28 | 8 | - | - |
+| 29 | 2 | - | - |
+| 30 | 1 | - | - |
+| 31 | 2 | - | - |
 
 *Updated after each plan completion*
 **Per-Plan Metrics:**
@@ -253,9 +256,9 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-12-23T02:15:03.115Z
-Stopped at: Phase 28 complete — all phases complete
+Stopped at: Phase 31 complete — all phases complete
 Resume file: None
 
 ## Operator Next Steps
 
-- Milestone v3.1 blocker (`DASH-01`) fixed and orphaned artifacts removed; ready to close milestone v3.1 and open PR into `main`.
+- Start the next milestone with /gsd-new-milestone

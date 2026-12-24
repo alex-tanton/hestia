@@ -2,6 +2,41 @@
 
 *A living document updated after each milestone. Lessons feed forward into future planning.*
 
+## Milestone: v3.2 — Angular Upgrade & Live Polish
+
+**Shipped:** 2026-12-23  
+**Phases:** 3 | **Plans:** 5 | **Commits:** 17
+
+### What Was Built
+- **Angular 21 Ecosystem Upgrade & Advisory Elimination (Phase 29):** Upgraded `apps/web` from Angular 19.2.x to Angular 21.2.28, Material/CDK 21.2.14, stable `@tanstack/angular-query` 5.108.9, `@analogjs/*` 3.2.1, `@testing-library/angular` 19.7.0, `zone.js` ~0.16.4, and local `typescript` ~5.9.3. Removed all 12 Angular 19 EOL GHSAs from `scripts/audit-allowlist.json` (`audit-prod: 6 advisories, 6 allowed, 0 problems`), reconciled Knip baseline (68 → 67 rows), and eliminated 45 `@typescript-eslint/no-deprecated` errors across 41 spec files.
+- **Theme Toggle, Live Nav Badges & Query-Key Cleanup (Phase 30):** Normalized all 5 `hhId ?? 'none'` fallbacks in `bills.service.ts` and `chores.service.ts` to `['inactive-*']` sentinels, added an accessible Material 3 Appearance toggle (`System`/`Light`/`Dark`) in Settings wired to `ThemeService.setPreference()`, and replaced `ShellComponent`'s static badge signal with live `computed()` counts derived from `HOUSEHOLD_SCOPE` queries.
+- **Angular 21 Verification, E2E & CI Ratchets (Phase 31):** Verified 58/58 `@hestia/web` unit/harness test files (380/380 tests, 93.59%/80.77%/91.14%/94.88% coverage), all non-web workspace test suites, 33/33 Playwright E2E tests (21 desktop + 12 mobile) with 4-way zero-exclusion WCAG 2.1 AA matrix, 311.3 KB gzipped app shell (budget 350 KB), and all monorepo CI gates.
+
+### What Worked
+- **Atomic ecosystem upgrade with isolated TS 5.9.3:** Pinning local `typescript ~5.9.3` in `apps/web` kept Angular 21 compiling cleanly without touching the root TS 6.0.3 workspace.
+- **Pre-commit ratchets caught deprecations immediately:** Husky `eslint --max-warnings=0` surfaced deprecated `provideAnimationsAsync()`, `provideNoopAnimations()`, and `TestBed.flushEffects()` on the spot.
+- **TDD on query-key sentinels and live badges:** Writing failing specs for `['inactive-*']` sentinels and household-switch badge resets kept Phase 30 clean with zero deviations.
+
+### What Was Inefficient
+- **Overlay animation timing in Playwright (`0s` vs `1ms`):** Injecting `animation-duration: 0s !important` suppressed Chromium's `animationend` event on Angular Material 21 `MatBottomSheetContainer.exit()`, costing an extra E2E cycle to diagnose.
+- **Offline reconnect race in E2E:** Reconnecting immediately before the offline service-worker 504 settled triggered an optimistic rollback in `lists.service.ts`.
+
+### Patterns Established
+- **`MATERIAL_ANIMATIONS` (`{ animationsDisabled: true }`)** replacing deprecated `provideNoopAnimations()` in overlay-timing unit specs.
+- **`animation-duration: 1ms`** instead of `0s` in E2E animation-disable helpers so Chromium still emits `animationend`.
+- **`['inactive-*']` query-key sentinels** universally applied across all household services outside `HOUSEHOLD_SCOPE`.
+
+### Key Lessons
+1. Never use `animation-duration: 0s` when an overlay library listens for `animationend` to detach DOM nodes — use `1ms`.
+2. Explicitly pin `@angular/forms` alongside `@angular/material` in pnpm workspaces to prevent transitive major-version drift.
+
+### Cost Observations
+- **Model mix:** Gemini / adaptive
+- **Sessions:** 3 phases across 1 day
+- **Notable:** 17 commits, 197 files changed (+5,803 / -2,321), all 9/9 requirements verified with zero new allowlist entries or coverage drops.
+
+---
+
 ## Milestone: v3.0 — Material Design 3 Overhaul
 
 **Shipped:** 2026-11-20  
@@ -86,6 +121,8 @@
 | v2.0 | 23 plans | 5 | Custom domain ingress, rebrand, magic links, Web Push RFC 8292 |
 | v2.1 | 13 plans | 5 | Grocery & deals intelligence, barcode scanning, flexible meals |
 | v3.0 | 31 plans | 5 | Complete Material Design 3 overhaul, pure semantic CSS |
+| v3.1 | 29 plans | 7 | Strict Angular 19 Material 3 rebuild, 4-way WCAG matrix |
+| v3.2 | 5 plans | 3 | Angular 21 upgrade, 12 GHSAs removed, theme toggle & live nav badges |
 
 ### Cumulative Quality
 
@@ -95,6 +132,8 @@
 | v2.0 | 107 E2E | High | Cloudflare Tunnel, Magic link E2E, Test-push CLI |
 | v2.1 | 107+ E2E | High | OFF proxy caching, Barcode detector |
 | v3.0 | 881 Unit/DOM, 24 E2E (56 runs), 66 a11y runs | High (84/80/77/85) | Material Symbols SVG registry, MD3 tokens, Shell <= 200KB |
+| v3.1 | 377 Web Unit/Harness, 29 E2E | High (85/80/80/85+) | Angular Material 3 Sass, TanStack Angular Query, 4-way a11y |
+| v3.2 | 380 Web Unit/Harness, 33 E2E | 93.6/80.8/91.1/94.9 | Angular 21.2.28, 0 Angular GHSAs, live badges & theme toggle |
 
 ### Top Lessons (Verified Across Milestones)
 

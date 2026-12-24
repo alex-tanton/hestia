@@ -1,6 +1,5 @@
 import { vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import type { HarnessLoader } from '@angular/cdk/testing';
 import { MatCardHarness } from '@angular/material/card/testing';
@@ -32,7 +31,7 @@ describe('FlyerCardComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [FlyerCardComponent],
-      providers: [provideNoopAnimations()],
+      providers: [],
     }).compileComponents();
 
     fixture = TestBed.createComponent(FlyerCardComponent);

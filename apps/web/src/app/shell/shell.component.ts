@@ -1,6 +1,7 @@
 import {
   Component,
   ChangeDetectionStrategy,
+  computed,
   inject,
   signal,
   type OnInit,
@@ -22,6 +23,9 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatRippleModule } from '@angular/material/core';
 import { TopBarComponent } from './top-bar/top-bar.component';
 import { ActiveHouseholdService } from '../core/household/active-household.service';
+import { ListsService } from '../features/lists/services/lists.service';
+import { ChoresService } from '../features/chores/services/chores.service';
+import { BillsService } from '../features/bills/services/bills.service';
 import {
   NAV_DESTINATIONS,
   SETTINGS_DESTINATION,
@@ -325,6 +329,9 @@ export class ShellComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly activeHousehold = inject(ActiveHouseholdService, { optional: true });
+  private readonly listsService = inject(ListsService, { optional: true });
+  private readonly choresService = inject(ChoresService, { optional: true });
+  private readonly billsService = inject(BillsService, { optional: true });
 
   readonly destinations: readonly NavDestination[] = NAV_DESTINATIONS;
   readonly settingsDestination: NavDestination = SETTINGS_DESTINATION;
@@ -332,9 +339,32 @@ export class ShellComponent implements OnInit, OnDestroy {
   readonly isMobile = signal<boolean>(false);
   readonly pageTitle = signal<string>('Dashboard');
   readonly isElevated = signal<boolean>(false);
-  readonly badgeCounts = signal<Record<'lists' | 'hub', number>>({
-    lists: 0,
-    hub: 0,
+  readonly badgeCounts = computed<Record<'lists' | 'hub', number>>(() => {
+    if (!this.activeHousehold?.activeHouseholdId()) {
+      return { lists: 0, hub: 0 };
+    }
+
+    const lists = (this.listsService?.householdListsQuery.data() ?? []).reduce(
+      (sum, list) => sum + list.outstandingCount,
+      0,
+    );
+
+    const choresCount =
+      (this.choresService?.overdueChores().length ?? 0) +
+      (this.choresService?.todayChores().length ?? 0);
+
+    const todayIso = this.choresService?.getTodayIso() ?? '';
+    const overdueBillsCount = this.billsService?.overdueBills().length ?? 0;
+    const dueTodayBillsCount = todayIso
+      ? (this.billsService?.upcomingBills() ?? []).filter(
+          (bill) => bill.currentOccurrenceDate <= todayIso,
+        ).length
+      : 0;
+
+    return {
+      lists,
+      hub: choresCount + overdueBillsCount + dueTodayBillsCount,
+    };
   });
 
   private breakpointSub?: TeardownLogic;
@@ -343,6 +373,8 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   constructor() {
     this.updateTitle();
+    this.choresService?.getChoresQuery();
+    this.billsService?.getBillsQuery();
 
     this.breakpointSub = this.breakpointObserver.observe(COMPACT_BREAKPOINT).subscribe((result) => {
       this.isMobile.set(result.matches);

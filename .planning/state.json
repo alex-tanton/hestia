@@ -1,48 +1,28 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v3.1 — Strict Angular Material 3 UI (Phases 22-28)",
+  "milestone": "v3.2 — Angular Upgrade & Live Polish",
   "phases": [
     {
-      "number": "22",
-      "name": "Angular 19 & Material Design 3 Foundation",
+      "number": "29",
+      "name": "Angular 21 Ecosystem Upgrade & Advisory Elimination",
       "status": "complete"
     },
     {
-      "number": "23",
-      "name": "Core Services, Auth & Adaptive Shell",
+      "number": "30",
+      "name": "Theme Toggle, Live Nav Badges & Query-Key Cleanup",
       "status": "complete"
     },
     {
-      "number": "24",
-      "name": "Authentication, Onboarding & Dashboard",
-      "status": "complete"
-    },
-    {
-      "number": "25",
-      "name": "Shopping Lists & Barcode Scanner",
-      "status": "complete"
-    },
-    {
-      "number": "26",
-      "name": "Grocery Deals & Flyers",
-      "status": "complete"
-    },
-    {
-      "number": "27",
-      "name": "Meals, Bills, Chores & Household Settings",
-      "status": "complete"
-    },
-    {
-      "number": "28",
-      "name": "Verification, Test Hardening & CI Ratchets",
+      "number": "31",
+      "name": "Angular 21 Verification, E2E & CI Ratchets",
       "status": "complete"
     }
   ],
   "next": {
-    "command": "/gsd-new-milestone",
-    "label": "Start a new milestone",
-    "reason": "All phases complete — start a new milestone"
+    "command": "/gsd-progress",
+    "label": "Show progress",
+    "reason": "Unsure of state — showing progress"
   },
-  "updated_at": "2026-12-23T02:20:04.415Z"
+  "updated_at": "2026-12-23T23:32:31.645Z"
 }

@@ -2,7 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { expect } from 'vitest';
 import { provideAppInitializer, inject, signal } from '@angular/core';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { MatIconRegistry } from '@angular/material/icon';
 import { MatToolbarHarness } from '@angular/material/toolbar/testing';
@@ -30,7 +29,6 @@ describe('TopBarComponent', () => {
     TestBed.configureTestingModule({
       imports: [TopBarComponent, MatBottomSheetModule],
       providers: [
-        provideNoopAnimations(),
         provideRouter([]),
         {
           provide: OfflineQueueService,

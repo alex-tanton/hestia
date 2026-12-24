@@ -4,7 +4,6 @@ import { type HarnessLoader } from '@angular/cdk/testing';
 import { expect, vi } from 'vitest';
 import { provideAppInitializer, inject, signal, type WritableSignal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatIconRegistry } from '@angular/material/icon';
 import { MatIconHarness } from '@angular/material/icon/testing';
@@ -217,7 +216,6 @@ describe('DashboardComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
       providers: [
-        provideNoopAnimations(),
         provideRouter([
           { path: 'lists', component: DashboardComponent },
           { path: 'hub', component: DashboardComponent },
@@ -333,7 +331,7 @@ describe('DashboardComponent', () => {
   it('resolves active list id when household is active and no list is selected', () => {
     activeListIdSignal.set(null);
     fixture.detectChanges();
-    TestBed.flushEffects();
+    TestBed.tick();
     expect(resolveActiveListIdSpy).toHaveBeenCalledWith('hh-1');
   });
 
@@ -549,7 +547,6 @@ describe('FabQuickActionsSheetComponent', () => {
     await TestBed.configureTestingModule({
       imports: [FabQuickActionsSheetComponent],
       providers: [
-        provideNoopAnimations(),
         provideRouter([
           { path: 'lists', component: DashboardComponent },
           { path: 'hub', component: DashboardComponent },

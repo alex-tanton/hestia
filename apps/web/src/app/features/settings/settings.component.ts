@@ -11,6 +11,7 @@ import { Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -23,6 +24,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import type { Merchant } from '@hestia/shared';
 import { COMPACT_BREAKPOINT } from '../../shell/shell.component';
 import { SnackbarService } from '../../core/feedback/snackbar.service';
+import { ThemeService, type ThemePreference } from '../../core/theme/theme.service';
 import { SettingsService } from './services/settings.service';
 import { PushPreferencesComponent } from './components/push-preferences.component';
 import { MemberRosterComponent } from './components/member-roster.component';
@@ -50,6 +52,7 @@ const DEFAULT_TIMEZONES = [
     CommonModule,
     MatCardModule,
     MatButtonModule,
+    MatButtonToggleModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -129,7 +132,30 @@ const DEFAULT_TIMEZONES = [
             </mat-card-actions>
           </mat-card>
 
-          <!-- Card 2: Favorite Stores -->
+          <!-- Card 2: Appearance -->
+          <mat-card class="surface-card" appearance="outlined" data-testid="card-appearance">
+            <mat-card-header>
+              <mat-card-title class="card-title">Appearance</mat-card-title>
+              <mat-card-subtitle>
+                Choose whether Hestia matches your device or always uses light or dark mode.
+              </mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content class="card-body">
+              <mat-button-toggle-group
+                class="appearance-toggle-group"
+                aria-label="Appearance theme"
+                [value]="themeService.preference()"
+                (change)="onThemePreferenceChange($event.value)"
+                data-testid="appearance-toggle-group"
+              >
+                <mat-button-toggle value="auto">System</mat-button-toggle>
+                <mat-button-toggle value="light">Light</mat-button-toggle>
+                <mat-button-toggle value="dark">Dark</mat-button-toggle>
+              </mat-button-toggle-group>
+            </mat-card-content>
+          </mat-card>
+
+          <!-- Card 3: Favorite Stores -->
           <mat-card class="surface-card" appearance="outlined" data-testid="card-favorite-stores">
             <mat-card-header>
               <mat-card-title class="card-title">Favorite Stores</mat-card-title>
@@ -352,6 +378,10 @@ const DEFAULT_TIMEZONES = [
       align-items: center;
     }
 
+    .appearance-toggle-group {
+      align-self: flex-start;
+    }
+
     .danger-zone-card {
       border-color: var(--mat-sys-error, #ba1a1a);
       background-color: var(--mat-sys-error-container, #ffdad6);
@@ -380,6 +410,7 @@ const DEFAULT_TIMEZONES = [
 })
 export class SettingsComponent {
   private readonly settingsService = inject(SettingsService);
+  readonly themeService = inject(ThemeService);
   private readonly snackbar = inject(SnackbarService);
   private readonly dialog = inject(MatDialog);
   private readonly bottomSheet = inject(MatBottomSheet);
@@ -435,6 +466,10 @@ export class SettingsComponent {
   onTimezoneChange(value: string): void {
     this.formDirty = true;
     this.timezone.set(value);
+  }
+
+  onThemePreferenceChange(preference: ThemePreference): void {
+    this.themeService.setPreference(preference);
   }
 
   async onSaveProfile(): Promise<void> {

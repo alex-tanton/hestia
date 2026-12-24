@@ -1,7 +1,6 @@
 import { vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal, provideAppInitializer, inject } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -102,7 +101,6 @@ describe('BillDetailComponent', () => {
       imports: [BillDetailComponent],
       providers: [
         provideRouter([]),
-        provideNoopAnimations(),
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),

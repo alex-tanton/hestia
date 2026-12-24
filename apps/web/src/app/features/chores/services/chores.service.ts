@@ -176,7 +176,7 @@ export class ChoresService {
       injectQuery(() => {
         const hhId = this.household.activeHouseholdId();
         return {
-          queryKey: queryKeys.members(hhId ?? 'none'),
+          queryKey: hhId ? queryKeys.members(hhId) : (['inactive-members'] as const),
           enabled: Boolean(hhId),
           queryFn: ({ signal: abortSignal }) =>
             this.api.get(`/api/households/${hhId ?? ''}/members`, memberListSchema, abortSignal),
@@ -197,7 +197,7 @@ export class ChoresService {
       injectQuery(() => {
         const hhId = this.household.activeHouseholdId();
         return {
-          queryKey: queryKeys.chores(hhId ?? 'none'),
+          queryKey: hhId ? queryKeys.chores(hhId) : (['inactive-chores'] as const),
           enabled: Boolean(hhId),
           queryFn: ({ signal: abortSignal }) =>
             this.api.get(`/api/households/${hhId ?? ''}/chores`, choreListSchema, abortSignal),
@@ -217,7 +217,7 @@ export class ChoresService {
       injectQuery(() => {
         const hhId = this.household.activeHouseholdId();
         return {
-          queryKey: queryKeys.errands(hhId ?? 'none'),
+          queryKey: hhId ? queryKeys.errands(hhId) : (['inactive-errands'] as const),
           enabled: Boolean(hhId),
           queryFn: ({ signal: abortSignal }) =>
             this.api.get(`/api/households/${hhId ?? ''}/errands`, errandListSchema, abortSignal),

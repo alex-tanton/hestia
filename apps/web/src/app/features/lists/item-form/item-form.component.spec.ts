@@ -5,7 +5,6 @@ import { expect, vi } from 'vitest';
 import { signal } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatBottomSheetRef, MAT_BOTTOM_SHEET_DATA } from '@angular/material/bottom-sheet';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatFormFieldHarness } from '@angular/material/form-field/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { MatChipOptionHarness } from '@angular/material/chips/testing';
@@ -61,7 +60,6 @@ describe('ItemFormComponent', () => {
     mockHouseholdService = { activeHouseholdId: signal<string | null>('hh-1') };
 
     const providers: unknown[] = [
-      provideNoopAnimations(),
       { provide: ApiClientService, useValue: mockApiClient },
       { provide: ActiveHouseholdService, useValue: mockHouseholdService },
     ];

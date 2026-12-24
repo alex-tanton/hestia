@@ -12,7 +12,6 @@ import {
   onlineManager,
   type CreateQueryOptions,
   type CreateQueryResult,
-  type InjectQueryOptions,
   type QueryKey,
 } from '@tanstack/angular-query';
 
@@ -53,15 +52,14 @@ export function injectDomainQuery<
   TQueryKey extends QueryKey = QueryKey,
 >(
   optionsFn: () => CreateQueryOptions<TQueryFnData, TError, TData, TQueryKey>,
-  options?: InjectQueryOptions,
 ): DomainQueryResult<TData, TError> {
-  const query = injectQuery(optionsFn, options);
+  const query = injectQuery(optionsFn);
 
   return {
-    data: query.data as Signal<TData | undefined>,
+    data: query.data,
     isLoading: query.isLoading,
     isError: computed((): boolean => query.isError()),
-    error: query.error as Signal<TError | null>,
+    error: query.error,
     isFetching: query.isFetching,
     isSuccess: computed((): boolean => query.isSuccess()),
     refetch: query.refetch,
@@ -85,9 +83,8 @@ export abstract class BaseDomainQueryService {
     TQueryKey extends QueryKey = QueryKey,
   >(
     optionsFn: () => CreateQueryOptions<TQueryFnData, TError, TData, TQueryKey>,
-    options?: InjectQueryOptions,
   ): DomainQueryResult<TData, TError> {
-    return runInInjectionContext(this.injector, () => injectDomainQuery(optionsFn, options));
+    return runInInjectionContext(this.injector, () => injectDomainQuery(optionsFn));
   }
 }
 

@@ -4,7 +4,6 @@ import { type HarnessLoader } from '@angular/cdk/testing';
 import { expect, vi } from 'vitest';
 import { inject, provideAppInitializer } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatIconRegistry } from '@angular/material/icon';
 import { MatIconHarness } from '@angular/material/icon/testing';
 import { MatCardHarness } from '@angular/material/card/testing';
@@ -22,7 +21,6 @@ describe('HubComponent', () => {
     await TestBed.configureTestingModule({
       imports: [HubComponent],
       providers: [
-        provideNoopAnimations(),
         provideRouter([
           { path: 'meals', component: HubComponent },
           { path: 'bills', component: HubComponent },

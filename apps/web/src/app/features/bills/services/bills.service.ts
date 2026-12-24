@@ -138,7 +138,7 @@ export class BillsService {
       injectQuery(() => {
         const hhId = this.household.activeHouseholdId();
         return {
-          queryKey: queryKeys.bills(hhId ?? 'none'),
+          queryKey: hhId ? queryKeys.bills(hhId) : (['inactive-bills'] as const),
           enabled: Boolean(hhId),
           queryFn: ({ signal: abortSignal }) =>
             this.api.get(`/api/households/${hhId ?? ''}/bills`, billListSchema, abortSignal),
@@ -156,7 +156,7 @@ export class BillsService {
         const id = typeof billId === 'function' ? billId() : billId;
         const hhId = this.household.activeHouseholdId();
         return {
-          queryKey: queryKeys.bill(hhId ?? 'none', id ?? 'none'),
+          queryKey: hhId && id ? queryKeys.bill(hhId, id) : (['inactive-bill', id ?? ''] as const),
           enabled: Boolean(id && hhId),
           queryFn: ({ signal: abortSignal }) =>
             this.api.get(`/api/bills/${id ?? ''}`, billDetailSchema, abortSignal),

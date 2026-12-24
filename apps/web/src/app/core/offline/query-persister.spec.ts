@@ -2,6 +2,7 @@ import { expect, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { PLATFORM_ID } from '@angular/core';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
+import { getQueryFeatureProviders } from '@tanstack/angular-query/internal';
 import * as idb from 'idb-keyval';
 import {
   createCachePersister,
@@ -149,8 +150,7 @@ describe('query-persister', () => {
         },
       }));
       expect(feature).toBeDefined();
-      expect(feature.ɵkind).toBe('PersistQueryClient');
-      expect(feature.ɵproviders.length).toBeGreaterThan(0);
+      expect(getQueryFeatureProviders(feature)).toBeDefined();
     });
 
     it('runs withPersistQueryClient environment initializer on browser and server platforms', async () => {
@@ -158,7 +158,7 @@ describe('query-persister', () => {
       TestBed.configureTestingModule({
         providers: [
           provideTanStackQuery(
-            new QueryClient(),
+            () => new QueryClient(),
             withPersistQueryClient(() => ({
               persistOptions: { persister: createCachePersister(), maxAge: 1000 },
               onSuccess,
@@ -176,7 +176,7 @@ describe('query-persister', () => {
         providers: [
           { provide: PLATFORM_ID, useValue: 'server' },
           provideTanStackQuery(
-            new QueryClient(),
+            () => new QueryClient(),
             withPersistQueryClient(() => ({
               persistOptions: { persister: createCachePersister(), maxAge: 1000 },
             })),

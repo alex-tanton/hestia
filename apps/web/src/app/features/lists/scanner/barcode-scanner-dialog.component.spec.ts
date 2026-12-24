@@ -3,7 +3,6 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { type HarnessLoader } from '@angular/cdk/testing';
 import { expect, vi } from 'vitest';
 import { provideAppInitializer, inject } from '@angular/core';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatIconRegistry } from '@angular/material/icon';
 import { MatButtonHarness } from '@angular/material/button/testing';
@@ -114,7 +113,6 @@ describe('BarcodeScannerDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [BarcodeScannerDialogComponent],
       providers: [
-        provideNoopAnimations(),
         { provide: MatDialogRef, useValue: mockDialogRef },
         { provide: MAT_DIALOG_DATA, useValue: dialogData },
         { provide: BarcodeDetectorService, useValue: mockDetector },

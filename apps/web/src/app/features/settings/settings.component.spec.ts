@@ -1,7 +1,6 @@
 import { vi } from 'vitest';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { inject, provideAppInitializer, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { MatIconRegistry } from '@angular/material/icon';
@@ -13,6 +12,7 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import type { HarnessLoader } from '@angular/cdk/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatButtonToggleGroupHarness } from '@angular/material/button-toggle/testing';
 import { MatCardHarness } from '@angular/material/card/testing';
 import { MatChipHarness } from '@angular/material/chips/testing';
 import { MatOptionHarness } from '@angular/material/core/testing';
@@ -139,6 +139,8 @@ describe('SettingsComponent', () => {
   };
 
   beforeEach(async () => {
+    localStorage.removeItem('hestia-theme');
+    document.documentElement.classList.remove('dark-theme');
     permissionStatusSignal.set('granted');
     breakpointMock = createMockBreakpointObserver('desktop');
 
@@ -218,7 +220,6 @@ describe('SettingsComponent', () => {
       imports: [SettingsComponent],
       providers: [
         provideRouter([]),
-        provideNoopAnimations(),
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),
@@ -242,21 +243,51 @@ describe('SettingsComponent', () => {
   });
 
   afterEach(() => {
+    localStorage.removeItem('hestia-theme');
+    document.documentElement.classList.remove('dark-theme');
     vi.restoreAllMocks();
   });
 
-  it('renders 5 categorized surface cards with h2 Household Settings title and zero h1', async () => {
+  it('renders 6 categorized surface cards with h2 Household Settings title and zero h1', async () => {
     const h2 = (fixture.nativeElement as HTMLElement).querySelector('h2.settings-title');
     expect(h2?.textContent).toContain('Household Settings');
     expect((fixture.nativeElement as HTMLElement).querySelector('h1')).toBeNull();
 
     const cards = await loader.getAllHarnesses(MatCardHarness);
-    expect(cards.length).toBe(5);
+    expect(cards.length).toBe(6);
     expect(await cards[0]!.getTitleText()).toBe('Household Profile');
-    expect(await cards[1]!.getTitleText()).toBe('Favorite Stores');
-    expect(await cards[2]!.getTitleText()).toBe('Push Notifications');
-    expect(await cards[3]!.getTitleText()).toBe('Members & Invites');
-    expect(await cards[4]!.getTitleText()).toBe('Danger Zone');
+    expect(await cards[1]!.getTitleText()).toBe('Appearance');
+    expect(await cards[2]!.getTitleText()).toBe('Favorite Stores');
+    expect(await cards[3]!.getTitleText()).toBe('Push Notifications');
+    expect(await cards[4]!.getTitleText()).toBe('Members & Invites');
+    expect(await cards[5]!.getTitleText()).toBe('Danger Zone');
+  });
+
+  it('switches Appearance preference via MatButtonToggleGroupHarness, updates html.dark-theme, and persists to localStorage', async () => {
+    const group = await loader.getHarness(
+      MatButtonToggleGroupHarness.with({ selector: '[data-testid="appearance-toggle-group"]' }),
+    );
+    const toggles = await group.getToggles();
+    const texts = await Promise.all(toggles.map((t) => t.getText()));
+    expect(texts).toEqual(['System', 'Light', 'Dark']);
+    expect(await toggles[0]!.isChecked()).toBe(true);
+
+    await toggles[2]!.check();
+    TestBed.tick();
+    fixture.detectChanges();
+    expect(document.documentElement.classList.contains('dark-theme')).toBe(true);
+    expect(localStorage.getItem('hestia-theme')).toBe('dark');
+
+    await toggles[1]!.check();
+    TestBed.tick();
+    fixture.detectChanges();
+    expect(document.documentElement.classList.contains('dark-theme')).toBe(false);
+    expect(localStorage.getItem('hestia-theme')).toBe('light');
+
+    await toggles[0]!.check();
+    TestBed.tick();
+    fixture.detectChanges();
+    expect(localStorage.getItem('hestia-theme')).toBe('auto');
   });
 
   it('updates timezone via MatSelectHarness and saves household profile', async () => {

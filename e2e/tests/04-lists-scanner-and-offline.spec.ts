@@ -92,6 +92,10 @@ test.describe('Shopping Lists, Barcode Scanner & Offline Sync', () => {
     await modal.getByRole('button', { name: /Save|Add Grocery Item|Add item/i }).click();
 
     await expect(page.getByRole('button', { name: 'View offline sync status' })).toBeVisible();
+    await expect(page.getByText('Offline Almond Butter').first()).toBeVisible();
+    // Allow the offline service-worker 504 to settle while navigator.onLine is still false so
+    // the optimistic entry isn't rolled back by a reconnect race.
+    await page.waitForTimeout(250);
 
     await context.setOffline(false);
     await expect(page.getByText('Offline Almond Butter').first()).toBeVisible();

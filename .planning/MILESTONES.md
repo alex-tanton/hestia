@@ -1,5 +1,19 @@
 # Milestones
 
+## v3.2 Angular Upgrade & Live Polish (Shipped: 2026-12-23)
+
+**Phases completed:** 3 phases (29–31), 5 plans, 9 requirements
+**Closeout type:** Verified closeout (all 3 phases passed verification, 9/9 requirements complete)
+**Git range:** `16883e2..1a7b657` (17 commits, 197 files changed, +5,803 / -2,321)
+
+**Key accomplishments:**
+- Upgraded `apps/web` from Angular 19.2.x to Angular 21.2.28 with aligned `@angular/material`/`@angular/cdk` 21.2.14, stable `@tanstack/angular-query` 5.108.9, `@analogjs/*` 3.2.1, `@testing-library/angular` 19.7.0, `zone.js` ~0.16.4, and isolated local `typescript` ~5.9.3; removed all 12 Angular 19 EOL GHSAs from `scripts/audit-allowlist.json` (6 `domutils` remain) and reconciled Knip baseline (68 → 67 rows).
+- Normalized inactive query-key sentinels in `BillsService`/`ChoresService` (`['inactive-*']`), added a persistent M3 Appearance toggle (`System`/`Light`/`Dark`) in Settings wired to `ThemeService.setPreference()`, and replaced `ShellComponent`'s static badge signal with live `HOUSEHOLD_SCOPE`-derived `computed()` counts.
+- All `@hestia/web` unit/harness tests (58 files, 380 tests) pass above 85/80/80/85 coverage thresholds (93.59% / 80.77% / 91.14% / 94.88%), all non-web workspace unit tests pass, app shell stays within budget (311.3 KB gzipped vs 350 KB), and every monorepo CI static, build, audit, and hygiene ratchet exits green on Angular 21.
+- Extended `06-meals-bills-chores-settings.spec.ts` with Settings Appearance theme toggle persistence and live `ShellComponent` nav badge assertions, resolved two test-harness timing issues discovered on Angular 21 (`1ms` animation duration for `MatBottomSheetContainer.exit()` and offline reconnect settle), and passed all 33 Playwright E2E tests (21 desktop + 12 mobile) with zero WCAG 2.1 AA violations and zero axe-core exclusions.
+
+---
+
 ## v3.1 Strict Angular Material 3 UI (Shipped: 2026-12-23)
 
 **Phases completed:** 7 phases (22–28), 29 plans, 27 requirements
@@ -23,6 +37,7 @@
 **Known verification overrides:** 1 newly acknowledged, 0 carried forward from a prior close (see STATE.md Deferred Items)
 
 ### Known Gaps
+
 - Phase 17: Formal verification report was not generated (`17-VERIFICATION.md` missing). Requirements FND-01, FND-02, and FND-03 carried forward as unverified in formal traceability chain; automated verification in `17-UAT.md` (25/25 tests) passed.
 
 **Key accomplishments:**

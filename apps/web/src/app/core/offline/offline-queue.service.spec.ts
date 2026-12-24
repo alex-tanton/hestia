@@ -1,7 +1,6 @@
 import { inject, provideAppInitializer } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatIconRegistry } from '@angular/material/icon';
@@ -54,7 +53,6 @@ describe('OfflineQueueService', () => {
     TestBed.configureTestingModule({
       imports: [OfflineStatusSheetComponent],
       providers: [
-        provideNoopAnimations(),
         OfflineQueueService,
         { provide: QueryClient, useValue: mockQueryClient },
         { provide: MatBottomSheetRef, useValue: { dismiss: vi.fn() } },

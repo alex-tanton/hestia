@@ -12,7 +12,6 @@ import { MatStepperHarness } from '@angular/material/stepper/testing';
 import { MatChipOptionHarness } from '@angular/material/chips/testing';
 import { MatProgressSpinnerHarness } from '@angular/material/progress-spinner/testing';
 import { DomSanitizer } from '@angular/platform-browser';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { OnboardingComponent } from './onboarding.component';
 import { ApiClientService } from '../../core/api/api-client.service';
 import { ActiveHouseholdService } from '../../core/household/active-household.service';
@@ -47,7 +46,6 @@ describe('OnboardingComponent', () => {
     TestBed.configureTestingModule({
       imports: [OnboardingComponent],
       providers: [
-        provideNoopAnimations(),
         provideRouter([]),
         { provide: ApiClientService, useValue: mockApi },
         { provide: ActiveHouseholdService, useValue: mockHousehold },

@@ -3,8 +3,8 @@ import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { type HarnessLoader } from '@angular/cdk/testing';
 import { Component, signal, provideAppInitializer, inject } from '@angular/core';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BreakpointObserver } from '@angular/cdk/layout';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MatIconRegistry } from '@angular/material/icon';
 import { MatDialogHarness } from '@angular/material/dialog/testing';
 import { MatBottomSheetHarness } from '@angular/material/bottom-sheet/testing';
@@ -39,7 +39,7 @@ describe('MealModalService', () => {
     await TestBed.configureTestingModule({
       imports: [TestHostComponent],
       providers: [
-        provideNoopAnimations(),
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
         }),

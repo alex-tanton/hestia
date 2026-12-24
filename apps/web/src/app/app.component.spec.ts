@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { inject, provideAppInitializer, signal } from '@angular/core';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatIconRegistry } from '@angular/material/icon';
@@ -27,7 +26,6 @@ describe('AppComponent', () => {
     TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
-        provideNoopAnimations(),
         { provide: AuthService, useValue: mockAuth },
         provideAppInitializer(() => {
           registerMaterialSymbols(inject(MatIconRegistry), inject(DomSanitizer));
@@ -58,7 +56,6 @@ describe('AppComponent', () => {
     TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
-        provideNoopAnimations(),
         { provide: AuthService, useValue: mockAuth },
         { provide: QueryClient, useValue: new QueryClient() },
         { provide: MatBottomSheet, useValue: { open: vi.fn() } },
@@ -90,7 +87,6 @@ describe('AppComponent', () => {
     TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
-        provideNoopAnimations(),
         { provide: AuthService, useValue: mockAuth },
         { provide: QueryClient, useValue: new QueryClient() },
         { provide: BreakpointObserver, useValue: createMockBreakpointObserver('desktop') },
